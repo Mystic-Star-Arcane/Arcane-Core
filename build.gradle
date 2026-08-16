@@ -60,6 +60,8 @@ dependencies {
     // that the dep is a ForgeGradle 'patcher' dependency. And it's patches will be applied.
     // The userdev artifact is a special name and will get all sorts of transformations applied to it.
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
+    compile files('C:/Users/wubid/Downloads/thaumcraftaspectannotations-1.0.0.jar')
+    compile 'org.spongepowered:mixin:0.7.11-SNAPSHOT'
 
     // You may put jars on which you depend on in ./libs or you may define them like so..
     // compile "some.group:artifact:version:classifier"
@@ -85,6 +87,10 @@ dependencies {
 jar {
     manifest {
         attributes([
+            "FMLCorePlugin": "com.arcanecore.core.ArcaneCoreLoadingPlugin",
+            "FMLCorePluginContainsFMLMod": "true",
+            "TweakClass": "org.spongepowered.asm.launch.MixinTweaker",
+            "TweakOrder": "0",
             "Specification-Title": "arcane_core",
             "Specification-Vendor": "Arcane Core",
             "Specification-Version": "1", // We are version 1 of ourselves

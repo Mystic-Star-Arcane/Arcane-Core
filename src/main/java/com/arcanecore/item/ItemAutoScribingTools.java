@@ -1,7 +1,6 @@
 package com.arcanecore.item;
 
 import com.arcanecore.ArcaneCore;
-import com.arcanecore.research.ThaumcraftResearchAdapter;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
@@ -52,14 +51,9 @@ public final class ItemAutoScribingTools extends Item {
             return EnumActionResult.SUCCESS;
         }
 
-        int availableDurability = getRemainingDurability(stack);
-        int availableInspiration = ThaumcraftResearchAdapter.getMaximumAvailableInspiration(world, pos, player);
-        int inspirationsToConsume = Math.min(availableDurability, Math.max(0, availableInspiration));
-        if (inspirationsToConsume > 0) {
-            ThaumcraftResearchAdapter.grantRandomKnowledge(player, inspirationsToConsume);
-            // Directly set damage so the stack remains at zero durability.
-            stack.setItemDamage(Math.min(MAX_DURABILITY, stack.getItemDamage() + inspirationsToConsume));
-        }
+        // The Mixin installed into Thaumcraft's TileResearchTable consumes this
+        // marker on the server while preserving the normal research-table GUI.
+        stack.getOrCreateSubCompound(ArcaneCore.MOD_ID).setBoolean("use_on_research_table", true);
         player.getCooldownTracker().setCooldown(this, USE_COOLDOWN_TICKS);
         return EnumActionResult.SUCCESS;
     }
