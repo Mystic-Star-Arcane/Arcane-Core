@@ -60,9 +60,10 @@ public final class ItemAutoScribingTools extends Item {
                 : EnumActionResult.PASS;
     }
 
-    public static void fullyRepair(ItemStack stack) {
-        if (isOurStack(stack)) {
-            stack.setItemDamage(0);
+    public static void repair(ItemStack stack, int amount) {
+        if (amount <= 0 || !isOurStack(stack)) {
+            return;
         }
+        stack.setItemDamage(Math.max(0, stack.getItemDamage() - amount));
     }
 }

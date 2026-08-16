@@ -17,7 +17,8 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 
 @Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class ArcaneCoreEvents {
-    private static final String RECHARGE_CYCLE_KEY = "arcane_core_recharge_cycle";
+    private static final String RECHARGE_CYCLE_KEY = "arcane_core_recharge_cycle_10_ticks";
+    private static final long RECHARGE_INTERVAL_TICKS = 10L;
     private static final ResourceLocation RESEARCH_TABLE_ID =
             new ResourceLocation("thaumcraft", "research_table");
 
@@ -50,32 +51,45 @@ public final class ArcaneCoreEvents {
             return;
         }
         World world = event.player.world;
-        long cycle = world.getTotalWorldTime() / 1000L;
-        if (cycle < 1L || event.player.getEntityData().getLong(RECHARGE_CYCLE_KEY) >= cycle) {
+        long cycle = Math.max(0L, world.getTotalWorldTime() / RECHARGE_INTERVAL_TICKS);
+        if (!event.player.getEntityData().hasKey(RECHARGE_CYCLE_KEY, 4)) {
+            event.player.getEntityData().setLong(RECHARGE_CYCLE_KEY, cycle);
             return;
         }
 
+        long previousCycle = event.player.getEntityData().getLong(RECHARGE_CYCLE_KEY);
+        if (cycle <= previousCycle) {
+            if (cycle < previousCycle) {
+                event.player.getEntityData().setLong(RECHARGE_CYCLE_KEY, cycle);
+            }
+            return;
+        }
+
+        long elapsedCycles = cycle - previousCycle;
         event.player.getEntityData().setLong(RECHARGE_CYCLE_KEY, cycle);
-        repairAllTools(event.player);
+        int repairAmount = (int) Math.min((long) Integer.MAX_VALUE, elapsedCycles);
+        repairAllTools(event.player, repairAmount);
     }
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
-        event.getEntityPlayer().getEntityData().setLong(
-                RECHARGE_CYCLE_KEY,
-                event.getOriginal().getEntityData().getLong(RECHARGE_CYCLE_KEY)
-        );
+        if (event.getOriginal().getEntityData().hasKey(RECHARGE_CYCLE_KEY, 4)) {
+            event.getEntityPlayer().getEntityData().setLong(
+                    RECHARGE_CYCLE_KEY,
+                    event.getOriginal().getEntityData().getLong(RECHARGE_CYCLE_KEY)
+            );
+        }
     }
 
-    private static void repairAllTools(EntityPlayer player) {
+    private static void repairAllTools(EntityPlayer player, int amount) {
         for (ItemStack stack : player.inventory.mainInventory) {
-            ItemAutoScribingTools.fullyRepair(stack);
+            ItemAutoScribingTools.repair(stack, amount);
         }
         for (ItemStack stack : player.inventory.armorInventory) {
-            ItemAutoScribingTools.fullyRepair(stack);
+            ItemAutoScribingTools.repair(stack, amount);
         }
         for (ItemStack stack : player.inventory.offHandInventory) {
-            ItemAutoScribingTools.fullyRepair(stack);
+            ItemAutoScribingTools.repair(stack, amount);
         }
     }
 }
