@@ -24,12 +24,10 @@ public final class ArcaneCore {
 
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
-        // The item is created before Forge registry events are fired.
     }
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {
-        // Registration and client model setup are handled by event subscribers.
     }
 
     @Mod.EventBusSubscriber(modid = MOD_ID)
