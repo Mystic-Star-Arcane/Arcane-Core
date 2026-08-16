@@ -11,6 +11,13 @@ buildscript {
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
 
+repositories {
+    maven {
+        url = 'https://maven.cleanroommc.com'
+    }
+    mavenCentral()
+}
+
 version = '1.0.0'
 group = 'com.arcanecore'
 archivesBaseName = 'arcane_core'
@@ -18,7 +25,7 @@ archivesBaseName = 'arcane_core'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
 
 def thaumcraftJar = file('libs/Thaumcraft-1.12.2-6.1.BETA26.jar')
-def mixinJar = file('libs/mixin-0.7.11-SNAPSHOT.jar')
+def mixin = 'zone.rong:mixinbooter:11.13'
 
 minecraft {
     mappings channel: 'snapshot', version: '20171003-1.12'
@@ -39,19 +46,24 @@ minecraft {
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
     compile files(thaumcraftJar)
-    compile files(mixinJar)
+
+    // MixinBooter provides the Mixin runtime; do not compile or bundle a separate Mixin jar.
+    implementation(mixin) {
+        transitive = false
+    }
+    annotationProcessor mixin
+
+    // modUtils is available when this script is used with RetroFuturaGradle.
+    // ForgeGradle 3 does not expose it, so keep the hook conditional here.
+    if (project.extensions.findByName('modUtils') != null) {
+        modUtils.enableMixins(mixin)
+    }
 }
 
 jar {
-    from(zipTree(mixinJar)) {
-        exclude 'META-INF/MANIFEST.MF'
-    }
     manifest {
         attributes([
-            "FMLCorePlugin": "com.arcanecore.core.ArcaneCoreLoadingPlugin",
-            "FMLCorePluginContainsFMLMod": "true",
-            "TweakClass": "org.spongepowered.asm.launch.MixinTweaker",
-            "TweakOrder": "0",
+            "MixinConfigs": "mixins.arcane_core.json",
             "Specification-Title": "arcane_core",
             "Specification-Vendor": "Arcane Core",
             "Specification-Version": "1",

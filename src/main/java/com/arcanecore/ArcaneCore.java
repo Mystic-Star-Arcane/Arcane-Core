@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
         name = ArcaneCore.NAME,
         version = ArcaneCore.VERSION,
         acceptedMinecraftVersions = "[1.12.2]",
-        dependencies = "required-after:thaumcraft"
+        dependencies = "required-after:thaumcraft;required-after:mixinbooter"
 )
 public final class ArcaneCore {
     public static final String MOD_ID = "arcane_core";
