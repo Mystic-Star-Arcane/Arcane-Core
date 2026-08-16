@@ -7,11 +7,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import thaumcraft.common.tiles.crafting.TileResearchTable;
 
 import java.util.Set;
 
 /** Fallback hook for Thaumcraft builds that enter the table through startNewTheory. */
-@Mixin(targets = "thaumcraft.common.tiles.crafting.TileResearchTable", remap = false)
+@Mixin(value = TileResearchTable.class, remap = false)
 public abstract class TileResearchTableMixin {
     @Inject(method = "startNewTheory", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$activateAutomaticTools(EntityPlayer player, Set<String> mutators, CallbackInfo callbackInfo) {

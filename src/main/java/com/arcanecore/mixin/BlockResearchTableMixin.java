@@ -12,16 +12,16 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import thaumcraft.common.blocks.crafting.BlockResearchTable;
 
 /** Adds Shift+right-click support to Thaumcraft's research table. */
-@Mixin(targets = "thaumcraft.common.blocks.crafting.BlockResearchTable", remap = false)
+@Mixin(value = BlockResearchTable.class, remap = false)
 public abstract class BlockResearchTableMixin {
     @Inject(
-            method = {"onBlockActivated", "func_180639_a"},
+            method = "func_180639_a",
             at = @At("HEAD"),
             cancellable = true,
-            remap = false,
-            require = 0
+            remap = false
     )
     private void arcaneCore$activateAutomaticTools(
             World world,
