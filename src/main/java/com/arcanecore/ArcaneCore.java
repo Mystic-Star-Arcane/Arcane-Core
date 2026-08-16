@@ -1,0 +1,45 @@
+package com.arcanecore;
+
+import com.arcanecore.item.ItemAutoScribingTools;
+import net.minecraft.item.Item;
+import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+
+@Mod(
+        modid = ArcaneCore.MOD_ID,
+        name = ArcaneCore.NAME,
+        version = ArcaneCore.VERSION,
+        acceptedMinecraftVersions = "[1.12.2]",
+        dependencies = "required-after:thaumcraft"
+)
+public final class ArcaneCore {
+    public static final String MOD_ID = "arcane_core";
+    public static final String NAME = "Arcane Core";
+    public static final String VERSION = "1.0.0";
+
+    public static final Item AUTO_SCRIBING_TOOLS = new ItemAutoScribingTools();
+
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent event) {
+        // The item is created before Forge registry events are fired.
+    }
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        // Registration and client model setup are handled by event subscribers.
+    }
+
+    @Mod.EventBusSubscriber(modid = MOD_ID)
+    public static final class RegistryHandler {
+        private RegistryHandler() {
+        }
+
+        @SubscribeEvent
+        public static void registerItems(RegistryEvent.Register<Item> event) {
+            event.getRegistry().register(AUTO_SCRIBING_TOOLS);
+        }
+    }
+}
