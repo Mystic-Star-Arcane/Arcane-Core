@@ -13,7 +13,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Allows the custom coils through the same machinePower validation path. */
 @Mixin(value = TileAugmentableSecure.class, remap = false)
 public abstract class TileAugmentableSecureMixin {
-    @Inject(method = "isValidAugment", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(
+            method = "isValidAugment(Lnet/minecraft/item/ItemStack;)Z",
+            at = @At("HEAD"),
+            cancellable = true,
+            remap = false
+    )
     private void arcaneCore$acceptReceptionCoil(ItemStack augment,
                                                 CallbackInfoReturnable<Boolean> callbackInfo) {
         Object target = this;
