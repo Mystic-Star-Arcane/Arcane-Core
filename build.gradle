@@ -25,6 +25,9 @@ archivesBaseName = 'arcane_core'
 sourceCompatibility = targetCompatibility = compileJava.sourceCompatibility = compileJava.targetCompatibility = '1.8'
 
 def thaumcraftJar = file('libs/Thaumcraft-1.12.2-6.1.BETA26.jar')
+def thermalFoundationJar = file('libs/ThermalFoundation-1.12.2-2.6.7.1-universal.jar')
+def thermalExpansionJar = file('libs/ThermalExpansion-1.12.2-5.5.7.1-universal.jar')
+def cofhCoreJar = file('libs/CoFHCore-1.12.2-4.6.6.1-universal.jar')
 def mixin = 'zone.rong:mixinbooter:11.13'
 
 minecraft {
@@ -45,7 +48,7 @@ minecraft {
 
 dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
-    compile files(thaumcraftJar)
+    compile files(thaumcraftJar, thermalFoundationJar, thermalExpansionJar, cofhCoreJar)
 
     // MixinBooter provides the Mixin runtime; do not compile or bundle a separate Mixin jar.
     implementation(mixin) {

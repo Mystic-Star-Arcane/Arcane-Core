@@ -20,5 +20,16 @@ public final class ArcaneCoreClient {
                 0,
                 new ModelResourceLocation(ArcaneCore.AUTO_SCRIBING_TOOLS.getRegistryName(), "inventory")
         );
+        registerItemModel(ArcaneCore.RECEPTION_COIL_1);
+        registerItemModel(ArcaneCore.RECEPTION_COIL_2);
+        registerItemModel(ArcaneCore.RECEPTION_COIL_3);
+    }
+
+    private static void registerItemModel(net.minecraft.item.Item item) {
+        ModelLoader.setCustomModelResourceLocation(
+                item,
+                0,
+                new ModelResourceLocation(item.getRegistryName(), "inventory")
+        );
     }
 }
