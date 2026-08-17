@@ -3,6 +3,7 @@ package com.arcanecore.item;
 import com.arcanecore.ArcaneCore;
 import com.arcanecore.thermal.ReceptionCoilLogic;
 import cofh.api.core.IAugmentable;
+import cofh.api.core.ISecurable;
 import cofh.api.item.IAugmentItem;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
@@ -49,6 +50,9 @@ public final class ItemReceptionCoilAugment extends Item implements IAugmentItem
                                            float hitZ, EnumHand hand) {
         TileEntity tile = world.getTileEntity(pos);
         if (!(tile instanceof IAugmentable)) {
+            return EnumActionResult.PASS;
+        }
+        if (tile instanceof ISecurable && !((ISecurable) tile).canPlayerAccess(player)) {
             return EnumActionResult.PASS;
         }
 
