@@ -162,7 +162,12 @@ public final class ReceptionCoilLogic {
             setIntFieldIfPresent(config, "energyRamp", baseline.baseEnergyRamp);
 
             invokeInt(storage, "setCapacity", capacity);
-            int transfer = scale(baseline.basePower * 4, multiplier);
+            // processTick consumes maxPower multiplied by the configured energy
+            // cost multiplier. Keep Thermal's normal four-times transfer headroom
+            // after both multipliers, otherwise the machine cannot keep itself
+            // supplied at the upgraded processing speed.
+            int transfer = scale(baseline.basePower * 4,
+                    multiplier * energyMultiplier(tile));
             if (!invokeInt(storage, "setMaxTransfer", transfer)) {
                 invokeInt(storage, "setMaxReceive", transfer);
             }
