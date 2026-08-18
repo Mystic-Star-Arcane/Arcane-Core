@@ -62,7 +62,7 @@ public final class ItemReceptionCoilAugment extends Item implements IAugmentItem
             return EnumActionResult.PASS;
         }
         if (!world.isRemote) {
-            if (!augmentable.installAugment(stack)) {
+            if (!ReceptionCoilLogic.install(augmentable, stack)) {
                 return EnumActionResult.PASS;
             }
             if (!player.capabilities.isCreativeMode) {

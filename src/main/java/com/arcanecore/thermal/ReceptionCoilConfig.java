@@ -19,9 +19,6 @@ public final class ReceptionCoilConfig {
     private static final String[] energyFormulas = DEFAULT_ENERGY_FORMULAS.clone();
     private static final double[] energyValues = DEFAULT_ENERGY_VALUES.clone();
 
-    private static int maxInstalledTotal = 4;
-    private static int maxInstalledPerTier = 4;
-
     private ReceptionCoilConfig() {
     }
 
@@ -41,10 +38,8 @@ public final class ReceptionCoilConfig {
                     DEFAULT_ENERGY_VALUES[index], "Energy increase percentage value for level " + tier + ".").getDouble();
         }
 
-        maxInstalledTotal = clamp(configuration.get(CATEGORY, "MaxInstalledTotal", 4,
-                "Maximum number of reception coils installed in one machine." ).getInt());
-        maxInstalledPerTier = clamp(configuration.get(CATEGORY, "MaxInstalledPerTier", 4,
-                "Maximum number of reception coils of one tier installed in one machine." ).getInt());
+        configuration.getCategory(CATEGORY).remove("MaxInstalledTotal");
+        configuration.getCategory(CATEGORY).remove("MaxInstalledPerTier");
 
         if (configuration.hasChanged()) {
             configuration.save();
@@ -55,10 +50,6 @@ public final class ReceptionCoilConfig {
         String formula = configuration.get(CATEGORY, key, defaultValue, comment).getString();
         formula = formula == null ? defaultValue : formula.trim().toLowerCase(Locale.ROOT);
         return "x*".equals(formula) ? "x*" : "x+";
-    }
-
-    private static int clamp(int value) {
-        return Math.max(1, Math.min(64, value));
     }
 
     public static String powerFormula(int tier) {
@@ -75,14 +66,6 @@ public final class ReceptionCoilConfig {
 
     public static double energyValue(int tier) {
         return energyValues[tier - 1];
-    }
-
-    public static int maxInstalledTotal() {
-        return maxInstalledTotal;
-    }
-
-    public static int maxInstalledPerTier() {
-        return maxInstalledPerTier;
     }
 
     public static double evaluate(String formula, double value, int count) {

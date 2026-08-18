@@ -4,6 +4,7 @@ import com.arcanecore.item.ItemReceptionCoilAugment;
 import cofh.api.core.IAugmentable;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
@@ -61,8 +62,16 @@ public final class ReceptionCoilLogic {
         if (tier < 1 || tier > 3 || !isMachinePowerCompatible(tile)) {
             return false;
         }
-        return count(tile, 0) < ReceptionCoilConfig.maxInstalledTotal()
-                && count(tile, tier) < ReceptionCoilConfig.maxInstalledPerTier();
+        for (ItemStack stack : tile.getAugmentSlots()) {
+            if (stack.isEmpty()) {
+                return true;
+            }
+            if (isCoil(stack) && getTier(stack) == tier
+                    && stack.getCount() < stack.getMaxStackSize()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean hasCoils(IAugmentable tile) {
@@ -187,11 +196,47 @@ public final class ReceptionCoilLogic {
         }
     }
 
+    public static boolean install(IAugmentable tile, ItemStack augment) {
+        if (!isCoil(augment) || !canInstall(tile, getTier(augment))) {
+            return false;
+        }
+
+        int tier = getTier(augment);
+        ItemStack[] slots = tile.getAugmentSlots();
+        for (ItemStack slot : slots) {
+            if (isCoil(slot) && getTier(slot) == tier
+                    && slot.getCount() < slot.getMaxStackSize()) {
+                slot.grow(1);
+                tile.updateAugmentStatus();
+                markDirty(tile);
+                return true;
+            }
+        }
+
+        for (int index = 0; index < slots.length; index++) {
+            if (slots[index].isEmpty()) {
+                ItemStack installed = augment.copy();
+                installed.setCount(1);
+                slots[index] = installed;
+                tile.updateAugmentStatus();
+                markDirty(tile);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void markDirty(IAugmentable tile) {
+        if (tile instanceof TileEntity) {
+            ((TileEntity) tile).markDirty();
+        }
+    }
+
     private static int count(IAugmentable tile, int tier) {
         int result = 0;
         for (ItemStack stack : tile.getAugmentSlots()) {
             if (isCoil(stack) && (tier == 0 || getTier(stack) == tier)) {
-                result++;
+                result += stack.getCount();
             }
         }
         return result;
