@@ -27,7 +27,7 @@ public final class ItemReceptionCoilAugment extends Item implements IAugmentItem
         setRegistryName(new ResourceLocation(ArcaneCore.MOD_ID, name));
         setUnlocalizedName(ArcaneCore.MOD_ID + "." + name);
         setCreativeTab(CreativeTabs.MISC);
-        setMaxStackSize(1);
+        setMaxStackSize(64);
     }
 
     public int getTier() {

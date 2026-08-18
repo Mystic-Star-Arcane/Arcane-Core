@@ -8,6 +8,7 @@ import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Allows the custom coils through the same machinePower validation path. */
@@ -41,6 +42,13 @@ public abstract class TileAugmentableSecureMixin {
         ItemStack[] slots = ((IAugmentable) this).getAugmentSlots();
         if (slot >= 0 && slot < slots.length && ReceptionCoilLogic.isCoil(slots[slot])) {
             callbackInfo.setReturnValue(Boolean.TRUE);
+        }
+    }
+
+    @Inject(method = "updateAugmentStatus", at = @At("RETURN"), remap = false)
+    private void arcaneCore$refreshReceptionCoilStorage(CallbackInfo callbackInfo) {
+        if ((Object) this instanceof TileMachineBase) {
+            ReceptionCoilLogic.refreshEnergyStorage((IAugmentable) (Object) this);
         }
     }
 }

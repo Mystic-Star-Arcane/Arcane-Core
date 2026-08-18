@@ -117,10 +117,13 @@ public final class ReceptionCoilLogic {
             }
             int baseCapacity = getIntField(config, "maxEnergy");
             int baseTransfer = getIntField(config, "maxPower") * 4;
-            int capacity = scale(baseCapacity, powerMultiplier(tile));
-            int transfer = scale(baseTransfer, powerMultiplier(tile));
-            invoke(storage, "setCapacity", capacity);
-            invoke(storage, "setMaxTransfer", transfer);
+            double multiplier = powerMultiplier(tile);
+            int capacity = scale(baseCapacity, multiplier);
+            int transfer = scale(baseTransfer, multiplier);
+            invokeInt(storage, "setCapacity", capacity);
+            if (!invokeInt(storage, "setMaxTransfer", transfer)) {
+                invokeInt(storage, "setMaxReceive", transfer);
+            }
         } catch (ReflectiveOperationException ignored) {
             // A different CoFH build should not prevent the machines from loading.
         }
@@ -138,7 +141,7 @@ public final class ReceptionCoilLogic {
     public static void setEnergyStored(IAugmentable tile, int amount) {
         try {
             Object storage = getField(tile, "energyStorage");
-            invoke(storage, "setEnergyStored", amount);
+            invokeInt(storage, "setEnergyStored", amount);
         } catch (ReflectiveOperationException ignored) {
             // A different CoFH build should not prevent processing.
         }
@@ -166,14 +169,35 @@ public final class ReceptionCoilLogic {
         return field.getInt(object);
     }
 
-    private static void invoke(Object object, String name, int value) throws ReflectiveOperationException {
-        Method method = object.getClass().getMethod(name, int.class);
+    private static boolean invokeInt(Object object, String name, int value) throws ReflectiveOperationException {
+        Method method = findMethod(object.getClass(), name, int.class);
+        if (method == null) {
+            return false;
+        }
+        method.setAccessible(true);
         method.invoke(object, value);
+        return true;
     }
 
     private static Object invokeReturning(Object object, String name) throws ReflectiveOperationException {
-        Method method = object.getClass().getMethod(name);
+        Method method = findMethod(object.getClass(), name);
+        if (method == null) {
+            throw new NoSuchMethodException(name);
+        }
+        method.setAccessible(true);
         return method.invoke(object);
+    }
+
+    private static Method findMethod(Class<?> type, String name, Class<?>... parameterTypes) {
+        Class<?> current = type;
+        while (current != null) {
+            try {
+                return current.getDeclaredMethod(name, parameterTypes);
+            } catch (NoSuchMethodException ignored) {
+                current = current.getSuperclass();
+            }
+        }
+        return null;
     }
 
     private static Field findField(Class<?> type, String name) throws NoSuchFieldException {
