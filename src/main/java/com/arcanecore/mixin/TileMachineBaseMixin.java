@@ -41,9 +41,10 @@ public abstract class TileMachineBaseMixin {
             return;
         }
 
-        double powerMultiplier = ReceptionCoilLogic.powerMultiplier(tile);
         double energyMultiplier = ReceptionCoilLogic.energyMultiplier(tile);
-        int progress = Math.min(processRem, ReceptionCoilLogic.scale(baseEnergy, powerMultiplier));
+        // refreshEnergyStorage applies PowerFormula/PowerValue to EnergyConfig.maxPower,
+        // so calcEnergy() already returns the upgraded processing power.
+        int progress = Math.min(processRem, baseEnergy);
         int energyUsed = ReceptionCoilLogic.scale(progress, energyMultiplier);
         int available = ReceptionCoilLogic.getEnergyStored(tile);
         if (energyUsed > available) {

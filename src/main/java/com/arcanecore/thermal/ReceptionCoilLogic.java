@@ -9,9 +9,13 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 /** Shared compatibility, multiplier, and energy-storage logic for the coils. */
 public final class ReceptionCoilLogic {
+    private static final Map<IAugmentable, EnergyBaseline> ENERGY_BASELINES =
+            new WeakHashMap<IAugmentable, EnergyBaseline>();
     private static final String[] IDENTIFIERS = {
             "arcane_core_reception_coil_1",
             "arcane_core_reception_coil_2",
@@ -109,21 +113,57 @@ public final class ReceptionCoilLogic {
      */
     public static void refreshEnergyStorage(IAugmentable tile) {
         try {
-            Object target = tile;
-            Object config = getField(target, "energyConfig");
-            Object storage = getField(target, "energyStorage");
+            Object config = getField(tile, "energyConfig");
+            Object storage = getField(tile, "energyStorage");
             if (config == null || storage == null) {
                 return;
             }
-            int baseCapacity = getIntField(config, "maxEnergy");
-            int baseTransfer = getIntField(config, "maxPower") * 4;
+
+            int currentCapacity = getIntField(config, "maxEnergy");
+            int currentPower = getIntField(config, "maxPower");
+            int currentMaxPowerLevel = getIntFieldOrDefault(config, "maxPowerLevel", currentPower);
+            int currentMinPowerLevel = getIntFieldOrDefault(config, "minPowerLevel", 0);
+            int currentMinPower = getIntFieldOrDefault(config, "minPower", 0);
+            int currentEnergyRamp = getIntFieldOrDefault(config, "energyRamp", 1);
+
+            EnergyBaseline baseline = ENERGY_BASELINES.get(tile);
+            if (baseline == null || !baseline.matchesApplied(
+                    currentCapacity, currentPower, currentMaxPowerLevel,
+                    currentMinPowerLevel, currentMinPower, currentEnergyRamp)) {
+                baseline = new EnergyBaseline(
+                        currentCapacity, currentPower, currentMaxPowerLevel,
+                        currentMinPowerLevel, currentMinPower, currentEnergyRamp
+                );
+                ENERGY_BASELINES.put(tile, baseline);
+            }
+
             double multiplier = powerMultiplier(tile);
-            int capacity = scale(baseCapacity, multiplier);
-            int transfer = scale(baseTransfer, multiplier);
+            int capacity = scale(baseline.baseCapacity, multiplier);
+            int power = scale(baseline.basePower, multiplier);
+            int maxPowerLevel = scale(baseline.baseMaxPowerLevel, multiplier);
+            int minPowerLevel = scale(baseline.baseMinPowerLevel, multiplier);
+            int minPower = scale(baseline.baseMinPower, multiplier);
+
+            // Thermal's GUI and calcEnergy() read EnergyConfig.maxPower. Updating
+            // only EnergyStorage leaves the displayed maximum at the original value.
+            setIntField(config, "maxEnergy", capacity);
+            setIntField(config, "maxPower", power);
+            setIntFieldIfPresent(config, "maxPowerLevel", maxPowerLevel);
+            setIntFieldIfPresent(config, "minPowerLevel", minPowerLevel);
+            setIntFieldIfPresent(config, "minPower", minPower);
+            setIntFieldIfPresent(config, "energyRamp", baseline.baseEnergyRamp);
+
             invokeInt(storage, "setCapacity", capacity);
+            int transfer = scale(baseline.basePower * 4, multiplier);
             if (!invokeInt(storage, "setMaxTransfer", transfer)) {
                 invokeInt(storage, "setMaxReceive", transfer);
             }
+            baseline.appliedCapacity = capacity;
+            baseline.appliedPower = power;
+            baseline.appliedMaxPowerLevel = maxPowerLevel;
+            baseline.appliedMinPowerLevel = minPowerLevel;
+            baseline.appliedMinPower = minPower;
+            baseline.appliedEnergyRamp = baseline.baseEnergyRamp;
         } catch (ReflectiveOperationException ignored) {
             // A different CoFH build should not prevent the machines from loading.
         }
@@ -200,6 +240,63 @@ public final class ReceptionCoilLogic {
         return null;
     }
 
+    private static final class EnergyBaseline {
+        private final int baseCapacity;
+        private final int basePower;
+        private final int baseMaxPowerLevel;
+        private final int baseMinPowerLevel;
+        private final int baseMinPower;
+        private final int baseEnergyRamp;
+        private int appliedCapacity;
+        private int appliedPower;
+        private int appliedMaxPowerLevel;
+        private int appliedMinPowerLevel;
+        private int appliedMinPower;
+        private int appliedEnergyRamp;
+
+        private EnergyBaseline(int baseCapacity, int basePower, int baseMaxPowerLevel,
+                               int baseMinPowerLevel, int baseMinPower, int baseEnergyRamp) {
+            this.baseCapacity = baseCapacity;
+            this.basePower = basePower;
+            this.baseMaxPowerLevel = baseMaxPowerLevel;
+            this.baseMinPowerLevel = baseMinPowerLevel;
+            this.baseMinPower = baseMinPower;
+            this.baseEnergyRamp = baseEnergyRamp;
+        }
+
+        private boolean matchesApplied(int capacity, int power, int maxPowerLevel,
+                                       int minPowerLevel, int minPower, int energyRamp) {
+            return capacity == appliedCapacity
+                    && power == appliedPower
+                    && maxPowerLevel == appliedMaxPowerLevel
+                    && minPowerLevel == appliedMinPowerLevel
+                    && minPower == appliedMinPower
+                    && energyRamp == appliedEnergyRamp;
+        }
+    }
+
+    private static int getIntFieldOrDefault(Object object, String name, int defaultValue) {
+        try {
+            return getIntField(object, name);
+        } catch (ReflectiveOperationException ignored) {
+            return defaultValue;
+        }
+    }
+
+    private static void setIntField(Object object, String name, int value)
+            throws ReflectiveOperationException {
+        Field field = findField(object.getClass(), name);
+        field.setAccessible(true);
+        field.setInt(object, value);
+    }
+
+    private static void setIntFieldIfPresent(Object object, String name, int value) {
+        try {
+            setIntField(object, name, value);
+        } catch (ReflectiveOperationException ignored) {
+            // Optional EnergyConfig fields vary between CoFH builds.
+        }
+    }
     private static Field findField(Class<?> type, String name) throws NoSuchFieldException {
         Class<?> current = type;
         while (current != null) {
