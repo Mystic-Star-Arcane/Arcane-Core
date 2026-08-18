@@ -27,7 +27,6 @@ public final class ItemReceptionCoilAugment extends Item implements IAugmentItem
         setRegistryName(new ResourceLocation(ArcaneCore.MOD_ID, name));
         setUnlocalizedName(ArcaneCore.MOD_ID + "." + name);
         setCreativeTab(CreativeTabs.MISC);
-        setMaxStackSize(64);
     }
 
     public int getTier() {
@@ -62,7 +61,7 @@ public final class ItemReceptionCoilAugment extends Item implements IAugmentItem
             return EnumActionResult.PASS;
         }
         if (!world.isRemote) {
-            if (!ReceptionCoilLogic.install(augmentable, stack)) {
+            if (!augmentable.installAugment(stack)) {
                 return EnumActionResult.PASS;
             }
             if (!player.capabilities.isCreativeMode) {

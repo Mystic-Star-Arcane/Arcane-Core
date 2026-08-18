@@ -7,7 +7,6 @@
     "BlockResearchTableMixin",
     "TileResearchTableMixin",
     "TileAugmentableSecureMixin",
-    "MixinSlotAugment",
     "TileMachineBaseMixin"
   ],
   "client": [],

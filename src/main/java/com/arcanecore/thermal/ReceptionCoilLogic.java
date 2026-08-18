@@ -4,7 +4,6 @@ import com.arcanecore.item.ItemReceptionCoilAugment;
 import cofh.api.core.IAugmentable;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
@@ -193,42 +192,6 @@ public final class ReceptionCoilLogic {
             invokeInt(storage, "setEnergyStored", amount);
         } catch (ReflectiveOperationException ignored) {
             // A different CoFH build should not prevent processing.
-        }
-    }
-
-    public static boolean install(IAugmentable tile, ItemStack augment) {
-        if (!isCoil(augment) || !canInstall(tile, getTier(augment))) {
-            return false;
-        }
-
-        int tier = getTier(augment);
-        ItemStack[] slots = tile.getAugmentSlots();
-        for (ItemStack slot : slots) {
-            if (isCoil(slot) && getTier(slot) == tier
-                    && slot.getCount() < slot.getMaxStackSize()) {
-                slot.grow(1);
-                tile.updateAugmentStatus();
-                markDirty(tile);
-                return true;
-            }
-        }
-
-        for (int index = 0; index < slots.length; index++) {
-            if (slots[index].isEmpty()) {
-                ItemStack installed = augment.copy();
-                installed.setCount(1);
-                slots[index] = installed;
-                tile.updateAugmentStatus();
-                markDirty(tile);
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static void markDirty(IAugmentable tile) {
-        if (tile instanceof TileEntity) {
-            ((TileEntity) tile).markDirty();
         }
     }
 

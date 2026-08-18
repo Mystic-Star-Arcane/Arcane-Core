@@ -13,6 +13,9 @@ apply plugin: 'eclipse'
 
 repositories {
     maven {
+        url = "https://www.cursemaven.com"
+    }
+    maven {
         url = 'https://maven.cleanroommc.com'
     }
     mavenCentral()
@@ -47,6 +50,7 @@ minecraft {
 }
 
 dependencies {
+    implementation fg.deobf("curse.maven:random-complement-1198138:8519320")
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
     compile files(thaumcraftJar, thermalFoundationJar, thermalExpansionJar, cofhCoreJar)
 
