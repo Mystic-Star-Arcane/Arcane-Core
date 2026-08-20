@@ -36,6 +36,19 @@ public final class ParallelAugmentLogic {
         }
         return 0;
     }
+
+    public static boolean isAllowedParallelSlot(IAugmentable tile, int slot) {
+        ItemStack[] slots = tile.getAugmentSlots();
+        if (slot < 0 || slot >= slots.length || !isParallel(slots[slot])) {
+            return true;
+        }
+        for (int index = 0; index < slots.length; index++) {
+            if (index != slot && isParallel(slots[index])) {
+                return false;
+            }
+        }
+        return true;
+    }
     public static int getParallelFactor(IAugmentable tile){long n=(long)getAdditionalParallel(tile)+1;return n>=Integer.MAX_VALUE?Integer.MAX_VALUE:(int)n;}
     public static int scale(int value,int factor){if(value<=0||factor<=0)return 0;long n=(long)value*factor;return n>=Integer.MAX_VALUE?Integer.MAX_VALUE:(int)n;}
     public static final class Snapshot {

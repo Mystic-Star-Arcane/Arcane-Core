@@ -1,4 +1,5 @@
 package com.arcanecore.mixin;
+
 import com.arcanecore.thermal.ParallelAugmentLogic;
 import com.arcanecore.thermal.ReceptionCoilLogic;
 import cofh.api.core.IAugmentable;
@@ -10,8 +11,69 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-@Mixin(value=TileAugmentableSecure.class,remap=false) public abstract class TileAugmentableSecureMixin {
- @Inject(method="isValidAugment(Lnet/minecraft/item/ItemStack;)Z",at=@At("HEAD"),cancellable=true,remap=false) private void accept(ItemStack s,CallbackInfoReturnable<Boolean> c){if(!((Object)this instanceof TileMachineBase))return;IAugmentable t=(IAugmentable)this;if(ReceptionCoilLogic.isCoil(s))c.setReturnValue(ReceptionCoilLogic.canInstall(t,ReceptionCoilLogic.getTier(s)));else if(ParallelAugmentLogic.isParallel(s))c.setReturnValue(ParallelAugmentLogic.canInstall(t,ParallelAugmentLogic.getTier(s)));}
- @Inject(method="installAugmentToSlot",at=@At("HEAD"),cancellable=true,remap=false) private void install(int slot,CallbackInfoReturnable<Boolean> c){if(!((Object)this instanceof TileMachineBase))return;ItemStack[] s=((IAugmentable)this).getAugmentSlots();if(slot>=0&&slot<s.length&&(ReceptionCoilLogic.isCoil(s[slot])||ParallelAugmentLogic.isParallel(s[slot]))){c.setReturnValue(true);}}
- @Inject(method="updateAugmentStatus",at=@At("RETURN"),remap=false) private void refresh(CallbackInfo c){if((Object)this instanceof TileMachineBase)ReceptionCoilLogic.refreshEnergyStorage((IAugmentable)(Object)this);}
+
+/** Validates custom augments at every Thermal installation entry point. */
+@Mixin(value = TileAugmentableSecure.class, remap = false)
+public abstract class TileAugmentableSecureMixin {
+    @Inject(
+            method = "isValidAugment(Lnet/minecraft/item/ItemStack;)Z",
+            at = @At("HEAD"), cancellable = true, remap = false
+    )
+    private void arcaneCore$acceptCustomAugment(ItemStack augment,
+                                                 CallbackInfoReturnable<Boolean> callbackInfo) {
+        if (!((Object) this instanceof TileMachineBase)) {
+            return;
+        }
+        IAugmentable tile = (IAugmentable) this;
+        if (ReceptionCoilLogic.isCoil(augment)) {
+            callbackInfo.setReturnValue(ReceptionCoilLogic.canInstall(
+                    tile, ReceptionCoilLogic.getTier(augment)));
+        } else if (ParallelAugmentLogic.isParallel(augment)) {
+            callbackInfo.setReturnValue(ParallelAugmentLogic.canInstall(
+                    tile, ParallelAugmentLogic.getTier(augment)));
+        }
+    }
+
+    @Inject(
+            method = "installAugment(Lnet/minecraft/item/ItemStack;)Z",
+            at = @At("HEAD"), cancellable = true, remap = false
+    )
+    private void arcaneCore$rejectSecondParallel(ItemStack augment,
+                                                 CallbackInfoReturnable<Boolean> callbackInfo) {
+        if (!((Object) this instanceof TileMachineBase)
+                || !ParallelAugmentLogic.isParallel(augment)) {
+            return;
+        }
+        IAugmentable tile = (IAugmentable) this;
+        if (!ParallelAugmentLogic.canInstall(tile,
+                ParallelAugmentLogic.getTier(augment))) {
+            callbackInfo.setReturnValue(Boolean.FALSE);
+        }
+    }
+
+    @Inject(method = "installAugmentToSlot", at = @At("HEAD"),
+            cancellable = true, remap = false)
+    private void arcaneCore$validateCustomAugmentSlot(int slot,
+                                                       CallbackInfoReturnable<Boolean> callbackInfo) {
+        if (!((Object) this instanceof TileMachineBase)) {
+            return;
+        }
+        IAugmentable tile = (IAugmentable) this;
+        ItemStack[] slots = tile.getAugmentSlots();
+        if (slot < 0 || slot >= slots.length) {
+            return;
+        }
+        if (ParallelAugmentLogic.isParallel(slots[slot])) {
+            callbackInfo.setReturnValue(ParallelAugmentLogic.isAllowedParallelSlot(tile, slot));
+        } else if (ReceptionCoilLogic.isCoil(slots[slot])) {
+            callbackInfo.setReturnValue(Boolean.TRUE);
+        }
+    }
+
+    @Inject(method = "updateAugmentStatus", at = @At("RETURN"), remap = false)
+    private void arcaneCore$refreshReceptionCoilStorage(CallbackInfo callbackInfo) {
+        if ((Object) this instanceof TileMachineBase) {
+            ReceptionCoilLogic.refreshEnergyStorage((IAugmentable) (Object) this);
+        }
+    }
 }
