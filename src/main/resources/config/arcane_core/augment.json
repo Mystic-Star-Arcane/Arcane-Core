@@ -9,10 +9,10 @@
       "model": "augment_auxiliary_reception_coil_1",
       "texture": "augment_auxiliary_reception_coil_1",
       "tier": 1,
-      "powerFormula": "x+",
-      "powerValue": 1.5,
+      "powerFormula": "x*",
+      "powerValue": 2.5,
       "energyFormula": "x*",
-      "energyValue": 15,
+      "energyValue": 250,
       "type": "reception_coil"
     },
     {
@@ -23,10 +23,10 @@
       "model": "augment_auxiliary_reception_coil_2",
       "texture": "augment_auxiliary_reception_coil_2",
       "tier": 2,
-      "powerFormula": "x+",
-      "powerValue": 2,
+      "powerFormula": "x*",
+      "powerValue": 3.5,
       "energyFormula": "x*",
-      "energyValue": 40,
+      "energyValue": 360,
       "type": "reception_coil"
     },
     {
@@ -38,9 +38,9 @@
       "texture": "augment_auxiliary_reception_coil_3",
       "tier": 3,
       "powerFormula": "x*",
-      "powerValue": 3,
+      "powerValue": 5.0,
       "energyFormula": "x*",
-      "energyValue": 90,
+      "energyValue": 490,
       "type": "reception_coil"
     },
     {
