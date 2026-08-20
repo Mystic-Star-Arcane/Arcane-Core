@@ -1,6 +1,5 @@
 {
   "enabled": true,
-  "type": "reception_coil",
   "items": [
     {
       "enabled": true,
@@ -13,7 +12,8 @@
       "powerFormula": "x+",
       "powerValue": 1.5,
       "energyFormula": "x*",
-      "energyValue": 15.0
+      "energyValue": 15,
+      "type": "reception_coil"
     },
     {
       "enabled": true,
@@ -24,9 +24,10 @@
       "texture": "augment_auxiliary_reception_coil_2",
       "tier": 2,
       "powerFormula": "x+",
-      "powerValue": 2.0,
+      "powerValue": 2,
       "energyFormula": "x*",
-      "energyValue": 40.0
+      "energyValue": 40,
+      "type": "reception_coil"
     },
     {
       "enabled": true,
@@ -37,9 +38,43 @@
       "texture": "augment_auxiliary_reception_coil_3",
       "tier": 3,
       "powerFormula": "x*",
-      "powerValue": 3.0,
+      "powerValue": 3,
       "energyFormula": "x*",
-      "energyValue": 90.0
+      "energyValue": 90,
+      "type": "reception_coil"
+    },
+    {
+      "enabled": true,
+      "registryName": "augment_parallel_1",
+      "unlocalizedName": "augment_parallel_1",
+      "augmentIdentifier": "arcane_core_parallel_1",
+      "model": "augment_parallel_1",
+      "texture": "augment_parallel_1",
+      "tier": 1,
+      "parallel": 1,
+      "type": "parallel"
+    },
+    {
+      "enabled": true,
+      "registryName": "augment_parallel_2",
+      "unlocalizedName": "augment_parallel_2",
+      "augmentIdentifier": "arcane_core_parallel_2",
+      "model": "augment_parallel_2",
+      "texture": "augment_parallel_2",
+      "tier": 2,
+      "parallel": 7,
+      "type": "parallel"
+    },
+    {
+      "enabled": true,
+      "registryName": "augment_parallel_3",
+      "unlocalizedName": "augment_parallel_3",
+      "augmentIdentifier": "arcane_core_parallel_3",
+      "model": "augment_parallel_3",
+      "texture": "augment_parallel_3",
+      "tier": 3,
+      "parallel": 15,
+      "type": "parallel"
     }
   ]
 }

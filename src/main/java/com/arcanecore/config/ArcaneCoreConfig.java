@@ -15,7 +15,6 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Reader;
 import java.io.Writer;
@@ -30,9 +29,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Loads one JSON collection per augment type from config/arcane_core. */
+/** Loads all configurable augment definitions from config/arcane_core/augment.json. */
 public final class ArcaneCoreConfig {
     private static final String MOD_ID = "arcane_core";
+    private static final String GROUPED_FILE = "augment.json";
     private static final String[] GROUPS = {"reception_coil", "parallel"};
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final Map<String, List<AugmentDefinition>> DEFINITIONS =
@@ -56,27 +56,28 @@ public final class ArcaneCoreConfig {
         }
         configDirectory = new File(parent, MOD_ID);
         if (!configDirectory.exists() && !configDirectory.mkdirs()) {
-            throw new IllegalStateException("Cannot create Arcane Core config directory: " + configDirectory);
+            throw new IllegalStateException("Cannot create Arcane Core configuration directory: "
+                    + configDirectory);
         }
 
         Configuration general = new Configuration(new File(configDirectory, "general.cfg"));
         general.load();
-        general.get("General", "ConfigVersion", 2,
+        general.get("General", "ConfigVersion", 3,
                 "Version of the Arcane Core JSON configuration layout.").getInt();
         if (general.hasChanged()) {
             general.save();
         }
 
         Configuration legacy = loadLegacyConfiguration(suggestedConfigurationFile);
-        for (String group : GROUPS) {
-            loadGroup(group, legacy);
-        }
+        loadCombinedDefinitions(legacy);
         loaded = true;
     }
 
     public static List<AugmentDefinition> definitions(String group) {
         List<AugmentDefinition> definitions = DEFINITIONS.get(group);
-        return definitions == null ? Collections.<AugmentDefinition>emptyList() : definitions;
+        return definitions == null
+                ? Collections.<AugmentDefinition>emptyList()
+                : definitions;
     }
 
     public static List<AugmentDefinition> receptionCoils() {
@@ -118,49 +119,63 @@ public final class ArcaneCoreConfig {
                 return null;
             }
         } catch (IOException ignored) {
-            // Reading the legacy file is still safe if canonicalization fails.
+            // The legacy file remains safe to read if canonicalization fails.
         }
         Configuration legacy = new Configuration(suggestedConfigurationFile);
         legacy.load();
         return legacy;
     }
 
-    private static void loadGroup(String group, Configuration legacy) {
-        File file = new File(configDirectory, group + ".json");
-        DefinitionFile definitionFile = null;
-        boolean created = !file.isFile();
-        boolean migratedOldJson = false;
+    private static void loadCombinedDefinitions(Configuration legacy) {
+        File file = new File(configDirectory, GROUPED_FILE);
+        boolean fileCreated = !file.isFile();
+        boolean migratedOldFiles = false;
+        boolean rewrite = false;
+        DefinitionFile definitionFile = readDefinitionFile(file);
 
-        if (created) {
-            definitionFile = readOldPerTierFiles(group);
-            migratedOldJson = definitionFile != null;
-            if (definitionFile == null) {
-                copyBundledFile(file, group);
-                definitionFile = readDefinitionFile(file);
+        if (definitionFile == null && fileCreated) {
+            definitionFile = readLegacyGroupFiles();
+            migratedOldFiles = definitionFile != null;
+        }
+        if (definitionFile == null) {
+            if (fileCreated) {
+                copyBundledFile(file);
             }
-            if (definitionFile == null) {
-                definitionFile = defaultFile(group);
-            }
-        } else {
             definitionFile = readDefinitionFile(file);
-            if (definitionFile == null) {
-                definitionFile = defaultFile(group);
-            }
+            rewrite = true;
+        }
+        if (definitionFile == null) {
+            definitionFile = defaultFile();
+            rewrite = true;
         }
 
-        normalizeFile(definitionFile, group);
-        if (created && !migratedOldJson && "reception_coil".equals(group) && legacy != null) {
+        normalizeFile(definitionFile);
+        if (fileCreated && !migratedOldFiles && legacy != null) {
             applyLegacyReceptionValues(definitionFile.items, legacy);
+            rewrite = true;
         }
-        if (created || migratedOldJson) {
+        if (fileCreated || migratedOldFiles || rewrite) {
             writeDefinitionFile(file, definitionFile);
         }
 
-        if (!definitionFile.enabled) {
-            DEFINITIONS.put(group, Collections.<AugmentDefinition>emptyList());
-        } else {
-            DEFINITIONS.put(group, Collections.unmodifiableList(
-                    new ArrayList<AugmentDefinition>(definitionFile.items)));
+        Map<String, List<AugmentDefinition>> grouped =
+                new LinkedHashMap<String, List<AugmentDefinition>>();
+        for (String group : GROUPS) {
+            grouped.put(group, new ArrayList<AugmentDefinition>());
+        }
+        if (definitionFile.enabled) {
+            for (AugmentDefinition definition : definitionFile.items) {
+                if (!definition.enabled) {
+                    continue;
+                }
+                List<AugmentDefinition> definitions = grouped.get(definition.type);
+                if (definitions != null) {
+                    definitions.add(definition);
+                }
+            }
+        }
+        for (String group : GROUPS) {
+            DEFINITIONS.put(group, Collections.unmodifiableList(grouped.get(group)));
         }
     }
 
@@ -188,31 +203,59 @@ public final class ArcaneCoreConfig {
                 return array;
             }
         } catch (Exception ignored) {
-            // Invalid JSON is replaced with the bundled/default definition.
+            // Invalid JSON is replaced by the bundled/default definition.
         }
         return null;
     }
 
-    private static DefinitionFile readOldPerTierFiles(String group) {
-        DefinitionFile migrated = new DefinitionFile();
-        for (int tier = 1; tier <= 64; tier++) {
-            File oldFile = new File(configDirectory, group + "_" + tier + ".json");
-            DefinitionFile old = readDefinitionFile(oldFile);
+    private static DefinitionFile readLegacyGroupFiles() {
+        DefinitionFile combined = new DefinitionFile();
+        boolean found = false;
+        for (String group : GROUPS) {
+            boolean foundGroup = false;
+            DefinitionFile old = readDefinitionFile(
+                    new File(configDirectory, group + ".json"));
             if (old != null) {
-                migrated.items.addAll(old.items);
+                found = true;
+                foundGroup = true;
+                appendGroup(combined, old, group);
+            }
+            if (!foundGroup) {
+                for (int tier = 1; tier <= 64; tier++) {
+                    DefinitionFile oldTier = readDefinitionFile(
+                            new File(configDirectory, group + "_" + tier + ".json"));
+                    if (oldTier != null) {
+                        found = true;
+                        appendGroup(combined, oldTier, group);
+                    }
+                }
             }
         }
-        return migrated.items.isEmpty() ? null : migrated;
+        return found ? combined : null;
     }
 
-    private static void copyBundledFile(File target, String group) {
-        String resource = "/config/arcane_core/" + group + ".json";
+    private static void appendGroup(DefinitionFile target, DefinitionFile source, String group) {
+        if (!source.enabled || source.items == null) {
+            return;
+        }
+        for (AugmentDefinition definition : source.items) {
+            if (definition != null) {
+                if (definition.type == null || definition.type.isEmpty()) {
+                    definition.type = group;
+                }
+                target.items.add(definition);
+            }
+        }
+    }
+
+    private static void copyBundledFile(File target) {
+        String resource = "/config/arcane_core/" + GROUPED_FILE;
         try (InputStream input = ArcaneCoreConfig.class.getResourceAsStream(resource)) {
             if (input != null) {
                 Files.copy(input, target.toPath(), StandardCopyOption.REPLACE_EXISTING);
             }
         } catch (IOException ignored) {
-            // The caller will use code defaults if the bundled file is unavailable.
+            // The caller will fall back to Java defaults.
         }
     }
 
@@ -225,34 +268,68 @@ public final class ArcaneCoreConfig {
         }
     }
 
-    private static void normalizeFile(DefinitionFile file, String group) {
+    private static void normalizeFile(DefinitionFile file) {
         if (file.items == null) {
             file.items = new ArrayList<AugmentDefinition>();
         }
+        Map<String, Integer> nextTiers = new LinkedHashMap<String, Integer>();
+        for (String group : GROUPS) {
+            nextTiers.put(group, 0);
+        }
         List<AugmentDefinition> normalized = new ArrayList<AugmentDefinition>();
-        int index = 0;
         for (AugmentDefinition definition : file.items) {
             if (definition == null) {
                 continue;
             }
-            int fallbackTier = index + 1;
+            String group = normalizeGroup(definition.type, definition.registryName,
+                    definition.augmentIdentifier);
+            int fallbackTier = nextTiers.get(group) + 1;
+            if (definition.tier > fallbackTier) {
+                fallbackTier = definition.tier;
+            }
             AugmentDefinition fallback = defaultDefinition(group, fallbackTier);
-            if (definition.type == null || definition.type.isEmpty()) definition.type = group;
-            if (definition.registryName == null || definition.registryName.isEmpty()) definition.registryName = fallback.registryName;
-            if (definition.unlocalizedName == null || definition.unlocalizedName.isEmpty()) definition.unlocalizedName = definition.registryName;
-            if (definition.augmentIdentifier == null || definition.augmentIdentifier.isEmpty()) definition.augmentIdentifier = fallback.augmentIdentifier;
-            if (definition.model == null || definition.model.isEmpty()) definition.model = definition.registryName;
-            if (definition.texture == null || definition.texture.isEmpty()) definition.texture = definition.model;
-            if (definition.tier <= 0) definition.tier = fallbackTier;
-            if (definition.powerFormula == null || definition.powerFormula.isEmpty()) definition.powerFormula = fallback.powerFormula;
-            if (definition.energyFormula == null || definition.energyFormula.isEmpty()) definition.energyFormula = fallback.energyFormula;
+            definition.type = group;
+            if (definition.registryName == null || definition.registryName.isEmpty()) {
+                definition.registryName = fallback.registryName;
+            }
+            if (definition.unlocalizedName == null || definition.unlocalizedName.isEmpty()) {
+                definition.unlocalizedName = definition.registryName;
+            }
+            if (definition.augmentIdentifier == null || definition.augmentIdentifier.isEmpty()) {
+                definition.augmentIdentifier = fallback.augmentIdentifier;
+            }
+            if (definition.model == null || definition.model.isEmpty()) {
+                definition.model = definition.registryName;
+            }
+            if (definition.texture == null || definition.texture.isEmpty()) {
+                definition.texture = definition.model;
+            }
+            if (definition.tier <= 0) {
+                definition.tier = fallbackTier;
+            }
+            if (definition.powerFormula == null || definition.powerFormula.isEmpty()) {
+                definition.powerFormula = fallback.powerFormula;
+            }
+            if (definition.energyFormula == null || definition.energyFormula.isEmpty()) {
+                definition.energyFormula = fallback.energyFormula;
+            }
             definition.powerFormula = normalizeFormula(definition.powerFormula, fallback.powerFormula);
             definition.energyFormula = normalizeFormula(definition.energyFormula, fallback.energyFormula);
             definition.parallel = Math.max(0, definition.parallel);
+            nextTiers.put(group, Math.max(nextTiers.get(group), definition.tier));
             normalized.add(definition);
-            index++;
         }
         file.items = normalized;
+    }
+
+    private static String normalizeGroup(String type, String registryName, String identifier) {
+        String value = type == null ? "" : type.trim().toLowerCase(Locale.ROOT);
+        if ("reception_coil".equals(value) || "parallel".equals(value)) {
+            return value;
+        }
+        String text = ((registryName == null ? "" : registryName) + " "
+                + (identifier == null ? "" : identifier)).toLowerCase(Locale.ROOT);
+        return text.contains("parallel") ? "parallel" : "reception_coil";
     }
 
     private static String normalizeFormula(String formula, String fallback) {
@@ -263,6 +340,9 @@ public final class ArcaneCoreConfig {
     private static void applyLegacyReceptionValues(List<AugmentDefinition> definitions,
                                                    Configuration legacy) {
         for (AugmentDefinition definition : definitions) {
+            if (!"reception_coil".equals(definition.type)) {
+                continue;
+            }
             int tier = definition.tier;
             definition.powerFormula = legacy.get("ReceptionCoils", "PowerFormulaLevel" + tier,
                     definition.powerFormula).getString();
@@ -275,17 +355,19 @@ public final class ArcaneCoreConfig {
         }
     }
 
-    private static DefinitionFile defaultFile(String group) {
+    private static DefinitionFile defaultFile() {
         DefinitionFile result = new DefinitionFile();
-        result.type = group;
-        for (int tier = 1; tier <= 3; tier++) {
-            result.items.add(defaultDefinition(group, tier));
+        for (String group : GROUPS) {
+            for (int tier = 1; tier <= 3; tier++) {
+                result.items.add(defaultDefinition(group, tier));
+            }
         }
         return result;
     }
 
     private static AugmentDefinition defaultDefinition(String group, int tier) {
         AugmentDefinition result = new AugmentDefinition();
+        result.enabled = true;
         result.type = group;
         result.tier = tier;
         result.registryName = "parallel".equals(group)
@@ -310,7 +392,6 @@ public final class ArcaneCoreConfig {
 
     private static final class DefinitionFile {
         private boolean enabled = true;
-        private String type = "";
         private List<AugmentDefinition> items = new ArrayList<AugmentDefinition>();
     }
 }
