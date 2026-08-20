@@ -7,6 +7,7 @@ import cofh.core.block.TileAugmentableSecure;
 import cofh.thermalexpansion.block.machine.TileMachineBase;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -73,14 +74,56 @@ public abstract class TileAugmentableSecureMixin {
     @Inject(method = "updateAugmentStatus", at = @At("HEAD"), remap = false)
     private void arcaneCore$removeDuplicateParallel(CallbackInfo callbackInfo) {
         if ((Object) this instanceof TileMachineBase) {
-            ParallelAugmentLogic.removeExtraParallelAugments(
-                    (IAugmentable) (Object) this);
+            IAugmentable tile = (IAugmentable) (Object) this;
+            arcaneCore$augmentSnapshot = arcaneCore$copyAugments(tile);
+            ParallelAugmentLogic.removeExtraParallelAugments(tile);
         }
     }
+
     @Inject(method = "updateAugmentStatus", at = @At("RETURN"), remap = false)
     private void arcaneCore$refreshReceptionCoilStorage(CallbackInfo callbackInfo) {
-        if ((Object) this instanceof TileMachineBase) {
-            ReceptionCoilLogic.refreshEnergyStorage((IAugmentable) (Object) this);
+        if (!((Object) this instanceof TileMachineBase)) {
+            return;
         }
+        IAugmentable tile = (IAugmentable) (Object) this;
+        ItemStack[] current = arcaneCore$copyAugments(tile);
+        if (!arcaneCore$sameAugments(arcaneCore$augmentSnapshot, current)) {
+            ReceptionCoilLogic.refreshEnergyStorage(tile);
+        }
+        arcaneCore$augmentSnapshot = null;
+    }
+
+    @Unique
+    private ItemStack[] arcaneCore$augmentSnapshot;
+
+    @Unique
+    private static ItemStack[] arcaneCore$copyAugments(IAugmentable tile) {
+        ItemStack[] source = tile.getAugmentSlots();
+        ItemStack[] copy = new ItemStack[source.length];
+        for (int index = 0; index < source.length; index++) {
+            copy[index] = source[index].isEmpty() ? ItemStack.EMPTY : source[index].copy();
+        }
+        return copy;
+    }
+
+    @Unique
+    private static boolean arcaneCore$sameAugments(ItemStack[] first, ItemStack[] second) {
+        if (first == null || second == null || first.length != second.length) {
+            return false;
+        }
+        for (int index = 0; index < first.length; index++) {
+            ItemStack left = first[index];
+            ItemStack right = second[index];
+            if (left.isEmpty() && right.isEmpty()) {
+                continue;
+            }
+            if (left.isEmpty() != right.isEmpty()
+                    || !left.isItemEqual(right)
+                    || !ItemStack.areItemStackTagsEqual(left, right)
+                    || left.getCount() != right.getCount()) {
+                return false;
+            }
+        }
+        return true;
     }
 }

@@ -134,7 +134,11 @@ public final class ReceptionCoilLogic {
             setIntFieldIfPresent(config, "minPower", minPower);
             setIntFieldIfPresent(config, "energyRamp", baseline.baseEnergyRamp);
 
-            invokeInt(storage, "setCapacity", capacity);
+            int stored = Math.max(0, getEnergyStored(tile));
+            if (currentCapacity != capacity) {
+                invokeInt(storage, "setCapacity", capacity);
+                setEnergyStored(tile, Math.min(stored, capacity));
+            }
             int transfer = scale(baseline.basePower * 4,
                     power * energyMultiplier(tile) * parallel);
             if (!invokeInt(storage, "setMaxTransfer", transfer)) {
