@@ -1,4 +1,6 @@
 package com.arcanecore.config;
+
+/** One item entry from a group JSON definition. */
 public final class AugmentDefinition {
     public boolean enabled = true;
     public String type = "";

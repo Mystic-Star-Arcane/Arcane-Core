@@ -10,7 +10,7 @@ public final class ParallelAugmentLogic {
     private ParallelAugmentLogic() { }
     public static boolean isParallel(ItemStack s){return !s.isEmpty()&&s.getItem() instanceof ItemParallelAugment;}
     public static int getTier(ItemStack s){return isParallel(s)?((ItemParallelAugment)s.getItem()).getTier():0;}
-    public static boolean canInstall(IAugmentable tile,int tier){if(tier<1||tier>3||!ReceptionCoilLogic.isMachinePowerCompatible(tile))return false;for(ItemStack s:tile.getAugmentSlots()){if(s.isEmpty()||(isParallel(s)&&getTier(s)==tier&&s.getCount()<s.getMaxStackSize()))return true;}return false;}
+    public static boolean canInstall(IAugmentable tile,int tier){if(tier<1||!ReceptionCoilLogic.isMachinePowerCompatible(tile))return false;for(ItemStack s:tile.getAugmentSlots()){if(s.isEmpty()||(isParallel(s)&&getTier(s)==tier&&s.getCount()<s.getMaxStackSize()))return true;}return false;}
     public static int getAdditionalParallel(IAugmentable tile){long n=0;for(ItemStack s:tile.getAugmentSlots())if(isParallel(s)){n+=(long)s.getCount()*Math.max(0,((ItemParallelAugment)s.getItem()).getDefinition().parallel);if(n>=Integer.MAX_VALUE-1L)return Integer.MAX_VALUE-1;}return(int)n;}
     public static int getParallelFactor(IAugmentable tile){long n=(long)getAdditionalParallel(tile)+1;return n>=Integer.MAX_VALUE?Integer.MAX_VALUE:(int)n;}
     public static int scale(int value,int factor){if(value<=0||factor<=0)return 0;long n=(long)value*factor;return n>=Integer.MAX_VALUE?Integer.MAX_VALUE:(int)n;}

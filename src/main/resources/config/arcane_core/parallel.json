@@ -1,0 +1,36 @@
+{
+  "enabled": true,
+  "type": "parallel",
+  "items": [
+    {
+      "enabled": true,
+      "registryName": "augment_parallel_1",
+      "unlocalizedName": "augment_parallel_1",
+      "augmentIdentifier": "arcane_core_parallel_1",
+      "model": "augment_parallel_1",
+      "texture": "augment_parallel_1",
+      "tier": 1,
+      "parallel": 1
+    },
+    {
+      "enabled": true,
+      "registryName": "augment_parallel_2",
+      "unlocalizedName": "augment_parallel_2",
+      "augmentIdentifier": "arcane_core_parallel_2",
+      "model": "augment_parallel_2",
+      "texture": "augment_parallel_2",
+      "tier": 2,
+      "parallel": 7
+    },
+    {
+      "enabled": true,
+      "registryName": "augment_parallel_3",
+      "unlocalizedName": "augment_parallel_3",
+      "augmentIdentifier": "arcane_core_parallel_3",
+      "model": "augment_parallel_3",
+      "texture": "augment_parallel_3",
+      "tier": 3,
+      "parallel": 15
+    }
+  ]
+}
