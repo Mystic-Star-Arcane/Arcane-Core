@@ -99,6 +99,10 @@ public final class ReceptionCoilLogic {
     }
 
     public static void refreshEnergyStorage(IAugmentable tile) {
+        refreshEnergyStorage(tile, getEnergyStored(tile));
+    }
+
+    public static void refreshEnergyStorage(IAugmentable tile, int preservedEnergy) {
         try {
             Object config = getField(tile, "energyConfig");
             Object storage = getField(tile, "energyStorage");
@@ -134,7 +138,9 @@ public final class ReceptionCoilLogic {
             setIntFieldIfPresent(config, "minPower", minPower);
             setIntFieldIfPresent(config, "energyRamp", baseline.baseEnergyRamp);
 
+            int stored = Math.max(0, preservedEnergy);
             invokeInt(storage, "setCapacity", capacity);
+            setEnergyStored(tile, Math.min(stored, capacity));
             int transfer = scale(baseline.basePower * 4,
                     power * energyMultiplier(tile) * parallel);
             if (!invokeInt(storage, "setMaxTransfer", transfer)) {

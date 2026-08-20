@@ -7,6 +7,7 @@ import cofh.core.block.TileAugmentableSecure;
 import cofh.thermalexpansion.block.machine.TileMachineBase;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -15,6 +16,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Validates custom augments at every Thermal installation entry point. */
 @Mixin(value = TileAugmentableSecure.class, remap = false)
 public abstract class TileAugmentableSecureMixin {
+    @Unique
+    private int arcaneCore$energyBeforeAugmentStatus;
+
+    @Unique
+    private boolean arcaneCore$hasEnergySnapshot;
+
     @Inject(
             method = "isValidAugment(Lnet/minecraft/item/ItemStack;)Z",
             at = @At("HEAD"), cancellable = true, remap = false
@@ -71,16 +78,26 @@ public abstract class TileAugmentableSecureMixin {
     }
 
     @Inject(method = "updateAugmentStatus", at = @At("HEAD"), remap = false)
-    private void arcaneCore$removeDuplicateParallel(CallbackInfo callbackInfo) {
+    private void arcaneCore$prepareAugmentStatus(CallbackInfo callbackInfo) {
         if ((Object) this instanceof TileMachineBase) {
-            ParallelAugmentLogic.removeExtraParallelAugments(
-                    (IAugmentable) (Object) this);
+            IAugmentable tile = (IAugmentable) (Object) this;
+            arcaneCore$energyBeforeAugmentStatus = ReceptionCoilLogic.getEnergyStored(tile);
+            arcaneCore$hasEnergySnapshot = true;
+            ParallelAugmentLogic.removeExtraParallelAugments(tile);
         }
     }
+
     @Inject(method = "updateAugmentStatus", at = @At("RETURN"), remap = false)
     private void arcaneCore$refreshReceptionCoilStorage(CallbackInfo callbackInfo) {
-        if ((Object) this instanceof TileMachineBase) {
-            ReceptionCoilLogic.refreshEnergyStorage((IAugmentable) (Object) this);
+        if (!((Object) this instanceof TileMachineBase)) {
+            return;
         }
+        IAugmentable tile = (IAugmentable) (Object) this;
+        if (arcaneCore$hasEnergySnapshot) {
+            ReceptionCoilLogic.refreshEnergyStorage(tile, arcaneCore$energyBeforeAugmentStatus);
+        } else {
+            ReceptionCoilLogic.refreshEnergyStorage(tile);
+        }
+        arcaneCore$hasEnergySnapshot = false;
     }
 }
