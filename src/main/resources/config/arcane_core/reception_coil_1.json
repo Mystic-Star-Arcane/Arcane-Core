@@ -1,0 +1,14 @@
+{
+  "enabled": true,
+  "type": "reception_coil",
+  "registryName": "augment_auxiliary_reception_coil_1",
+  "unlocalizedName": "augment_auxiliary_reception_coil_1",
+  "augmentIdentifier": "arcane_core_reception_coil_1",
+  "model": "augment_auxiliary_reception_coil_1",
+  "texture": "augment_auxiliary_reception_coil_1",
+  "tier": 1,
+  "powerFormula": "x+",
+  "powerValue": 1.5,
+  "energyFormula": "x*",
+  "energyValue": 15.0
+}

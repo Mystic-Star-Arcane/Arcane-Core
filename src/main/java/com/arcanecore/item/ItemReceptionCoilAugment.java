@@ -1,6 +1,7 @@
 package com.arcanecore.item;
-
 import com.arcanecore.ArcaneCore;
+import com.arcanecore.config.ArcaneCoreConfig;
+import com.arcanecore.config.AugmentDefinition;
 import com.arcanecore.thermal.ReceptionCoilLogic;
 import cofh.api.core.IAugmentable;
 import cofh.api.core.ISecurable;
@@ -13,61 +14,13 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.EnumActionResult;
 import net.minecraft.util.EnumFacing;
 import net.minecraft.util.EnumHand;
-import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
-
-/** A CoFH-compatible machine augment with one of three configurable tiers. */
 public final class ItemReceptionCoilAugment extends Item implements IAugmentItem {
-    private final int tier;
-
-    public ItemReceptionCoilAugment(int tier) {
-        this.tier = tier;
-        String name = "augment_auxiliary_reception_coil_" + tier;
-        setRegistryName(new ResourceLocation(ArcaneCore.MOD_ID, name));
-        setUnlocalizedName(ArcaneCore.MOD_ID + "." + name);
-        setCreativeTab(CreativeTabs.MISC);
-    }
-
-    public int getTier() {
-        return tier;
-    }
-
-    @Override
-    public IAugmentItem.AugmentType getAugmentType(ItemStack stack) {
-        return IAugmentItem.AugmentType.BASIC;
-    }
-
-    @Override
-    public String getAugmentIdentifier(ItemStack stack) {
-        return ReceptionCoilLogic.getIdentifier(tier);
-    }
-
-    @Override
-    public EnumActionResult onItemUseFirst(EntityPlayer player, World world, BlockPos pos,
-                                           EnumFacing side, float hitX, float hitY,
-                                           float hitZ, EnumHand hand) {
-        TileEntity tile = world.getTileEntity(pos);
-        if (!(tile instanceof IAugmentable)) {
-            return EnumActionResult.PASS;
-        }
-        if (tile instanceof ISecurable && !((ISecurable) tile).canPlayerAccess(player)) {
-            return EnumActionResult.PASS;
-        }
-
-        IAugmentable augmentable = (IAugmentable) tile;
-        ItemStack stack = player.getHeldItem(hand);
-        if (!ReceptionCoilLogic.canInstall(augmentable, tier)) {
-            return EnumActionResult.PASS;
-        }
-        if (!world.isRemote) {
-            if (!augmentable.installAugment(stack)) {
-                return EnumActionResult.PASS;
-            }
-            if (!player.capabilities.isCreativeMode) {
-                stack.shrink(1);
-            }
-        }
-        return EnumActionResult.SUCCESS;
-    }
+    private final AugmentDefinition definition;
+    public ItemReceptionCoilAugment(AugmentDefinition d){definition=d;setRegistryName(ArcaneCoreConfig.registryName(d));setUnlocalizedName(ArcaneCore.MOD_ID+"."+d.unlocalizedName);setCreativeTab(CreativeTabs.MISC);ArcaneCoreConfig.bindModel(this,d);}
+    public int getTier(){return definition.tier;} public AugmentDefinition getDefinition(){return definition;}
+    @Override public IAugmentItem.AugmentType getAugmentType(ItemStack s){return IAugmentItem.AugmentType.BASIC;}
+    @Override public String getAugmentIdentifier(ItemStack s){return definition.augmentIdentifier;}
+    @Override public EnumActionResult onItemUseFirst(EntityPlayer p,World w,BlockPos pos,EnumFacing side,float x,float y,float z,EnumHand hand){TileEntity t=w.getTileEntity(pos);if(!(t instanceof IAugmentable))return EnumActionResult.PASS;if(t instanceof ISecurable&&!((ISecurable)t).canPlayerAccess(p))return EnumActionResult.PASS;IAugmentable a=(IAugmentable)t;ItemStack s=p.getHeldItem(hand);if(!ReceptionCoilLogic.canInstall(a,getTier()))return EnumActionResult.PASS;if(!w.isRemote){if(!a.installAugment(s))return EnumActionResult.PASS;if(!p.capabilities.isCreativeMode)s.shrink(1);}return EnumActionResult.SUCCESS;}
 }
