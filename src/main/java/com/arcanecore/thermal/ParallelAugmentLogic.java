@@ -49,6 +49,25 @@ public final class ParallelAugmentLogic {
         }
         return true;
     }
+
+    /** Keeps only one actual parallel card in a machine. */
+    public static void removeExtraParallelAugments(IAugmentable tile) {
+        boolean found = false;
+        ItemStack[] slots = tile.getAugmentSlots();
+        for (int index = 0; index < slots.length; index++) {
+            if (!isParallel(slots[index])) {
+                continue;
+            }
+            if (!found) {
+                found = true;
+                if (slots[index].getCount() > 1) {
+                    slots[index].setCount(1);
+                }
+            } else {
+                slots[index] = ItemStack.EMPTY;
+            }
+        }
+    }
     public static int getParallelFactor(IAugmentable tile){long n=(long)getAdditionalParallel(tile)+1;return n>=Integer.MAX_VALUE?Integer.MAX_VALUE:(int)n;}
     public static int scale(int value,int factor){if(value<=0||factor<=0)return 0;long n=(long)value*factor;return n>=Integer.MAX_VALUE?Integer.MAX_VALUE:(int)n;}
     public static final class Snapshot {

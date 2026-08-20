@@ -70,6 +70,13 @@ public abstract class TileAugmentableSecureMixin {
         }
     }
 
+    @Inject(method = "updateAugmentStatus", at = @At("HEAD"), remap = false)
+    private void arcaneCore$removeDuplicateParallel(CallbackInfo callbackInfo) {
+        if ((Object) this instanceof TileMachineBase) {
+            ParallelAugmentLogic.removeExtraParallelAugments(
+                    (IAugmentable) (Object) this);
+        }
+    }
     @Inject(method = "updateAugmentStatus", at = @At("RETURN"), remap = false)
     private void arcaneCore$refreshReceptionCoilStorage(CallbackInfo callbackInfo) {
         if ((Object) this instanceof TileMachineBase) {
