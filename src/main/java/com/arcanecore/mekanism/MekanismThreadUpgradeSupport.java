@@ -6,11 +6,13 @@ import net.minecraft.util.ResourceLocation;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.IntSupplier;
@@ -21,6 +23,8 @@ public final class MekanismThreadUpgradeSupport {
             "mekanismmultiblockmachine:threadupgrade";
     private static final String THREAD_UPGRADE =
             "mekanismmultiblockmachine:thread";
+    private static final ThreadLocal<DisplayContext> DISPLAY_CONTEXT =
+            new ThreadLocal<DisplayContext>();
 
     private MekanismThreadUpgradeSupport() {
     }
@@ -83,6 +87,53 @@ public final class MekanismThreadUpgradeSupport {
             count = countUpgradeMap(readField(componentOrMachine, "upgrades"));
         }
         return count;
+    }
+
+    /** Captures the tile used by Mekanism's upgrade GUI before it asks for the maximum. */
+    public static void captureThreadDisplay(Object upgrade, Object tile) {
+        if (isThreadUpgrade(upgrade) && isSingleBlockOwner(tile)) {
+            DISPLAY_CONTEXT.set(new DisplayContext(upgrade, tile));
+        } else {
+            DISPLAY_CONTEXT.remove();
+        }
+    }
+
+    /** Returns the small-machine display limit while leaving large machines untouched. */
+    public static int adjustThreadMaxInstalled(Object upgrade, int original) {
+        DisplayContext context = DISPLAY_CONTEXT.get();
+        DISPLAY_CONTEXT.remove();
+        if (context != null && context.upgrade == upgrade
+                && isSingleBlockOwner(context.tile)) {
+            return 2;
+        }
+        return original;
+    }
+
+    /** Replaces Mekanism's generic multiplier text with the thread-upgrade values. */
+    public static List<String> replaceThreadInfo(List<?> original, Object tile) {
+        List<String> result = new ArrayList<String>();
+        if (original != null) {
+            for (Object line : original) {
+                result.add(String.valueOf(line));
+            }
+        }
+        int installed = getThreadCount(tile);
+        if (installed <= 0) {
+            return result;
+        }
+        String effect = installed >= 2 ? "64x" : "8x";
+        if (result.isEmpty()) {
+            result.add("Effect: " + effect);
+            return result;
+        }
+        String line = result.get(0);
+        int colon = line.indexOf(':');
+        int fullWidthColon = line.indexOf('\uff1a');
+        if (colon < 0 || fullWidthColon >= 0 && fullWidthColon < colon) {
+            colon = fullWidthColon;
+        }
+        result.set(0, colon < 0 ? effect : line.substring(0, colon + 1) + " " + effect);
+        return result;
     }
 
     /** Installs at most the two thread upgrades allowed for single-block machines. */
@@ -382,6 +433,16 @@ public final class MekanismThreadUpgradeSupport {
         @Override
         public int getAsInt() {
             return scaleMaxOperations(machine, delegate.getAsInt());
+        }
+    }
+
+    private static final class DisplayContext {
+        private final Object upgrade;
+        private final Object tile;
+
+        private DisplayContext(Object upgrade, Object tile) {
+            this.upgrade = upgrade;
+            this.tile = tile;
         }
     }
 }
