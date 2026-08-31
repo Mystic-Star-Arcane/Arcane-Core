@@ -29,6 +29,16 @@ public abstract class MekanismThreadUpgradeInfoMixin {
                 this, callback.getReturnValueI()));
     }
 
+    @Inject(method = "getInstalled(Lmekanism/common/base/IUpgradeTile;)I",
+            at = @At("RETURN"), cancellable = true, require = 0, remap = false)
+    private void arcaneCore$displaySmallMachineInstalled(
+            @Coerce Object tile, CallbackInfoReturnable<Integer> callback) {
+        if (MekanismThreadUpgradeSupport.isThreadUpgrade(this)
+                && MekanismThreadUpgradeSupport.isSingleBlockOwner(tile)) {
+            callback.setReturnValue(Math.min(2, callback.getReturnValueI()));
+        }
+    }
+
     @Inject(method = "getInfo(Lmekanism/common/base/IUpgradeTile;)Ljava/util/List;",
             at = @At("RETURN"), cancellable = true, require = 0, remap = false)
     private void arcaneCore$displayThreadEffect(
