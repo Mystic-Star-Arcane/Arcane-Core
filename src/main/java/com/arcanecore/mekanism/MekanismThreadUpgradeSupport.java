@@ -89,6 +89,71 @@ public final class MekanismThreadUpgradeSupport {
         return count;
     }
 
+    /** Returns the amount shown by Mekanism's upgrade window. */
+    public static int displayInstalledCount(Object tile, Object upgrade) {
+        int original = invokeInstalledCount(tile, upgrade);
+        if (isThreadUpgrade(upgrade) && isSingleBlockOwner(tile)) {
+            int installed = getThreadCount(tile);
+            return Math.min(2, installed > 0 ? installed : original);
+        }
+        return original;
+    }
+
+    /** Returns the maximum amount shown by Mekanism's upgrade window. */
+    public static int displayMaximum(Object gui, Object upgrade) {
+        Object value = invokeNoArg(upgrade, "getMaxInstalled");
+        int original = value instanceof Number ? ((Number) value).intValue() : 0;
+        Object tile = readField(gui, "upgradeTile");
+        return isThreadUpgrade(upgrade) && isSingleBlockOwner(tile) ? 2 : original;
+    }
+
+    /** Returns the effect line while preserving all non-thread upgrade info. */
+    public static List<?> displayInfo(Object tile, Object upgrade) {
+        List<?> original = invokeUpgradeInfo(tile, upgrade);
+        return isThreadUpgrade(upgrade) && isSingleBlockOwner(tile)
+                ? replaceThreadInfo(original, tile) : original;
+    }
+
+    private static int invokeInstalledCount(Object tile, Object upgrade) {
+        if (tile == null || upgrade == null) return 0;
+        try {
+            for (Method method : tile.getClass().getMethods()) {
+                Class<?>[] parameters = method.getParameterTypes();
+                if ("getInstalledUpgrades".equals(method.getName())
+                        && parameters.length == 1
+                        && parameters[0].isAssignableFrom(upgrade.getClass())) {
+                    Object value = method.invoke(tile, upgrade);
+                    return value instanceof Number ? ((Number) value).intValue() : 0;
+                }
+            }
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            // Use the component map if the tile method is not visible.
+        }
+        return 0;
+    }
+
+    private static List<?> invokeUpgradeInfo(Object tile, Object upgrade) {
+        if (tile == null || upgrade == null) return Collections.emptyList();
+        try {
+            Class<?> utils = Class.forName("mekanism.common.util.UpgradeUtils");
+            for (Method method : utils.getDeclaredMethods()) {
+                Class<?>[] parameters = method.getParameterTypes();
+                if (Modifier.isStatic(method.getModifiers())
+                        && "getInfo".equals(method.getName())
+                        && parameters.length == 2
+                        && parameters[0].isAssignableFrom(tile.getClass())
+                        && parameters[1].isAssignableFrom(upgrade.getClass())) {
+                    method.setAccessible(true);
+                    Object value = method.invoke(null, tile, upgrade);
+                    return value instanceof List ? (List<?>) value : Collections.emptyList();
+                }
+            }
+        } catch (ReflectiveOperationException | SecurityException | LinkageError ignored) {
+            // Mekanism is optional at Arcane Core compile time.
+        }
+        return Collections.emptyList();
+    }
+
     /** Captures the tile used by Mekanism's upgrade GUI before it asks for the maximum. */
     public static void captureThreadDisplay(Object upgrade, Object tile) {
         if (isThreadUpgrade(upgrade) && isSingleBlockOwner(tile)) {

@@ -9,9 +9,10 @@
     "TileAugmentableSecureMixin",
     "TileMachineBaseMixin",
     "MekanismThreadUpgradeMixin",
-    "MekanismThreadCachedRecipeMixin",
-    "MekanismThreadUpgradeInfoMixin"
+    "MekanismThreadCachedRecipeMixin"
   ],
-  "client": [],
+  "client": [
+    "MekanismThreadUpgradeGuiMixin"
+  ],
   "server": []
 }
