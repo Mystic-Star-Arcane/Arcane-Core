@@ -6,7 +6,9 @@ import net.minecraft.util.ResourceLocation;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.Collections;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
@@ -110,10 +112,28 @@ public final class MekanismThreadUpgradeSupport {
     }
 
     public static Object findCapturedMachine(IntSupplier supplier) {
-        if (supplier == null || supplier instanceof ThreadAwareSupplier) {
+        return findCapturedMachine(supplier,
+                Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()), 0);
+    }
+
+    private static Object findCapturedMachine(
+            Object captured, Set<Object> visited, int depth) {
+        if (captured == null || captured instanceof ThreadAwareSupplier
+                || depth > 4 || !visited.add(captured)) {
             return null;
         }
-        Class<?> type = supplier.getClass();
+        if (hasUpgradeState(captured)) {
+            return getOwner(captured);
+        }
+
+        // Java creates synthetic lambda/inner objects for most Mekanism
+        // baseline suppliers. The machine can be one level deeper than the
+        // direct captured field, so inspect captured objects recursively.
+        Class<?> capturedType = captured.getClass();
+        if (!capturedType.isSynthetic() && depth > 0) {
+            return null;
+        }
+        Class<?> type = capturedType;
         while (type != null) {
             for (Field field : type.getDeclaredFields()) {
                 if (Modifier.isStatic(field.getModifiers())) {
@@ -121,9 +141,10 @@ public final class MekanismThreadUpgradeSupport {
                 }
                 try {
                     field.setAccessible(true);
-                    Object value = field.get(supplier);
-                    if (hasUpgradeState(value)) {
-                        return getOwner(value);
+                    Object value = field.get(captured);
+                    Object machine = findCapturedMachine(value, visited, depth + 1);
+                    if (machine != null) {
+                        return machine;
                     }
                 } catch (ReflectiveOperationException | SecurityException ignored) {
                     // Synthetic lambda fields are implementation details; try the next one.
@@ -132,6 +153,36 @@ public final class MekanismThreadUpgradeSupport {
             type = type.getSuperclass();
         }
         return null;
+    }
+
+    /**
+     * Re-checks the private baseline supplier immediately before a recipe
+     * processes. Some Mekanism machines create or replace their supplier after
+     * construction, so wrapping only setBaselineMaxOperations is not enough.
+     */
+    public static void ensureBaselineScaling(Object cachedRecipe) {
+        if (cachedRecipe == null) {
+            return;
+        }
+        Field field = findField(cachedRecipe.getClass(), "baselineMaxOperations");
+        if (field == null) {
+            return;
+        }
+        try {
+            field.setAccessible(true);
+            Object current = field.get(cachedRecipe);
+            if (!(current instanceof IntSupplier)
+                    || current instanceof ThreadAwareSupplier) {
+                return;
+            }
+            Object machine = findCapturedMachine((IntSupplier) current);
+            if (machine != null && isSingleBlockOwner(machine)) {
+                field.set(cachedRecipe,
+                        new ThreadAwareSupplier((IntSupplier) current, machine));
+            }
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            // Keep Mekanism's normal processing if a future build hides the field.
+        }
     }
 
     public static void wrapBaselineSupplier(
