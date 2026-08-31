@@ -1,0 +1,336 @@
+package com.arcanecore.mekanism;
+
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.IntSupplier;
+
+/** Optional reflection bridge for Mekanism's thread upgrade. */
+public final class MekanismThreadUpgradeSupport {
+    private static final String THREAD_ITEM =
+            "mekanismmultiblockmachine:threadupgrade";
+    private static final String THREAD_UPGRADE =
+            "mekanismmultiblockmachine:thread";
+
+    private MekanismThreadUpgradeSupport() {
+    }
+
+    public static boolean isThreadItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || stack.getItem() == null) {
+            return false;
+        }
+        ResourceLocation registryName = stack.getItem().getRegistryName();
+        return registryName != null
+                && THREAD_ITEM.equalsIgnoreCase(registryName.toString());
+    }
+
+    public static boolean isThreadUpgrade(Object upgrade) {
+        if (upgrade == null) {
+            return false;
+        }
+        if (THREAD_UPGRADE.equalsIgnoreCase(String.valueOf(upgrade))) {
+            return true;
+        }
+        Object registryName = invokeNoArg(upgrade, "getRegistryName");
+        if (registryName != null
+                && THREAD_UPGRADE.equalsIgnoreCase(String.valueOf(registryName))) {
+            return true;
+        }
+        Object registryNameString = invokeNoArg(upgrade, "getRegistryNameString");
+        return registryNameString != null
+                && THREAD_UPGRADE.equalsIgnoreCase(String.valueOf(registryNameString));
+    }
+
+    public static Object resolveThreadUpgrade() {
+        try {
+            Class<?> upgradeClass = Class.forName("mekanism.common.Upgrade");
+            Method byName = upgradeClass.getMethod("byName", String.class);
+            return byName.invoke(null, THREAD_UPGRADE);
+        } catch (ReflectiveOperationException | LinkageError ignored) {
+            return null;
+        }
+    }
+
+    /** Returns false for Mekanism/MEKMM large-machine implementations. */
+    public static boolean isSingleBlockOwner(Object componentOrMachine) {
+        Object owner = getOwner(componentOrMachine);
+        return owner != null
+                && !isLargeMachine(owner.getClass(), new HashSet<Class<?>>());
+    }
+
+    public static int getThreadCount(Object componentOrMachine) {
+        Object owner = getOwner(componentOrMachine);
+        int count = countUpgradeMap(invokeNoArg(owner, "getInstalledUpgrades"));
+        if (count > 0) {
+            return count;
+        }
+
+        Object component = readField(owner, "upgradeComponent");
+        if (component != null) {
+            count = countUpgradeMap(readField(component, "upgrades"));
+        }
+        if (count == 0 && componentOrMachine != owner) {
+            count = countUpgradeMap(readField(componentOrMachine, "upgrades"));
+        }
+        return count;
+    }
+
+    /** Installs at most the two thread upgrades allowed for single-block machines. */
+    public static int installThreadUpgrade(
+            Object component, Object upgrade, int maxAvailable) {
+        if (!isThreadUpgrade(upgrade) || maxAvailable <= 0
+                || !isSingleBlockOwner(component)) {
+            return 0;
+        }
+        int installed = getThreadCount(component);
+        int toInstall = Math.min(maxAvailable, Math.max(0, 2 - installed));
+        if (toInstall <= 0) {
+            return 0;
+        }
+
+        Method setter = findTwoArgumentSetter(component, "setUpgrades", upgrade);
+        if (setter == null) {
+            return 0;
+        }
+        try {
+            setter.setAccessible(true);
+            setter.invoke(component, upgrade, Integer.valueOf(installed + toInstall));
+            return Math.max(0, getThreadCount(component) - installed);
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            return 0;
+        }
+    }
+
+    public static Object findCapturedMachine(IntSupplier supplier) {
+        if (supplier == null || supplier instanceof ThreadAwareSupplier) {
+            return null;
+        }
+        Class<?> type = supplier.getClass();
+        while (type != null) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    Object value = field.get(supplier);
+                    if (hasUpgradeState(value)) {
+                        return getOwner(value);
+                    }
+                } catch (ReflectiveOperationException | SecurityException ignored) {
+                    // Synthetic lambda fields are implementation details; try the next one.
+                }
+            }
+            type = type.getSuperclass();
+        }
+        return null;
+    }
+
+    public static void wrapBaselineSupplier(
+            Object cachedRecipe, IntSupplier original, Object machine) {
+        if (cachedRecipe == null || original == null || machine == null
+                || original instanceof ThreadAwareSupplier) {
+            return;
+        }
+        Field field = findField(cachedRecipe.getClass(), "baselineMaxOperations");
+        if (field == null) {
+            return;
+        }
+        try {
+            field.setAccessible(true);
+            Object current = field.get(cachedRecipe);
+            if (!(current instanceof ThreadAwareSupplier)) {
+                field.set(cachedRecipe, new ThreadAwareSupplier(original, machine));
+            }
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            // If a Mekanism build changes the private field, leave its normal behavior intact.
+        }
+    }
+
+    public static int scaleMaxOperations(Object machine, int operations) {
+        if (operations <= 0 || !isSingleBlockOwner(machine)) {
+            return operations;
+        }
+        int installed = getThreadCount(machine);
+        if (installed <= 0) {
+            return operations;
+        }
+        long multiplier = installed >= 2 ? 64L : 8L;
+        long scaled = operations * multiplier;
+        return scaled >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) scaled;
+    }
+
+    private static Object getOwner(Object componentOrMachine) {
+        if (componentOrMachine == null) {
+            return null;
+        }
+        String className = componentOrMachine.getClass().getName();
+        if (className.contains("TileComponentUpgrade")) {
+            Object tile = readField(componentOrMachine, "tileEntity");
+            return tile == null ? componentOrMachine : tile;
+        }
+        return componentOrMachine;
+    }
+
+    private static boolean hasUpgradeState(Object value) {
+        if (value == null || value instanceof ThreadAwareSupplier) {
+            return false;
+        }
+        return findNoArgMethod(value.getClass(), "getInstalledUpgrades") != null
+                || readField(value, "upgradeComponent") != null;
+    }
+
+    private static int countUpgradeMap(Object value) {
+        if (!(value instanceof Map)) {
+            return 0;
+        }
+        int total = 0;
+        for (Object entryObject : ((Map<?, ?>) value).entrySet()) {
+            Map.Entry<?, ?> entry = (Map.Entry<?, ?>) entryObject;
+            if (isThreadUpgrade(entry.getKey()) && entry.getValue() instanceof Number) {
+                total += Math.max(0, ((Number) entry.getValue()).intValue());
+            }
+        }
+        return total;
+    }
+
+    private static Method findTwoArgumentSetter(
+            Object target, String name, Object firstArgument) {
+        Class<?> type = target.getClass();
+        while (type != null) {
+            for (Method method : type.getDeclaredMethods()) {
+                Class<?>[] parameters = method.getParameterTypes();
+                if (name.equals(method.getName()) && parameters.length == 2
+                        && parameters[1] == int.class
+                        && firstArgument != null
+                        && parameters[0].isAssignableFrom(firstArgument.getClass())) {
+                    return method;
+                }
+            }
+            type = type.getSuperclass();
+        }
+        return null;
+    }
+
+    private static Method findNoArgMethod(Class<?> type, String name) {
+        for (Method method : type.getMethods()) {
+            if (name.equals(method.getName()) && method.getParameterTypes().length == 0) {
+                return method;
+            }
+        }
+        while (type != null) {
+            for (Method method : type.getDeclaredMethods()) {
+                if (name.equals(method.getName()) && method.getParameterTypes().length == 0) {
+                    return method;
+                }
+            }
+            type = type.getSuperclass();
+        }
+        return null;
+    }
+
+    private static Object invokeNoArg(Object target, String name) {
+        if (target == null) {
+            return null;
+        }
+        Method method = findNoArgMethod(target.getClass(), name);
+        if (method == null) {
+            return null;
+        }
+        try {
+            method.setAccessible(true);
+            return method.invoke(target);
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            return null;
+        }
+    }
+
+    private static Field findField(Class<?> type, String name) {
+        while (type != null) {
+            try {
+                return type.getDeclaredField(name);
+            } catch (NoSuchFieldException ignored) {
+                type = type.getSuperclass();
+            }
+        }
+        return null;
+    }
+
+    private static Object readField(Object target, String name) {
+        if (target == null) {
+            return null;
+        }
+        Field field = findField(target.getClass(), name);
+        if (field == null) {
+            return null;
+        }
+        try {
+            field.setAccessible(true);
+            return field.get(target);
+        } catch (ReflectiveOperationException | SecurityException ignored) {
+            return null;
+        }
+    }
+
+    private static boolean isLargeMachine(
+            Class<?> type, Set<Class<?>> visited) {
+        while (type != null) {
+            String name = type.getName().toLowerCase(Locale.ROOT);
+            String simpleName = type.getSimpleName().toLowerCase(Locale.ROOT);
+            if (name.contains(".multiblockmachine.")
+                    || simpleName.startsWith("tileentitylarge")
+                    || simpleName.contains("multiblock")) {
+                return true;
+            }
+            for (Class<?> iface : type.getInterfaces()) {
+                if (isLargeInterface(iface, visited)) {
+                    return true;
+                }
+            }
+            type = type.getSuperclass();
+        }
+        return false;
+    }
+
+    private static boolean isLargeInterface(
+            Class<?> type, Set<Class<?>> visited) {
+        if (type == null || !visited.add(type)) {
+            return false;
+        }
+        String name = type.getName().toLowerCase(Locale.ROOT);
+        String simpleName = type.getSimpleName().toLowerCase(Locale.ROOT);
+        if (name.contains(".multiblockmachine.")
+                || simpleName.contains("largemachine")) {
+            return true;
+        }
+        for (Class<?> iface : type.getInterfaces()) {
+            if (isLargeInterface(iface, visited)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static final class ThreadAwareSupplier implements IntSupplier {
+        private final IntSupplier delegate;
+        private final Object machine;
+
+        private ThreadAwareSupplier(IntSupplier delegate, Object machine) {
+            this.delegate = delegate;
+            this.machine = machine;
+        }
+
+        @Override
+        public int getAsInt() {
+            return scaleMaxOperations(machine, delegate.getAsInt());
+        }
+    }
+}

@@ -7,7 +7,9 @@
     "BlockResearchTableMixin",
     "TileResearchTableMixin",
     "TileAugmentableSecureMixin",
-    "TileMachineBaseMixin"
+    "TileMachineBaseMixin",
+    "MekanismThreadUpgradeMixin",
+    "MekanismThreadCachedRecipeMixin"
   ],
   "client": [],
   "server": []
