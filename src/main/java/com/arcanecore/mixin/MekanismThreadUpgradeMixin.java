@@ -5,6 +5,7 @@ import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -18,7 +19,7 @@ public abstract class MekanismThreadUpgradeMixin {
     @Inject(method = "supports(Lmekanism/common/Upgrade;)Z", at = @At("RETURN"),
             cancellable = true, require = 0, remap = false)
     private void arcaneCore$allowThreadUpgrade(
-            Object upgrade, CallbackInfoReturnable<Boolean> callback) {
+            @Coerce Object upgrade, CallbackInfoReturnable<Boolean> callback) {
         if (!callback.getReturnValueZ()
                 && MekanismThreadUpgradeSupport.isThreadUpgrade(upgrade)
                 && MekanismThreadUpgradeSupport.isSingleBlockOwner(this)) {
@@ -56,7 +57,7 @@ public abstract class MekanismThreadUpgradeMixin {
     @Inject(method = "getInstallRoom", at = @At("RETURN"),
             cancellable = true, require = 0, remap = false)
     private void arcaneCore$limitThreadRoom(
-            Object upgrade, CallbackInfoReturnable<Integer> callback) {
+            @Coerce Object upgrade, CallbackInfoReturnable<Integer> callback) {
         if (MekanismThreadUpgradeSupport.isThreadUpgrade(upgrade)
                 && MekanismThreadUpgradeSupport.isSingleBlockOwner(this)) {
             int room = Math.max(0, 2
@@ -68,7 +69,7 @@ public abstract class MekanismThreadUpgradeMixin {
     @Inject(method = "addUpgrades(Lmekanism/common/Upgrade;II)I", at = @At("HEAD"),
             cancellable = true, require = 0, remap = false)
     private void arcaneCore$limitThreadInstall(
-            Object upgrade, int installed, int maxAvailable,
+            @Coerce Object upgrade, int installed, int maxAvailable,
             CallbackInfoReturnable<Integer> callback) {
         if (MekanismThreadUpgradeSupport.isThreadUpgrade(upgrade)
                 && MekanismThreadUpgradeSupport.isSingleBlockOwner(this)) {
