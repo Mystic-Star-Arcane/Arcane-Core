@@ -117,22 +117,40 @@ public final class MekanismThreadUpgradeSupport {
                 result.add(String.valueOf(line));
             }
         }
-        int installed = getThreadCount(tile);
+        int installed = Math.min(2, getThreadCount(tile));
         if (installed <= 0) {
             return result;
         }
+
+        // Mekanism's normal info provider returns only the effect line. The
+        // GUI renders the installed amount separately from Upgrade.getInfo(),
+        // so do not alter that list into a different shape. Replace only the
+        // numeric effect while preserving the translated label and formatting.
         String effect = installed >= 2 ? "64x" : "8x";
-        if (result.isEmpty()) {
-            result.add("Effect: " + effect);
-            return result;
+        for (int index = 0; index < result.size(); index++) {
+            String line = result.get(index);
+            if (line == null) {
+                continue;
+            }
+            String lower = line.toLowerCase(Locale.ROOT);
+            if (lower.contains("effect") || lower.contains("效果")
+                    || lower.matches(".*[0-9]+(?:\\.[0-9]+)?x.*")) {
+                String replaced = line.replaceAll(
+                        "[0-9]+(?:\\.[0-9]+)?[xX]", effect);
+                result.set(index, replaced);
+                return result;
+            }
         }
-        String line = result.get(0);
-        int colon = line.indexOf(':');
-        int fullWidthColon = line.indexOf('\uff1a');
-        if (colon < 0 || fullWidthColon >= 0 && fullWidthColon < colon) {
-            colon = fullWidthColon;
+        if (!result.isEmpty()) {
+            String line = result.get(0);
+            int colon = line.indexOf(':');
+            int fullWidthColon = line.indexOf('\uff1a');
+            if (colon < 0 || fullWidthColon >= 0 && fullWidthColon < colon) {
+                colon = fullWidthColon;
+            }
+            result.set(0, colon < 0
+                    ? effect : line.substring(0, colon + 1) + " " + effect);
         }
-        result.set(0, colon < 0 ? effect : line.substring(0, colon + 1) + " " + effect);
         return result;
     }
 
