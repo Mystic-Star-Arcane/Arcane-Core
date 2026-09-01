@@ -18,7 +18,7 @@ public abstract class ThaumcraftExoflameSmelterMixin {
     private static final int EXOFLAME_BURN_TIME = 200;
 
     @Invoker(value = "canSmelt", remap = false)
-    abstract boolean arcaneCore$invokeCanSmelt();
+    abstract boolean invokeCanSmelt();
 
     @Shadow(remap = false)
     public int furnaceBurnTime;
@@ -33,7 +33,7 @@ public abstract class ThaumcraftExoflameSmelterMixin {
     public int smeltTime;
 
     public boolean arcaneCore$canSmelt() {
-        return arcaneCore$invokeCanSmelt();
+        return invokeCanSmelt();
     }
 
     public int arcaneCore$getBurnTime() {
