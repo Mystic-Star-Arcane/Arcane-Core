@@ -6,6 +6,7 @@ import org.spongepowered.asm.mixin.Interface;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.gen.Invoker;
 import thaumcraft.common.blocks.essentia.BlockSmelter;
 import vazkii.botania.api.item.IExoflameHeatable;
 
@@ -19,8 +20,8 @@ import vazkii.botania.api.item.IExoflameHeatable;
 public abstract class ExoflameSmelterMixin {
     private static final int EXOFLAME_BURN_TIME = 200;
 
-   @Shadow(remap = false)
-    abstract boolean canSmelt();
+    @Invoker(value = "canSmelt", remap = false)
+    abstract boolean arcaneCore$invokeCanSmelt();
 
     @Shadow(remap = false)
     public int furnaceBurnTime;
@@ -35,7 +36,7 @@ public abstract class ExoflameSmelterMixin {
     public int smeltTime;
 
     public boolean arcaneCore$canSmelt() {
-        return canSmelt();
+        return arcaneCore$invokeCanSmelt();
     }
 
     public int arcaneCore$getBurnTime() {
@@ -44,7 +45,7 @@ public abstract class ExoflameSmelterMixin {
 
     public void arcaneCore$boostBurnTime() {
         furnaceBurnTime = EXOFLAME_BURN_TIME;
-        currentItemBurnTime = Math.max(currentItemBurnTime, EXOFLAME_BURN_TIME);
+        currentItemBurnTime = EXOFLAME_BURN_TIME;
 
         TileEntity tile = (TileEntity) (Object) this;
         if (tile.getWorld() != null && !tile.getWorld().isRemote) {

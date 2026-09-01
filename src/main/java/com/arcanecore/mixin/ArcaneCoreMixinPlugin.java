@@ -36,6 +36,9 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public List<String> getMixins() {
+        if (!botaniaPresent) {
+            botaniaPresent = isClassPresent(EXOFLAME_API);
+        }
         return botaniaPresent
                 ? Collections.singletonList(EXOFLAME_MIXIN)
                 : Collections.emptyList();
@@ -52,11 +55,28 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
     }
 
     private static boolean isClassPresent(String className) {
-        try {
-            Class.forName(className, false, ArcaneCoreMixinPlugin.class.getClassLoader());
-            return true;
-        } catch (ClassNotFoundException | LinkageError e) {
-            return false;
+        String resourceName = className.replace('.', '/') + ".class";
+        ClassLoader[] classLoaders = {
+                Thread.currentThread().getContextClassLoader(),
+                ArcaneCoreMixinPlugin.class.getClassLoader(),
+                ClassLoader.getSystemClassLoader()
+        };
+
+        for (ClassLoader classLoader : classLoaders) {
+            if (classLoader == null) {
+                continue;
+            }
+            try {
+                if (classLoader.getResource(resourceName) != null) {
+                    return true;
+                }
+                Class.forName(className, false, classLoader);
+                return true;
+            } catch (ClassNotFoundException | LinkageError ignored) {
+                // Try the next class loader. Optional Botania support must not prevent startup.
+            }
         }
+
+        return false;
     }
 }
