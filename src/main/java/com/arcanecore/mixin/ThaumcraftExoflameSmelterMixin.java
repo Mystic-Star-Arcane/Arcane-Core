@@ -10,14 +10,11 @@ import org.spongepowered.asm.mixin.gen.Invoker;
 import thaumcraft.common.blocks.essentia.BlockSmelter;
 import vazkii.botania.api.item.IExoflameHeatable;
 
-/** Makes Thaumcraft and Thaumic Additions essentia smelters compatible with Exoflame. */
+/** Adds Botania's Exoflame heating contract to Thaumcraft's existing essentia smelter. */
 @Pseudo
-@Mixin(targets = {
-        "thaumcraft.common.tiles.essentia.TileSmelter",
-        "org.zeith.thaumicadditions.tiles.TileAbstractSmelter"
-}, remap = false)
+@Mixin(targets = "thaumcraft.common.tiles.essentia.TileSmelter", remap = false)
 @Implements(@Interface(iface = IExoflameHeatable.class, prefix = "arcaneCore$"))
-public abstract class ExoflameSmelterMixin {
+public abstract class ThaumcraftExoflameSmelterMixin {
     private static final int EXOFLAME_BURN_TIME = 200;
 
     @Invoker(value = "canSmelt", remap = false)

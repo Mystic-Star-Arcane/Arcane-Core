@@ -11,7 +11,8 @@
     "TileMachineBaseMixin",
     "MekanismThreadUpgradeMixin",
     "MekanismThreadCachedRecipeMixin",
-    "ExoflameSmelterMixin"
+    "ThaumcraftExoflameSmelterMixin",
+    "ThaumicAdditionsExoflameSmelterMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin"
