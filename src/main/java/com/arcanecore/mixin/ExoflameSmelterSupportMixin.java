@@ -39,7 +39,7 @@ public abstract class ExoflameSmelterSupportMixin {
     public int ticksExisted;
 
     @Shadow(remap = false)
-    public abstract void sync();
+    abstract void sync();
 
     @Inject(method = "onUpdate", at = @At("TAIL"), remap = false)
     private void arcaneCore$heatEssentiaSmelters(CallbackInfo ci) {
