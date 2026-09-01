@@ -10,7 +10,8 @@
     "TileAugmentableSecureMixin",
     "TileMachineBaseMixin",
     "MekanismThreadUpgradeMixin",
-    "MekanismThreadCachedRecipeMixin"
+    "MekanismThreadCachedRecipeMixin",
+    "ExoflameSmelterMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin"
