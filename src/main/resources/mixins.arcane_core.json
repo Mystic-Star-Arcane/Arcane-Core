@@ -2,6 +2,7 @@
   "required": true,
   "minVersion": "0.8",
   "package": "com.arcanecore.mixin",
+  "plugin": "com.arcanecore.mixin.ArcaneCoreMixinPlugin",
   "compatibilityLevel": "JAVA_8",
   "mixins": [
     "BlockResearchTableMixin",
@@ -9,7 +10,8 @@
     "TileAugmentableSecureMixin",
     "TileMachineBaseMixin",
     "MekanismThreadUpgradeMixin",
-    "MekanismThreadCachedRecipeMixin"
+    "MekanismThreadCachedRecipeMixin",
+    "ExoflameSmelterMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin"
