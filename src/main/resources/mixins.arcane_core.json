@@ -12,7 +12,8 @@
     "MekanismThreadUpgradeMixin",
     "MekanismThreadCachedRecipeMixin",
     "ExoflameSmelterSupportMixin",
-    "CaveBiomesSimpleVoidHeightMixin"
+    "CaveBiomesSimpleVoidHeightMixin",
+    "Nae2P2PInterfaceMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin"
