@@ -11,7 +11,8 @@
     "TileMachineBaseMixin",
     "MekanismThreadUpgradeMixin",
     "MekanismThreadCachedRecipeMixin",
-    "ExoflameSmelterSupportMixin"
+    "ExoflameSmelterSupportMixin",
+    "CaveBiomesSimpleVoidHeightMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin"
