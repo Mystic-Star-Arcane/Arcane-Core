@@ -5,7 +5,6 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -29,26 +28,17 @@ public abstract class ExoflameSmelterSupportMixin {
     private static final String THAUMIC_ADDITIONS_BLOCK =
             "org.zeith.thaumicadditions.blocks.BlockAbstractSmelter";
 
-    @Shadow(remap = false)
-    protected TileEntity supertile;
-
-    @Shadow(remap = false)
-    public int mana;
-
-    @Shadow(remap = false)
-    public int ticksExisted;
-
-    @Shadow(remap = false)
-    abstract void sync();
-
     @Inject(method = "onUpdate", at = @At("TAIL"), remap = false)
     private void arcaneCore$heatEssentiaSmelters(CallbackInfo ci) {
+        TileEntity supertile = arcaneCore$getSupertile();
+        int mana = arcaneCore$getMana();
         if (supertile == null || supertile.getWorld() == null || supertile.getWorld().isRemote || mana <= 2) {
             return;
         }
 
         World world = supertile.getWorld();
         BlockPos origin = supertile.getPos();
+        int ticksExisted = arcaneCore$getTicksExisted();
         boolean did = false;
         for (BlockPos pos : BlockPos.getAllInBox(origin.add(-RANGE, -RANGE_Y, -RANGE),
                 origin.add(RANGE, RANGE_Y, RANGE))) {
@@ -67,11 +57,38 @@ public abstract class ExoflameSmelterSupportMixin {
                 did = true;
             }
             if (mana <= 0) {
-                return;
+                break;
             }
         }
         if (did) {
-            sync();
+            arcaneCore$setMana(mana);
+            arcaneCore$syncMana();
+        }
+    }
+
+    private TileEntity arcaneCore$getSupertile() {
+        Object value = getFieldValue(this, "supertile");
+        return value instanceof TileEntity ? (TileEntity) value : null;
+    }
+
+    private int arcaneCore$getMana() {
+        return getIntField(this, "mana", 0);
+    }
+
+    private void arcaneCore$setMana(int value) {
+        setIntField(this, "mana", value);
+    }
+
+    private int arcaneCore$getTicksExisted() {
+        return getIntField(this, "ticksExisted", 0);
+    }
+
+    private void arcaneCore$syncMana() {
+        try {
+            findMethod(getClass(), "sync").invoke(this);
+        } catch (IllegalAccessException | InvocationTargetException | NoSuchMethodException |
+                 SecurityException ignored) {
+            // Mana synchronization is cosmetic; heating must continue if the optional method is absent.
         }
     }
 
@@ -132,6 +149,14 @@ public abstract class ExoflameSmelterSupportMixin {
         }
     }
 
+    private static Object getFieldValue(Object target, String name) {
+        try {
+            return findField(target.getClass(), name).get(target);
+        } catch (IllegalAccessException | NoSuchFieldException | SecurityException ignored) {
+            return null;
+        }
+    }
+
     private static void setIntField(Object target, String name, int value) {
         try {
             findField(target.getClass(), name).setInt(target, value);
@@ -152,6 +177,20 @@ public abstract class ExoflameSmelterSupportMixin {
             }
         }
         throw new NoSuchFieldException(name);
+    }
+
+    private static Method findMethod(Class<?> type, String name) throws NoSuchMethodException {
+        Class<?> current = type;
+        while (current != null) {
+            try {
+                Method method = current.getDeclaredMethod(name);
+                method.setAccessible(true);
+                return method;
+            } catch (NoSuchMethodException ignored) {
+                current = current.getSuperclass();
+            }
+        }
+        throw new NoSuchMethodException(name);
     }
 
     private static void invokeThaumicAdditionsFurnaceState(TileEntity tile, World world, BlockPos pos, boolean state) {
