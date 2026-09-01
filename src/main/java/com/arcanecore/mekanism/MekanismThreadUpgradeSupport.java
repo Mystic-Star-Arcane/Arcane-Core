@@ -348,9 +348,21 @@ public final class MekanismThreadUpgradeSupport {
         if (installed <= 0) {
             return operations;
         }
-        long multiplier = installed >= 2 ? 64L : 8L;
+        long multiplier = getThreadMultiplier(installed);
         long scaled = operations * multiplier;
         return scaled >= Integer.MAX_VALUE ? Integer.MAX_VALUE : (int) scaled;
+    }
+
+    private static long getThreadMultiplier(int installed) {
+        int levels = Math.min(2, Math.max(0, installed));
+        long multiplier = 1L;
+        for (int level = 0; level < levels; level++) {
+            if (multiplier > Integer.MAX_VALUE / 8L) {
+                return Integer.MAX_VALUE;
+            }
+            multiplier *= 8L;
+        }
+        return multiplier;
     }
 
     private static Object getOwner(Object componentOrMachine) {
