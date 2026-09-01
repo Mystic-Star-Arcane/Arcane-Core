@@ -340,6 +340,29 @@ public final class MekanismThreadUpgradeSupport {
         }
     }
 
+    /**
+     * Scales the exact baseline operation value used by CachedRecipe.process.
+     * Resolving the machine at the read site avoids depending on a reflective
+     * write to CachedRecipe's private supplier field.
+     */
+    public static int scaleBaselineOperations(
+            Object cachedRecipe, IntSupplier baseline) {
+        if (baseline == null) {
+            return 0;
+        }
+        if (baseline instanceof ThreadAwareSupplier) {
+            return baseline.getAsInt();
+        }
+
+        int operations = baseline.getAsInt();
+        Object machine = findCapturedMachine(baseline);
+        if (machine == null) {
+            machine = findCapturedMachine(cachedRecipe,
+                    Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()), 0);
+        }
+        return scaleMaxOperations(machine, operations);
+    }
+
     public static int scaleMaxOperations(Object machine, int operations) {
         if (operations <= 0 || !isSingleBlockOwner(machine)) {
             return operations;
