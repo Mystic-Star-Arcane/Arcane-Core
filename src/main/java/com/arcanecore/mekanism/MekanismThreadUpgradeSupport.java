@@ -363,23 +363,6 @@ public final class MekanismThreadUpgradeSupport {
         return scaleMaxOperations(machine, operations);
     }
 
-    /** Scales the operation limit passed to CachedRecipe's OperationTracker. */
-    public static int scaleCachedRecipeOperations(Object cachedRecipe, int operations) {
-        if (operations <= 0 || cachedRecipe == null) {
-            return operations;
-        }
-        Object machine = null;
-        Object baseline = readField(cachedRecipe, "baselineMaxOperations");
-        if (baseline instanceof IntSupplier) {
-            machine = findCapturedMachine((IntSupplier) baseline);
-        }
-        if (machine == null) {
-            machine = findCapturedMachine(cachedRecipe,
-                    Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()), 0);
-        }
-        return scaleMaxOperations(machine, operations);
-    }
-
     public static int scaleMaxOperations(Object machine, int operations) {
         if (operations <= 0 || !isSingleBlockOwner(machine)) {
             return operations;
