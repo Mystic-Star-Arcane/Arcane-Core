@@ -26,7 +26,7 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return !EXOFLAME_MIXIN.equals(mixinClassName) || botaniaPresent;
+        return !mixinClassName.endsWith("ExoflameSmelterMixin") || botaniaPresent;
     }
 
     @Override

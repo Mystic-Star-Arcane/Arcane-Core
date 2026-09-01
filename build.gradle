@@ -32,7 +32,6 @@ def thermalFoundationJar = file('libs/ThermalFoundation-1.12.2-2.6.7.1-universal
 def thermalExpansionJar = file('libs/ThermalExpansion-1.12.2-5.5.7.1-universal.jar')
 def cofhCoreJar = file('libs/CoFHCore-1.12.2-4.6.6.1-universal.jar')
 def thaumicAdditionsJar = file('libs/ThaumicAdditions-1.12.2-12.7.9.jar')
-def botaniaApiRuntimeJar = file('libs/Botania-1.12.2-api-runtime.jar')
 def botaniaExoflameApiJar = file('libs/Botania-1.12.2-exoflame-api.jar')
 def mixin = 'zone.rong:mixinbooter:11.13'
 
@@ -56,8 +55,7 @@ dependencies {
     implementation fg.deobf("curse.maven:random-complement-1198138:8519320")
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
     compile files(thaumcraftJar, thermalFoundationJar, thermalExpansionJar,
-            cofhCoreJar, thaumicAdditionsJar, botaniaApiRuntimeJar,
-            botaniaExoflameApiJar)
+            cofhCoreJar, thaumicAdditionsJar, botaniaExoflameApiJar)
 
     // MixinBooter provides the Mixin runtime; do not compile or bundle a separate Mixin jar.
     implementation(mixin) {
