@@ -16,7 +16,7 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public void onLoad(String mixinPackage) {
-        botaniaPresent = Loader.isModLoaded("botania");
+        botaniaPresent = Loader.isModLoaded("botania") && isClassPresent("vazkii.botania.api.item.IExoflameHeatable");
     }
 
     @Override
@@ -46,5 +46,14 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
     @Override
     public void postApply(String targetClassName, ClassNode targetClass,
                           String mixinClassName, IMixinInfo mixinInfo) {
+    }
+
+    private static boolean isClassPresent(String className) {
+        try {
+            Class.forName(className, false, ArcaneCoreMixinPlugin.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
     }
 }
