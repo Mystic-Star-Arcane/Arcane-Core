@@ -18,13 +18,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * chunk, lighting, entity, and boundary behavior remains implemented by
  * CaveBiomesAPI itself.</p>
  */
-@Mixin(targets = "net.celestiald.cavebiomes.api.WorldHeightAPI", remap = false)
+@Mixin(value = WorldHeightAPI.class, remap = false)
 public abstract class CaveBiomesSimpleVoidHeightMixin {
     private static final String SIMPLE_VOID_PROVIDER =
             "me.modmuss50.svw.world.VoidWorldProvider";
 
-    @Inject(method = "usesExtendedHeight(Lnet/minecraft/world/World;)Z",
-            at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = "usesExtendedHeight", at = @At("HEAD"),
+            cancellable = true, remap = false)
     private static void arcaneCore$enableSimpleVoidHeight(
             World world, CallbackInfoReturnable<Boolean> cir) {
         if (world != null && world.provider != null
