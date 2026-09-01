@@ -1,22 +1,23 @@
 package com.arcanecore.mixin;
 
-import net.minecraftforge.fml.common.Loader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
 /** Applies Botania compatibility mixins only when Botania is installed. */
 public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
-    private static final String EXOFLAME_MIXIN =
-            "com.arcanecore.mixin.ExoflameSmelterMixin";
+    private static final String EXOFLAME_MIXIN = "ExoflameSmelterMixin";
+    private static final String EXOFLAME_API =
+            "vazkii.botania.api.item.IExoflameHeatable";
     private boolean botaniaPresent;
 
     @Override
     public void onLoad(String mixinPackage) {
-        botaniaPresent = Loader.isModLoaded("botania") && isClassPresent("vazkii.botania.api.item.IExoflameHeatable");
+        botaniaPresent = isClassPresent(EXOFLAME_API);
     }
 
     @Override
@@ -35,7 +36,9 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public List<String> getMixins() {
-        return null;
+        return botaniaPresent
+                ? Collections.singletonList(EXOFLAME_MIXIN)
+                : Collections.emptyList();
     }
 
     @Override
