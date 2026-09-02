@@ -33,7 +33,7 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
     @Shadow
     public abstract Collection<?> getTransfers();
 
-    @Inject(method = "entityInit", at = @At("TAIL"), remap = false, require = 0)
+    @Inject(method = "func_70088_a()V", at = @At("TAIL"), remap = false)
     private void arcaneCore$initNetwork(CallbackInfo ci) {
         if (arcaneCore$networkParameter == null) {
             arcaneCore$networkParameter = EntityDataManager.createKey(
@@ -42,25 +42,25 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
         arcaneCore$getDataManager().register(arcaneCore$networkParameter, 0);
     }
 
-    @Inject(method = "readEntityFromNBT", at = @At("TAIL"), remap = false, require = 0)
+    @Inject(method = "func_70037_a(Lnet/minecraft/nbt/NBTTagCompound;)V", at = @At("TAIL"), remap = false)
     private void arcaneCore$readNetwork(NBTTagCompound tag, CallbackInfo ci) {
         if (tag.hasKey("arcane_core_spark_network")) {
             arcaneCore$setNetwork(tag.getInteger("arcane_core_spark_network"));
         }
     }
 
-    @Inject(method = "writeEntityToNBT", at = @At("TAIL"), remap = false, require = 0)
+    @Inject(method = "func_70014_b(Lnet/minecraft/nbt/NBTTagCompound;)V", at = @At("TAIL"), remap = false)
     private void arcaneCore$writeNetwork(NBTTagCompound tag, CallbackInfo ci) {
         tag.setInteger("arcane_core_spark_network", arcaneCore$getNetwork());
     }
 
-    @Inject(method = "onUpdate", at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = "func_70071_h_()V", at = @At("HEAD"), remap = false)
     private void arcaneCore$filterTransfers(CallbackInfo ci) {
         BotaniaSparkColorSupport.filterForeignTransfers(this);
     }
 
-    @Inject(method = "processInitialInteract", at = @At("HEAD"), cancellable = true,
-            remap = false, require = 0)
+    @Inject(method = "func_184230_a(Lnet/minecraft/entity/player/EntityPlayer;Lnet/minecraft/util/EnumHand;)Z",
+            at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$colorSpark(EntityPlayer player, EnumHand hand,
                                        CallbackInfoReturnable<Boolean> cir) {
         if (BotaniaSparkColorSupport.tryColorSpark(player, hand, this)) {
@@ -69,14 +69,13 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
     }
 
     @Redirect(
-            method = "onUpdate",
+            method = "func_70071_h_()V",
             at = @At(
                     value = "INVOKE",
                     target = "Lvazkii/botania/api/mana/spark/SparkHelper;getSparksAround(Lnet/minecraft/world/World;DDD)Ljava/util/List;",
                     remap = false
             ),
-            remap = false,
-            require = 0
+            remap = false
     )
     private List<?> arcaneCore$filterManaSparks(World world, double x, double y, double z) {
         return BotaniaSparkColorSupport.getSameNetworkSparks(world, x, y, z, this);

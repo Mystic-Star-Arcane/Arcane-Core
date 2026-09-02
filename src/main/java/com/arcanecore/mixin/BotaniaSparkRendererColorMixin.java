@@ -19,28 +19,27 @@ public abstract class BotaniaSparkRendererColorMixin {
     @Unique
     private Entity arcaneCore$renderingEntity;
 
-    @Inject(method = "doRender", at = @At("HEAD"), remap = false, require = 0)
+    @Inject(method = "func_76986_a(Lnet/minecraft/entity/Entity;DDDFF)V", at = @At("HEAD"), remap = false)
     private void arcaneCore$captureEntity(Entity entity, double x, double y, double z,
                                            float yaw, float partialTicks, CallbackInfo ci) {
         arcaneCore$renderingEntity = entity;
     }
 
-    @Inject(method = "doRender", at = @At("RETURN"), remap = false, require = 0)
+    @Inject(method = "func_76986_a(Lnet/minecraft/entity/Entity;DDDFF)V", at = @At("RETURN"), remap = false)
     private void arcaneCore$clearEntity(Entity entity, double x, double y, double z,
                                          float yaw, float partialTicks, CallbackInfo ci) {
         arcaneCore$renderingEntity = null;
     }
 
     @Redirect(
-            method = "doRender",
+            method = "func_76986_a(Lnet/minecraft/entity/Entity;DDDFF)V",
             at = @At(
                     value = "INVOKE",
                     target = "Lnet/minecraft/client/renderer/GlStateManager;color(FFFF)V",
                     ordinal = 0,
                     remap = false
             ),
-            remap = false,
-            require = 0
+            remap = false
     )
     private void arcaneCore$colorSpark(float red, float green, float blue, float alpha) {
         if (arcaneCore$renderingEntity instanceof BotaniaSparkColorAccess) {
