@@ -2,6 +2,10 @@ package com.arcanecore.mixin;
 
 import com.arcanecore.botania.BotaniverseSparkColorAccess;
 import com.arcanecore.botania.BotaniverseSparkColorSupport;
+import com.aeternal.botaniverse.client.render.entity.spark.alfheim.RenderSparkAlfheimBase;
+import com.aeternal.botaniverse.client.render.entity.spark.asgard.RenderSparkAsgardBase;
+import com.aeternal.botaniverse.client.render.entity.spark.muspelheim.RenderSparkMuspelheimBase;
+import com.aeternal.botaniverse.client.render.entity.spark.nilfheim.RenderSparkBase;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -16,11 +20,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.lang.reflect.Field;
 
 /** Draws Botania 1.20-style colored network markers on Botaniverse sparks. */
-@Mixin(targets = {
-        "com.aeternal.botaniverse.client.render.entity.spark.nilfheim.RenderSparkBase",
-        "com.aeternal.botaniverse.client.render.entity.spark.muspelheim.RenderSparkMuspelheimBase",
-        "com.aeternal.botaniverse.client.render.entity.spark.alfheim.RenderSparkAlfheimBase",
-        "com.aeternal.botaniverse.client.render.entity.spark.asgard.RenderSparkAsgardBase"
+@Mixin(value = {
+        RenderSparkBase.class,
+        RenderSparkMuspelheimBase.class,
+        RenderSparkAlfheimBase.class,
+        RenderSparkAsgardBase.class
 }, remap = false)
 public abstract class BotaniverseSparkRendererColorMixin {
     @Unique

@@ -2,6 +2,10 @@ package com.arcanecore.mixin;
 
 import com.arcanecore.botania.BotaniverseSparkColorAccess;
 import com.arcanecore.botania.BotaniverseSparkColorSupport;
+import com.aeternal.botaniverse.common.entity.sparks.EntitySparkAlfheim;
+import com.aeternal.botaniverse.common.entity.sparks.EntitySparkAsgard;
+import com.aeternal.botaniverse.common.entity.sparks.EntitySparkMuspelheim;
+import com.aeternal.botaniverse.common.entity.sparks.EntitySparkNilfheim;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.nbt.NBTTagCompound;
@@ -23,11 +27,11 @@ import java.util.Collection;
 import java.util.List;
 
 /** Adds dye-selected, isolated networks to all four Botaniverse sparks. */
-@Mixin(targets = {
-        "com.aeternal.botaniverse.common.entity.sparks.EntitySparkNilfheim",
-        "com.aeternal.botaniverse.common.entity.sparks.EntitySparkMuspelheim",
-        "com.aeternal.botaniverse.common.entity.sparks.EntitySparkAlfheim",
-        "com.aeternal.botaniverse.common.entity.sparks.EntitySparkAsgard"
+@Mixin(value = {
+        EntitySparkNilfheim.class,
+        EntitySparkMuspelheim.class,
+        EntitySparkAlfheim.class,
+        EntitySparkAsgard.class
 }, remap = false)
 public abstract class BotaniverseManaSparkColorMixin implements BotaniverseSparkColorAccess {
     @Unique
@@ -39,8 +43,10 @@ public abstract class BotaniverseManaSparkColorMixin implements BotaniverseSpark
     @Inject(method = "func_70088_a()V", at = @At("TAIL"), remap = false)
     private void arcaneCore$initNetwork(CallbackInfo ci) {
         if (arcaneCore$networkParameter == null) {
-            arcaneCore$networkParameter = EntityDataManager.createKey(
-                    arcaneCore$targetEntityClass(), DataSerializers.VARINT);
+            @SuppressWarnings("unchecked")
+            final Class<? extends Entity> owner =
+                    (Class<? extends Entity>) ((Entity) (Object) this).getClass();
+            arcaneCore$networkParameter = EntityDataManager.createKey(owner, DataSerializers.VARINT);
         }
         arcaneCore$getDataManager().register(arcaneCore$networkParameter, 0);
     }
@@ -153,14 +159,4 @@ public abstract class BotaniverseManaSparkColorMixin implements BotaniverseSpark
         return ((Entity) (Object) this).getDataManager();
     }
 
-    @Unique
-    @SuppressWarnings("unchecked")
-    private static Class<? extends Entity> arcaneCore$targetEntityClass() {
-        try {
-            return (Class<? extends Entity>) ((Entity) (Object)
-                    BotaniverseManaSparkColorMixin.class).getClass();
-        } catch (ClassCastException ignored) {
-            return Entity.class;
-        }
-    }
 }
