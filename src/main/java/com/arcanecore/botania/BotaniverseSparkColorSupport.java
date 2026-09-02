@@ -5,6 +5,9 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.datasync.DataParameter;
+import net.minecraft.network.datasync.DataSerializers;
+import net.minecraft.network.datasync.EntityDataManager;
 import net.minecraft.util.EnumHand;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.world.World;
@@ -24,8 +27,22 @@ public final class BotaniverseSparkColorSupport {
     private static final String ADDITIONAL_SPARK_HELPER =
             "com.aeternal.botaniverse.api.mana.spark.AdditionalSparkHelper";
     private static final Map<String, Method> SCANNERS = new ConcurrentHashMap<>();
+    private static final Map<Class<? extends Entity>, DataParameter<Integer>> NETWORK_PARAMETERS =
+            new ConcurrentHashMap<>();
 
     private BotaniverseSparkColorSupport() {
+    }
+
+    public static DataParameter<Integer> getNetworkParameter(Class<? extends Entity> owner) {
+        DataParameter<Integer> parameter = NETWORK_PARAMETERS.get(owner);
+        if (parameter != null) {
+            return parameter;
+        }
+
+        final DataParameter<Integer> created =
+                EntityDataManager.createKey(owner, DataSerializers.VARINT);
+        final DataParameter<Integer> previous = NETWORK_PARAMETERS.putIfAbsent(owner, created);
+        return previous == null ? created : previous;
     }
 
     public static boolean tryColorSpark(EntityPlayer player, EnumHand hand, Object spark) {

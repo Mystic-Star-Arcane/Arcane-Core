@@ -35,19 +35,17 @@ import java.util.List;
 }, remap = false)
 public abstract class BotaniverseManaSparkColorMixin implements BotaniverseSparkColorAccess {
     @Unique
-    private static DataParameter<Integer> arcaneCore$networkParameter;
+    private DataParameter<Integer> arcaneCore$networkParameter;
 
     @Shadow
     public abstract Collection<?> getTransfers();
 
     @Inject(method = "func_70088_a()V", at = @At("TAIL"), remap = false)
     private void arcaneCore$initNetwork(CallbackInfo ci) {
-        if (arcaneCore$networkParameter == null) {
-            @SuppressWarnings("unchecked")
-            final Class<? extends Entity> owner =
-                    (Class<? extends Entity>) ((Entity) (Object) this).getClass();
-            arcaneCore$networkParameter = EntityDataManager.createKey(owner, DataSerializers.VARINT);
-        }
+        @SuppressWarnings("unchecked")
+        final Class<? extends Entity> owner =
+                (Class<? extends Entity>) ((Entity) (Object) this).getClass();
+        arcaneCore$networkParameter = BotaniverseSparkColorSupport.getNetworkParameter(owner);
         arcaneCore$getDataManager().register(arcaneCore$networkParameter, 0);
     }
 
