@@ -13,10 +13,12 @@
     "MekanismThreadCachedRecipeMixin",
     "ExoflameSmelterSupportMixin",
     "CaveBiomesSimpleVoidHeightMixin",
-    "Nae2P2PInterfaceMixin"
+    "Nae2P2PInterfaceMixin",
+    "BotaniaManaSparkColorMixin"
   ],
   "client": [
-    "MekanismThreadUpgradeGuiMixin"
+    "MekanismThreadUpgradeGuiMixin",
+    "BotaniaSparkRendererColorMixin"
   ],
   "server": []
 }
