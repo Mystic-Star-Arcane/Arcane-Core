@@ -30,7 +30,7 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
     @Unique
     private static DataParameter<Integer> arcaneCore$networkParameter;
 
-    @Shadow
+    @Shadow(remap = false)
     public abstract Collection<?> getTransfers();
 
     @Inject(method = "func_70088_a()V", at = @At("TAIL"), remap = false)

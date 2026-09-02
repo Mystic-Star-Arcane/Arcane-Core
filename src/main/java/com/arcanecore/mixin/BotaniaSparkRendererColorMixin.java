@@ -22,7 +22,7 @@ import java.util.Random;
 @Pseudo
 @Mixin(targets = "vazkii.botania.client.render.entity.RenderSparkBase", remap = false)
 public abstract class BotaniaSparkRendererColorMixin {
-    @Invoker("renderIcon")
+    @Invoker(value = "renderIcon", remap = false)
     abstract void arcaneCore$invokeRenderIcon(Tessellator tessellator, TextureAtlasSprite icon);
 
     @Unique

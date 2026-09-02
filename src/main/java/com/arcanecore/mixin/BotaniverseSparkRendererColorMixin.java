@@ -30,7 +30,7 @@ public abstract class BotaniverseSparkRendererColorMixin {
     @Unique
     private static volatile TextureAtlasSprite arcaneCore$networkMarker;
 
-    @Invoker("renderIcon")
+    @Invoker(value = "renderIcon", remap = false)
     abstract void arcaneCore$invokeRenderIcon(Tessellator tessellator, TextureAtlasSprite icon);
 
     @Inject(
