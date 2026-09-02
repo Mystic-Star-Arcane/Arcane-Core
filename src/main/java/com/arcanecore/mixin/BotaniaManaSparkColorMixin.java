@@ -31,9 +31,6 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
     private static DataParameter<Integer> arcaneCore$networkParameter;
 
     @Shadow
-    protected EntityDataManager dataManager;
-
-    @Shadow
     public abstract Collection<?> getTransfers();
 
     @Inject(method = "entityInit", at = @At("TAIL"), remap = false, require = 0)
@@ -42,7 +39,7 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
             arcaneCore$networkParameter = EntityDataManager.createKey(
                     arcaneCore$targetEntityClass(), DataSerializers.VARINT);
         }
-        dataManager.register(arcaneCore$networkParameter, 0);
+        arcaneCore$getDataManager().register(arcaneCore$networkParameter, 0);
     }
 
     @Inject(method = "readEntityFromNBT", at = @At("TAIL"), remap = false, require = 0)
@@ -88,7 +85,8 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
     @Override
     @Unique
     public int arcaneCore$getNetwork() {
-        return arcaneCore$networkParameter == null ? 0 : dataManager.get(arcaneCore$networkParameter);
+        return arcaneCore$networkParameter == null ? 0
+                : arcaneCore$getDataManager().get(arcaneCore$networkParameter);
     }
 
     @Override
@@ -99,8 +97,8 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
         }
 
         final int normalized = network & 15;
-        if (dataManager.get(arcaneCore$networkParameter) != normalized) {
-            dataManager.set(arcaneCore$networkParameter, normalized);
+        if (arcaneCore$getDataManager().get(arcaneCore$networkParameter) != normalized) {
+            arcaneCore$getDataManager().set(arcaneCore$networkParameter, normalized);
             BotaniaSparkColorSupport.filterForeignTransfers(this);
         }
     }
@@ -109,6 +107,11 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
     @Unique
     public Collection<?> arcaneCore$getTransfers() {
         return getTransfers();
+    }
+
+    @Unique
+    private EntityDataManager arcaneCore$getDataManager() {
+        return ((Entity) (Object) this).getDataManager();
     }
 
     @Unique
