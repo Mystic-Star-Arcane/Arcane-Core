@@ -8,7 +8,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.gen.Invoker;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,8 +22,8 @@ import java.util.Random;
 @Pseudo
 @Mixin(targets = "vazkii.botania.client.render.entity.RenderSparkBase", remap = false)
 public abstract class BotaniaSparkRendererColorMixin {
-    @Shadow
-    abstract void renderIcon(Tessellator tessellator, TextureAtlasSprite icon);
+    @Invoker("renderIcon")
+    abstract void arcaneCore$invokeRenderIcon(Tessellator tessellator, TextureAtlasSprite icon);
 
     @Unique
     private static volatile TextureAtlasSprite arcaneCore$networkMarker;
@@ -67,7 +67,7 @@ public abstract class BotaniaSparkRendererColorMixin {
                 ((color >> 8) & 255) / 255F,
                 (color & 255) / 255F,
                 alphaBase);
-        renderIcon(Tessellator.getInstance(), marker);
+        arcaneCore$invokeRenderIcon(Tessellator.getInstance(), marker);
         GlStateManager.color(1F, 1F, 1F, arcaneCore$getBaseAlpha(entity, partialTicks));
         GlStateManager.popMatrix();
     }
