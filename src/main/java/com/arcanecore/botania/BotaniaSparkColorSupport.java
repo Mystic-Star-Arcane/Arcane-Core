@@ -65,8 +65,9 @@ public final class BotaniaSparkColorSupport {
         final int sourceNetwork = ((BotaniaSparkColorAccess) source).arcaneCore$getNetwork();
         final List<Object> filtered = new ArrayList<Object>(sparks.size());
         for (Object spark : sparks) {
-            if (!(spark instanceof BotaniaSparkColorAccess)
-                    || ((BotaniaSparkColorAccess) spark).arcaneCore$getNetwork() == sourceNetwork) {
+            final int targetNetwork = spark instanceof BotaniaSparkColorAccess
+                    ? ((BotaniaSparkColorAccess) spark).arcaneCore$getNetwork() : 0;
+            if (targetNetwork == sourceNetwork) {
                 filtered.add(spark);
             }
         }
@@ -88,8 +89,9 @@ public final class BotaniaSparkColorSupport {
         final Iterator<?> iterator = transfers.iterator();
         while (iterator.hasNext()) {
             final Object target = iterator.next();
-            if (target instanceof BotaniaSparkColorAccess
-                    && ((BotaniaSparkColorAccess) target).arcaneCore$getNetwork() != sourceNetwork) {
+            final int targetNetwork = target instanceof BotaniaSparkColorAccess
+                    ? ((BotaniaSparkColorAccess) target).arcaneCore$getNetwork() : 0;
+            if (targetNetwork != sourceNetwork) {
                 iterator.remove();
             }
         }
@@ -105,9 +107,10 @@ public final class BotaniaSparkColorSupport {
             return -1;
         }
 
-        // Botania's 1.12 dye and vanilla's 1.12 dye both use the registry path
-        // "dye" and the same EnumDyeColor metadata ordering.
-        if (!"dye".equals(stack.getItem().getRegistryName().getResourcePath())) {
+        // Only Botania's dye is a spark-network dye. Do not treat the
+        // vanilla dye item as a Botania spark color input.
+        if (!"botania".equals(stack.getItem().getRegistryName().getResourceDomain())
+                || !"dye".equals(stack.getItem().getRegistryName().getResourcePath())) {
             return -1;
         }
 

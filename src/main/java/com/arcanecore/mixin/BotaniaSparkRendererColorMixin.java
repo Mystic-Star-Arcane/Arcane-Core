@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.entity.Entity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -15,13 +16,15 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.Random;
 
 /** Tints ordinary mana sparks with their selected network color. */
 @Pseudo
 @Mixin(targets = "vazkii.botania.client.render.entity.RenderSparkBase", remap = false)
 public abstract class BotaniaSparkRendererColorMixin {
+    @Shadow
+    abstract void renderIcon(Tessellator tessellator, TextureAtlasSprite icon);
+
     @Unique
     private static volatile TextureAtlasSprite arcaneCore$networkMarker;
 
@@ -34,8 +37,7 @@ public abstract class BotaniaSparkRendererColorMixin {
                     shift = At.Shift.AFTER,
                     remap = false
             ),
-            remap = false,
-            require = 0
+            remap = false
     )
     private void arcaneCore$renderNetworkMarker(Entity entity, double x, double y, double z,
                                                  float yaw, float partialTicks, CallbackInfo ci) {
@@ -65,7 +67,7 @@ public abstract class BotaniaSparkRendererColorMixin {
                 ((color >> 8) & 255) / 255F,
                 (color & 255) / 255F,
                 alphaBase);
-        arcaneCore$invokeRenderIcon(Tessellator.getInstance(), marker);
+        renderIcon(Tessellator.getInstance(), marker);
         GlStateManager.color(1F, 1F, 1F, arcaneCore$getBaseAlpha(entity, partialTicks));
         GlStateManager.popMatrix();
     }
@@ -93,34 +95,6 @@ public abstract class BotaniaSparkRendererColorMixin {
             // another Botania build changes its client icon container.
         }
         return arcaneCore$networkMarker;
-    }
-
-    @Unique
-    private void arcaneCore$invokeRenderIcon(Tessellator tessellator, TextureAtlasSprite icon) {
-        try {
-            Method method = arcaneCore$findRenderIconMethod(getClass());
-            if (method != null) {
-                method.invoke(this, tessellator, icon);
-            }
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            // Cosmetic marker only.
-        }
-    }
-
-    @Unique
-    private static Method arcaneCore$findRenderIconMethod(Class<?> type) {
-        Class<?> current = type;
-        while (current != null) {
-            try {
-                final Method method = current.getDeclaredMethod(
-                        "renderIcon", Tessellator.class, TextureAtlasSprite.class);
-                method.setAccessible(true);
-                return method;
-            } catch (NoSuchMethodException ignored) {
-                current = current.getSuperclass();
-            }
-        }
-        return null;
     }
 
     @Unique
