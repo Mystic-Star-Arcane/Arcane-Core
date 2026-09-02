@@ -105,6 +105,12 @@ public abstract class BotaniaManaSparkColorMixin implements BotaniaSparkColorAcc
 
     @Override
     @Unique
+    public void arcaneCore$refreshNetwork() {
+        BotaniaSparkColorSupport.filterForeignTransfers(this);
+    }
+
+    @Override
+    @Unique
     public Collection<?> arcaneCore$getTransfers() {
         return getTransfers();
     }

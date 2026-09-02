@@ -9,4 +9,6 @@ public interface BotaniaSparkColorAccess {
     void arcaneCore$setNetwork(int network);
 
     Collection<?> arcaneCore$getTransfers();
+
+    void arcaneCore$refreshNetwork();
 }

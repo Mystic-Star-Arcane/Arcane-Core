@@ -45,6 +45,7 @@ public final class BotaniaSparkColorSupport {
         }
 
         coloredSpark.arcaneCore$setNetwork(network);
+        coloredSpark.arcaneCore$refreshNetwork();
         if (!player.capabilities.isCreativeMode) {
             held.shrink(1);
         }
@@ -111,7 +112,7 @@ public final class BotaniaSparkColorSupport {
         }
 
         final int metadata = stack.getItemDamage();
-        if (metadata < 0 || metadata > 15) {
+        if (metadata < 0 || metadata > 15 || EnumDyeColor.byMetadata(metadata) == null) {
             return -1;
         }
         return EnumDyeColor.byMetadata(metadata).getMetadata();
