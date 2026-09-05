@@ -190,7 +190,13 @@ public abstract class TileAugmentableSecureMixin {
         int targetLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX, requestedLevel));
         ItemStack[] oldAugments = augments == null ? new ItemStack[0] : augments;
         int targetSlots = Math.max(0, getNumAugmentSlots(targetLevel));
-        ItemStack[] nextAugments = new ItemStack[targetSlots];
+        // Keep the backing array large enough for SlotAugment instances that
+        // belong to an already-open Thermal GUI. CoFH's container keeps those
+        // slots until the GUI closes, and its original getStack() indexes the
+        // array directly. The logical slot count is still controlled by the
+        // machine level when a new container is created.
+        int backingSlots = Math.max(targetSlots, oldAugments.length);
+        ItemStack[] nextAugments = new ItemStack[backingSlots];
         Arrays.fill(nextAugments, ItemStack.EMPTY);
         int copied = Math.min(oldAugments.length, nextAugments.length);
         for (int i = 0; i < copied; i++) {
@@ -201,12 +207,13 @@ public abstract class TileAugmentableSecureMixin {
                 if (!oldAugments[i].isEmpty()) {
                     ThermalUpgradeSlotLogic.returnStackToPlayerOrDrop(
                             (TileEntity) (Object) this, oldAugments[i]);
+                    nextAugments[i] = ItemStack.EMPTY;
                 }
             }
         }
         level = (byte) targetLevel;
         augments = nextAugments;
-        augmentStatus = new boolean[targetSlots];
+        augmentStatus = new boolean[backingSlots];
         setLevelFlags();
         callbackInfo.setReturnValue(Boolean.TRUE);
     }
