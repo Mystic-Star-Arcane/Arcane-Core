@@ -15,9 +15,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Observes the complete vanilla click transaction for Thermal augment GUIs. */
 @Mixin(value = Container.class, remap = false)
 public abstract class ThermalUpgradeSlotClickMixin {
-    @Inject(method = "slotClick", at = @At("HEAD"), remap = false)
+    @Inject(method = "slotClick", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$beforeSlotClick(int slotId, int dragType, ClickType clickTypeIn,
             EntityPlayer player, CallbackInfoReturnable<ItemStack> callbackInfo) {
+        if (ThermalUpgradeMutationCoordinator.isPlayerPending(player)) {
+            callbackInfo.setReturnValue(player.inventory.getItemStack());
+            return;
+        }
         ThermalUpgradeMutationCoordinator.before((Container) (Object) this, player);
         ThermalUpgradeMutationCoordinator.remember((Container) (Object) this);
     }

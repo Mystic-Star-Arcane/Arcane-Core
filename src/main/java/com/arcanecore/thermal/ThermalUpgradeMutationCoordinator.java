@@ -85,6 +85,16 @@ public final class ThermalUpgradeMutationCoordinator {
         return false;
     }
 
+    /** Prevents a second click from being processed before the first GUI transaction reopens. */
+    public static boolean isPlayerPending(EntityPlayer player) {
+        if (!(player instanceof EntityPlayerMP)) {
+            return false;
+        }
+        synchronized (PENDING) {
+            return PENDING.containsKey((EntityPlayerMP) player);
+        }
+    }
+
     private static void queue(final EntityPlayerMP player, final Container oldContainer,
                               final IAugmentable tile, final int removedLevel,
                               final PlayerInventorySnapshot inventory) {
@@ -160,10 +170,57 @@ public final class ThermalUpgradeMutationCoordinator {
         notifyBlock((TileEntity) pending.tile);
 
         if (reopen && player.isEntityAlive()) {
-            openGui(pending.tile, player);
+            // Reopen on the next server tick. Opening immediately from the
+            // slotClick RETURN callback can race the close-window packet and
+            // make the carried stack appear as a dropped/duplicated item.
+            scheduleReopen(pending);
+            return;
         }
-        // The explicit uninstall remains on the cursor; only higher-tier
-        // cascade removals were inserted into the inventory above.
+        restoreCursorAndSync(pending);
+        completePending(pending);
+    }
+
+    private static void scheduleReopen(final Pending pending) {
+        Runnable task = new Runnable() {
+            @Override
+            public void run() {
+                reopenAfterMutation(pending);
+            }
+        };
+        try {
+            if (pending.player.getServer() != null) {
+                pending.player.getServer().addScheduledTask(task);
+            } else {
+                task.run();
+            }
+        } catch (Throwable ignored) {
+            task.run();
+        }
+    }
+
+    private static void reopenAfterMutation(Pending pending) {
+        EntityPlayerMP player = pending.player;
+        if (player == null || !player.isEntityAlive()) {
+            completePending(pending);
+            return;
+        }
+        if (player.openContainer != player.inventoryContainer) {
+            // Do not close an unrelated container opened by the player while
+            // the restart was waiting. Restore the cursor and finish safely.
+            restoreCursorAndSync(pending);
+            completePending(pending);
+            return;
+        }
+        if (openGui(pending.tile, player)) {
+            restoreCursorAndSync(pending);
+        } else {
+            restoreCursorAndSync(pending);
+        }
+        completePending(pending);
+    }
+
+    private static void restoreCursorAndSync(Pending pending) {
+        EntityPlayerMP player = pending.player;
         pending.inventory.restoreCursor(player);
         player.inventory.markDirty();
         player.updateHeldItem();
@@ -171,7 +228,6 @@ public final class ThermalUpgradeMutationCoordinator {
             player.openContainer.detectAndSendChanges();
             player.sendContainerToPlayer(player.openContainer);
         }
-        completePending(pending);
     }
 
     private static void completePending(Pending pending) {
