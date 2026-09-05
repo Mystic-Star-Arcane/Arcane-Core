@@ -145,14 +145,14 @@ public final class ThermalUpgradeMutationCoordinator {
             } else {
                 pending.tile.updateAugmentStatus();
             }
+            // This is the only point at which the real backing array is resized.
+            // Keep the deterministic return transaction active because exact
+            // shrinking can also evict an item from an old high-index slot.
+            // Those items must use the same fixed-slot return path.
+            ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(pending.tile);
         } finally {
             ThermalUpgradeSlotLogic.endReturnTransaction();
         }
-
-        // This is the only point at which the real backing array is resized.
-        // The old GUI is already closed, so stale SlotAugment instances cannot
-        // index the new array.
-        ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(pending.tile);
         ThermalUpgradeGuiRestart.refreshTileState(pending.tile);
         if (pending.tile instanceof TileEntity) {
             ((TileEntity) pending.tile).markDirty();
