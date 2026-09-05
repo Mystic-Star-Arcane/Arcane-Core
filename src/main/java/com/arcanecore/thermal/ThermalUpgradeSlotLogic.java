@@ -22,7 +22,7 @@ import java.util.WeakHashMap;
 public final class ThermalUpgradeSlotLogic {
     private static final Map<IAugmentable, PendingBaseState> PENDING_BASE_STATES = new WeakHashMap<>();
     private static Method SET_LEVEL_METHOD;
-    private static Method GET_NUM_AUGMENT_SLOTS_METHOD;
+    private static final Map<Class<?>, Method> GET_NUM_AUGMENT_SLOTS_METHODS = new WeakHashMap<>();
 
     private ThermalUpgradeSlotLogic() {
     }
@@ -70,7 +70,12 @@ public final class ThermalUpgradeSlotLogic {
         return setMachineLevel(tile, targetLevel);
     }
 
-    /** Returns the number of slots valid for the machine's current level. */
+    /**
+     * Returns the number of slots configured by Thermal Expansion for this
+     * concrete machine type and its current level. The machine and dynamo
+     * classes use different common.cfg categories, so this must be resolved
+     * against the concrete class instead of using a fixed slot progression.
+     */
     public static int getLogicalSlotCount(IAugmentable tile) {
         if (tile == null) {
             return 0;
@@ -80,13 +85,30 @@ public final class ThermalUpgradeSlotLogic {
             return slots == null ? 0 : slots.length;
         }
         try {
-            if (GET_NUM_AUGMENT_SLOTS_METHOD == null) {
-                GET_NUM_AUGMENT_SLOTS_METHOD = TileAugmentableSecure.class
-                        .getDeclaredMethod("getNumAugmentSlots", int.class);
-                GET_NUM_AUGMENT_SLOTS_METHOD.setAccessible(true);
+            Method slotMethod;
+            synchronized (GET_NUM_AUGMENT_SLOTS_METHODS) {
+                slotMethod = GET_NUM_AUGMENT_SLOTS_METHODS.get(tile.getClass());
+                if (slotMethod == null) {
+                    Class<?> type = tile.getClass();
+                    while (type != null) {
+                        try {
+                            slotMethod = type.getDeclaredMethod("getNumAugmentSlots", int.class);
+                            slotMethod.setAccessible(true);
+                            break;
+                        } catch (NoSuchMethodException ignored) {
+                            type = type.getSuperclass();
+                        }
+                    }
+                    if (slotMethod != null) {
+                        GET_NUM_AUGMENT_SLOTS_METHODS.put(tile.getClass(), slotMethod);
+                    }
+                }
+            }
+            if (slotMethod == null) {
+                return slots == null ? 0 : slots.length;
             }
             int level = Math.max(0, ((IUpgradeable) tile).getLevel());
-            return Math.max(0, (Integer) GET_NUM_AUGMENT_SLOTS_METHOD.invoke(tile, level));
+            return Math.max(0, (Integer) slotMethod.invoke(tile, level));
         } catch (Throwable error) {
             return slots == null ? 0 : slots.length;
         }
