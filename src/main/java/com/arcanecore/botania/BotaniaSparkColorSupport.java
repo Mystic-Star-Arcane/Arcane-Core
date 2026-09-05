@@ -5,6 +5,7 @@ import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.EnumHand;
 import net.minecraft.world.World;
+import vazkii.botania.api.corporea.ICorporeaSpark;
 
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
@@ -138,34 +139,23 @@ public final class BotaniaSparkColorSupport {
                 && "snowball".equals(stack.getItem().getRegistryName().getResourcePath());
     }
 
-    /** Reads the existing Corporea network without a compile-time Botania class dependency. */
+    /** Uses Botania's Corporea API for network identity. */
     public static boolean isCorporeaSpark(Object entity) {
-        return entity != null
-                && "vazkii.botania.common.entity.EntityCorporeaSpark".equals(
-                entity.getClass().getName());
+        return entity instanceof ICorporeaSpark;
     }
 
     public static int getCorporeaNetwork(Object entity) {
-        if (!isCorporeaSpark(entity)) {
+        if (!(entity instanceof ICorporeaSpark)) {
             return 0;
         }
 
-        try {
-            final Method getNetwork = entity.getClass().getMethod("getNetwork");
-            final Object network = getNetwork.invoke(entity);
-            if (network == null) {
-                return 0;
-            }
-            final Method getMetadata = network.getClass().getMethod("getMetadata");
-            final Object metadata = getMetadata.invoke(network);
-            return metadata instanceof Number ? ((Number) metadata).intValue() : 0;
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            return 0;
-        }
+        final EnumDyeColor network = ((ICorporeaSpark) entity).getNetwork();
+        return network == null ? 0 : network.getMetadata();
     }
 
     public static boolean tryColorCorporeaSpark(EntityPlayer player, EnumHand hand, Object spark) {
-        if (!isCorporeaSpark(spark)) {
+        if (!(spark instanceof ICorporeaSpark)
+                || !(spark instanceof BotaniaCorporeaSparkColorAccess)) {
             return false;
         }
 
@@ -186,20 +176,10 @@ public final class BotaniaSparkColorSupport {
             return true;
         }
 
-        try {
-            final Class<?> sparkClass = spark.getClass();
-            final Method setNetwork = sparkClass.getMethod("setNetwork", EnumDyeColor.class);
-            setNetwork.invoke(spark, EnumDyeColor.byMetadata(targetNetwork));
-            final Method isMaster = sparkClass.getMethod("isMaster");
-            final boolean master = Boolean.TRUE.equals(isMaster.invoke(spark));
-            final Method refresh = sparkClass.getDeclaredMethod(
-                    master ? "restartNetwork" : "findNetwork");
-            refresh.setAccessible(true);
-            refresh.invoke(spark);
-        } catch (ReflectiveOperationException | RuntimeException ignored) {
-            return false;
-        }
-
+        final BotaniaCorporeaSparkColorAccess coloredSpark =
+                (BotaniaCorporeaSparkColorAccess) spark;
+        coloredSpark.arcaneCore$setNetwork(EnumDyeColor.byMetadata(targetNetwork));
+        coloredSpark.arcaneCore$refreshNetwork();
         if (!player.capabilities.isCreativeMode) {
             held.shrink(1);
         }
