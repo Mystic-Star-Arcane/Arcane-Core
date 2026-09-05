@@ -1,6 +1,7 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
+import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import cofh.api.core.IAugmentable;
 import cofh.api.core.ISecurable;
 import cofh.thermalfoundation.item.ItemUpgrade;
@@ -59,6 +60,7 @@ public abstract class ThermalUpgradeItemMixin {
             return;
         }
         if (ThermalUpgradeSlotLogic.installIntoSlot(tile, stack)) {
+            ThermalUpgradeGuiRestart.requestGuiRestart(tile);
             if (!player.capabilities.isCreativeMode) {
                 stack.shrink(1);
             }

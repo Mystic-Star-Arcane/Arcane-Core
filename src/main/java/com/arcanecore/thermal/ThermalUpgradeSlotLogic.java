@@ -65,6 +65,10 @@ public final class ThermalUpgradeSlotLogic {
         }
     }
 
+    static boolean setMachineLevelForGuiRestart(IAugmentable tile, int targetLevel) {
+        return setMachineLevel(tile, targetLevel);
+    }
+
     public static final class PendingBaseState {
         public final int level;
         public final boolean creative;

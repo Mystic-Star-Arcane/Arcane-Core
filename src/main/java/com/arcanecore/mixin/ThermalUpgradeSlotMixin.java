@@ -1,11 +1,11 @@
 package com.arcanecore.mixin;
 
+import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
+import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
 import cofh.api.core.IAugmentable;
-import cofh.core.block.TileAugmentableSecure;
 import cofh.core.gui.slot.SlotAugment;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,12 +22,28 @@ public abstract class ThermalUpgradeSlotMixin {
     @Unique
     private int arcaneCore$slotIndex = -1;
 
+    @Unique
+    private ItemStack arcaneCore$lastStack = ItemStack.EMPTY;
+
     @Inject(method = "<init>", at = @At("RETURN"), remap = false)
     private void arcaneCore$captureSlot(IAugmentable tile, IInventory inventory,
                                          int slotIndex, int x, int y,
                                          CallbackInfo callbackInfo) {
         arcaneCore$myTile = tile;
         arcaneCore$slotIndex = slotIndex;
+        arcaneCore$lastStack = arcaneCore$currentStack().copy();
+    }
+
+    @Unique
+    private ItemStack arcaneCore$currentStack() {
+        if (arcaneCore$myTile == null || arcaneCore$slotIndex < 0) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack[] slots = arcaneCore$myTile.getAugmentSlots();
+        if (slots == null || arcaneCore$slotIndex >= slots.length || slots[arcaneCore$slotIndex] == null) {
+            return ItemStack.EMPTY;
+        }
+        return slots[arcaneCore$slotIndex];
     }
 
     @Unique
@@ -65,6 +81,24 @@ public abstract class ThermalUpgradeSlotMixin {
         if (arcaneCore$isStale()) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
         }
+    }
+
+    @Inject(method = "decrStackSize", at = @At("RETURN"), remap = false)
+    private void arcaneCore$requestRestartAfterRemoval(int amount,
+                                                        CallbackInfoReturnable<ItemStack> callbackInfo) {
+        if (ThermalUpgradeSlotLogic.isUpgrade(callbackInfo.getReturnValue())) {
+            ThermalUpgradeGuiRestart.requestGuiRestart(arcaneCore$myTile);
+        }
+    }
+
+    @Inject(method = "onSlotChanged", at = @At("RETURN"), remap = false)
+    private void arcaneCore$requestRestartAfterChange(CallbackInfo callbackInfo) {
+        ItemStack current = arcaneCore$currentStack();
+        if (ThermalUpgradeSlotLogic.isUpgrade(current)
+                || ThermalUpgradeSlotLogic.isUpgrade(arcaneCore$lastStack)) {
+            ThermalUpgradeGuiRestart.requestGuiRestart(arcaneCore$myTile);
+        }
+        arcaneCore$lastStack = current.copy();
     }
 
     /**

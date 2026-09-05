@@ -3,6 +3,7 @@ package com.arcanecore.mixin;
 import com.arcanecore.thermal.ParallelAugmentLogic;
 import com.arcanecore.thermal.ReceptionCoilLogic;
 import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
+import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import cofh.api.core.IAugmentable;
 import cofh.core.block.TileAugmentableSecure;
 import cofh.core.init.CoreProps;
@@ -195,7 +196,8 @@ public abstract class TileAugmentableSecureMixin {
         // slots until the GUI closes, and its original getStack() indexes the
         // array directly. The logical slot count is still controlled by the
         // machine level when a new container is created.
-        int backingSlots = Math.max(targetSlots, oldAugments.length);
+        int backingSlots = ThermalUpgradeGuiRestart.isExactResizeRequested()
+                ? targetSlots : Math.max(targetSlots, oldAugments.length);
         ItemStack[] nextAugments = new ItemStack[backingSlots];
         Arrays.fill(nextAugments, ItemStack.EMPTY);
         int copied = Math.min(oldAugments.length, nextAugments.length);

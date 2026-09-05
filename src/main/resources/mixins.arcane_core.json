@@ -21,7 +21,8 @@
     "BotaniaApplieChannelNetworkColorMixin",
     "BetterBuildersWandsFixShiftUndoMixin",
     "ThermalUpgradeItemMixin",
-    "ThermalUpgradeSlotMixin"
+    "ThermalUpgradeSlotMixin",
+    "ThermalUpgradeContainerMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin",
