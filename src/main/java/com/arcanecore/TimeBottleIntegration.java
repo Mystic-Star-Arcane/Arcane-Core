@@ -291,7 +291,9 @@ public final class TimeBottleIntegration {
             if (handler == null || baubleSlot < 0) {
                 return;
             }
-            
+            // Mutating the same ItemStack does not pass through Slot#putStack. Tell
+            // BaublesEX that this slot's NBT changed so its client sync sees the new time.
+            handler.onContentsChanged(baubleSlot);
         }
     }
 
