@@ -5,3 +5,5 @@ item.arcane_core.augment_auxiliary_reception_coil_3.name=Augment: Perfect Recept
 item.arcane_core.augment_parallel_1.name=Augment: Basic Parallel Recipe
 item.arcane_core.augment_parallel_2.name=Augment: Advanced Parallel Recipe
 item.arcane_core.augment_parallel_3.name=Augment: Perfect Parallel Recipe
+key.arcane_core.use_time_bottle=Use Time in a Bottle
+key.categories.arcane_core=Arcane Core

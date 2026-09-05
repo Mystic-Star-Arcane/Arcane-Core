@@ -7,16 +7,20 @@ import com.arcanecore.item.ItemParallelAugment;
 import com.arcanecore.item.ItemReceptionCoilAugment;
 import net.minecraft.item.Item;
 import net.minecraftforge.event.RegistryEvent;
+import net.minecraftforge.fml.common.FMLCommonHandler;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.relauncher.Side;
 
 import java.util.ArrayList;
 import java.util.List;
 
 @Mod(modid = ArcaneCore.MOD_ID, name = ArcaneCore.NAME, version = ArcaneCore.VERSION,
         acceptedMinecraftVersions = "[1.12.2]",
-        dependencies = "required-after:thaumcraft;required-after:mixinbooter;required-after:cofhcore;required-after:thermalfoundation;required-after:thermalexpansion;required-after:cavebiomesapi;required-after:simplevoidworld;required-after:appliedenergistics2;required-after:nae2;required-after:botania;required-after:botaniverse;required-after:botania_applie;required-after:betterbuilderswandsfix")
+        dependencies = "required-after:thaumcraft;required-after:mixinbooter;required-after:cofhcore;required-after:thermalfoundation;required-after:thermalexpansion;required-after:cavebiomesapi;required-after:simplevoidworld;required-after:appliedenergistics2;required-after:nae2;required-after:botania;required-after:botaniverse;required-after:botania_applie;required-after:betterbuilderswandsfix;required-after:baubles;required-after:randomthings")
 public final class ArcaneCore {
     public static final String MOD_ID = "arcane_core";
     public static final String NAME = "Arcane Core";
@@ -31,6 +35,26 @@ public final class ArcaneCore {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         ArcaneCoreConfig.load(event.getSuggestedConfigurationFile());
+        TimeBottleIntegration.preInit();
+    }
+
+    @Mod.EventHandler
+    public void init(FMLInitializationEvent event) {
+        // Keep the client-only keybinding class out of the dedicated-server class path.
+        if (FMLCommonHandler.instance().getSide() == Side.CLIENT) {
+            try {
+                Class.forName("com.arcanecore.TimeBottleClientInit", true, ArcaneCore.class.getClassLoader())
+                        .getMethod("register")
+                        .invoke(null);
+            } catch (Throwable error) {
+                throw new RuntimeException("Unable to register the Time in a Bottle keybinding", error);
+            }
+        }
+    }
+
+    @Mod.EventHandler
+    public void postInit(FMLPostInitializationEvent event) {
+        TimeBottleIntegration.init();
     }
 
     @Mod.EventBusSubscriber(modid = MOD_ID)
