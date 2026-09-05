@@ -29,14 +29,16 @@ public final class BotaniaSparkColorSupport {
         }
 
         final ItemStack held = player.getHeldItem(hand);
-        final int network = getDyeNetwork(held);
-        if (network < 0) {
+        final int network = getSparkNetwork(held);
+        final boolean resetToWhite = isSnowball(held);
+        if (network < 0 && !resetToWhite) {
             return false;
         }
 
+        final int targetNetwork = resetToWhite ? 0 : network;
         final BotaniaSparkColorAccess coloredSpark = (BotaniaSparkColorAccess) spark;
-        if (coloredSpark.arcaneCore$getNetwork() == network) {
-            return player.world.isRemote;
+        if (coloredSpark.arcaneCore$getNetwork() == targetNetwork) {
+            return resetToWhite ? false : player.world.isRemote;
         }
 
         if (player.world.isRemote) {
@@ -44,7 +46,7 @@ public final class BotaniaSparkColorSupport {
             return true;
         }
 
-        coloredSpark.arcaneCore$setNetwork(network);
+        coloredSpark.arcaneCore$setNetwork(targetNetwork);
         coloredSpark.arcaneCore$refreshNetwork();
         if (!player.capabilities.isCreativeMode) {
             held.shrink(1);
@@ -102,23 +104,106 @@ public final class BotaniaSparkColorSupport {
         return color == null ? 0xFFFFFF : color.getColorValue();
     }
 
-    private static int getDyeNetwork(ItemStack stack) {
+    /** Returns the spark network represented by a Botania dye or AE2 paint ball. */
+    /** Returns the network represented by a Botania dye or AE2 paint ball. */
+    public static int getSparkNetwork(ItemStack stack) {
         if (stack == null || stack.isEmpty() || stack.getItem().getRegistryName() == null) {
             return -1;
         }
 
-        // Only Botania's dye is a spark-network dye. Do not treat the
-        // vanilla dye item as a Botania spark color input.
-        if (!"botania".equals(stack.getItem().getRegistryName().getResourceDomain())
-                || !"dye".equals(stack.getItem().getRegistryName().getResourcePath())) {
+        final String domain = stack.getItem().getRegistryName().getResourceDomain();
+        final String path = stack.getItem().getRegistryName().getResourcePath();
+        final boolean botaniaDye = "botania".equals(domain) && "dye".equals(path);
+        final boolean aePaintBall = "appliedenergistics2".equals(domain)
+                && ("paint_ball".equals(path) || "paint_ball_shimmer".equals(path));
+        if (!botaniaDye && !aePaintBall) {
             return -1;
         }
 
-        final int metadata = stack.getItemDamage();
-        if (metadata < 0 || metadata > 15 || EnumDyeColor.byMetadata(metadata) == null) {
+        int metadata = stack.getItemDamage();
+        if (aePaintBall && metadata >= 20) {
+            metadata -= 20;
+        }
+        if (metadata < 0 || metadata > 15) {
             return -1;
         }
-        return EnumDyeColor.byMetadata(metadata).getMetadata();
+        final EnumDyeColor color = EnumDyeColor.byMetadata(metadata);
+        return color == null ? -1 : color.getMetadata();
+    }
+
+    public static boolean isSnowball(ItemStack stack) {
+        return stack != null && !stack.isEmpty()
+                && stack.getItem().getRegistryName() != null
+                && "minecraft".equals(stack.getItem().getRegistryName().getResourceDomain())
+                && "snowball".equals(stack.getItem().getRegistryName().getResourcePath());
+    }
+
+    /** Reads the existing Corporea network without a compile-time Botania class dependency. */
+    public static boolean isCorporeaSpark(Object entity) {
+        return entity != null
+                && "vazkii.botania.common.entity.EntityCorporeaSpark".equals(
+                entity.getClass().getName());
+    }
+
+    public static int getCorporeaNetwork(Object entity) {
+        if (!isCorporeaSpark(entity)) {
+            return 0;
+        }
+
+        try {
+            final Method getNetwork = entity.getClass().getMethod("getNetwork");
+            final Object network = getNetwork.invoke(entity);
+            if (network == null) {
+                return 0;
+            }
+            final Method getMetadata = network.getClass().getMethod("getMetadata");
+            final Object metadata = getMetadata.invoke(network);
+            return metadata instanceof Number ? ((Number) metadata).intValue() : 0;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return 0;
+        }
+    }
+
+    public static boolean tryColorCorporeaSpark(EntityPlayer player, EnumHand hand, Object spark) {
+        if (!isCorporeaSpark(spark)) {
+            return false;
+        }
+
+        final ItemStack held = player.getHeldItem(hand);
+        final int network = getSparkNetwork(held);
+        final boolean resetToWhite = isSnowball(held);
+        if (network < 0 && !resetToWhite) {
+            return false;
+        }
+
+        final int targetNetwork = resetToWhite ? 0 : network;
+        if (getCorporeaNetwork(spark) == targetNetwork) {
+            return resetToWhite ? false : player.world.isRemote;
+        }
+
+        if (player.world.isRemote) {
+            player.swingArm(hand);
+            return true;
+        }
+
+        try {
+            final Class<?> sparkClass = spark.getClass();
+            final Method setNetwork = sparkClass.getMethod("setNetwork", EnumDyeColor.class);
+            setNetwork.invoke(spark, EnumDyeColor.byMetadata(targetNetwork));
+            final Method isMaster = sparkClass.getMethod("isMaster");
+            final boolean master = Boolean.TRUE.equals(isMaster.invoke(spark));
+            final Method refresh = sparkClass.getDeclaredMethod(
+                    master ? "restartNetwork" : "findNetwork");
+            refresh.setAccessible(true);
+            refresh.invoke(spark);
+        } catch (ReflectiveOperationException | RuntimeException ignored) {
+            return false;
+        }
+
+        if (!player.capabilities.isCreativeMode) {
+            held.shrink(1);
+        }
+        return true;
     }
 
     private static List<?> scanSparks(World world, double x, double y, double z) {

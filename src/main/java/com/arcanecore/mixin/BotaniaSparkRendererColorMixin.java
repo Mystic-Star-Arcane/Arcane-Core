@@ -49,6 +49,9 @@ public abstract class BotaniaSparkRendererColorMixin {
         } else if (entity instanceof BotaniaApplieSparkColorAccess) {
             color = BotaniaSparkColorSupport.getNetworkColor(
                     ((BotaniaApplieSparkColorAccess) entity).arcaneCore$getNetwork());
+        } else if (BotaniaSparkColorSupport.isCorporeaSpark(entity)) {
+            color = BotaniaSparkColorSupport.getNetworkColor(
+                    BotaniaSparkColorSupport.getCorporeaNetwork(entity));
         } else {
             return;
         }

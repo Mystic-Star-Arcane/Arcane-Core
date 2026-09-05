@@ -15,6 +15,7 @@
     "CaveBiomesSimpleVoidHeightMixin",
     "Nae2P2PInterfaceMixin",
     "BotaniaManaSparkColorMixin",
+    "BotaniaCorporeaSparkColorMixin",
     "BotaniverseManaSparkColorMixin",
     "BotaniaApplieChannelSparkColorMixin",
     "BotaniaApplieChannelNetworkColorMixin"

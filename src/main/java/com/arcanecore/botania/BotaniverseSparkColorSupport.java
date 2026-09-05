@@ -51,14 +51,17 @@ public final class BotaniverseSparkColorSupport {
         }
 
         final ItemStack held = player.getHeldItem(hand);
-        final int network = getDyeNetwork(held);
-        if (network < 0) {
+        final int network = BotaniaSparkColorSupport.getSparkNetwork(held);
+        final boolean resetToWhite = BotaniaSparkColorSupport.isSnowball(held);
+        if (network < 0 && !resetToWhite) {
             return false;
         }
 
-        final BotaniverseSparkColorAccess coloredSpark = (BotaniverseSparkColorAccess) spark;
-        if (coloredSpark.arcaneCore$getNetwork() == network) {
-            return player.world.isRemote;
+        final int targetNetwork = resetToWhite ? 0 : network;
+        final BotaniverseSparkColorAccess coloredSpark =
+                (BotaniverseSparkColorAccess) spark;
+        if (coloredSpark.arcaneCore$getNetwork() == targetNetwork) {
+            return resetToWhite ? false : player.world.isRemote;
         }
 
         if (player.world.isRemote) {
@@ -66,7 +69,7 @@ public final class BotaniverseSparkColorSupport {
             return true;
         }
 
-        coloredSpark.arcaneCore$setNetwork(network);
+        coloredSpark.arcaneCore$setNetwork(targetNetwork);
         coloredSpark.arcaneCore$refreshNetwork();
         if (!player.capabilities.isCreativeMode) {
             held.shrink(1);
