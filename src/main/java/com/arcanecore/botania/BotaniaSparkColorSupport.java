@@ -143,9 +143,10 @@ public final class BotaniaSparkColorSupport {
 
     public static boolean isSnowball(ItemStack stack) {
         return stack != null && !stack.isEmpty()
-                && stack.getItem().getRegistryName() != null
+                && (stack.getItem() == net.minecraft.init.Items.SNOWBALL
+                || (stack.getItem().getRegistryName() != null
                 && "minecraft".equals(stack.getItem().getRegistryName().getResourceDomain())
-                && "snowball".equals(stack.getItem().getRegistryName().getResourcePath());
+                && "snowball".equals(stack.getItem().getRegistryName().getResourcePath())));
     }
 
     private static boolean isColorApplicator(ItemStack stack) {
