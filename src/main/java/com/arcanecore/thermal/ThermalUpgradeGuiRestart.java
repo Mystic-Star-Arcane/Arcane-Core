@@ -18,13 +18,29 @@ import java.util.WeakHashMap;
 
 /** Reopens a Thermal machine GUI after its original augment slots change. */
 public final class ThermalUpgradeGuiRestart {
-    private static final Map<IAugmentable, Boolean> PENDING = new WeakHashMap<>();
+    private static final Map<IAugmentable, PendingRestart> PENDING = new WeakHashMap<>();
     private static final ThreadLocal<Boolean> EXACT_RESIZE = new ThreadLocal<>();
+
+    private static final class PendingRestart {
+        private final int removedLevel;
+
+        private PendingRestart(int removedLevel) {
+            this.removedLevel = removedLevel;
+        }
+    }
 
     private ThermalUpgradeGuiRestart() {
     }
 
     public static void requestGuiRestart(IAugmentable tile) {
+        requestGuiRestart(tile, -1);
+    }
+
+    public static void requestGuiRestartAfterRemoval(IAugmentable tile, int removedLevel) {
+        requestGuiRestart(tile, removedLevel);
+    }
+
+    private static void requestGuiRestart(IAugmentable tile, int removedLevel) {
         if (!(tile instanceof TileEntity)) {
             return;
         }
@@ -33,7 +49,13 @@ public final class ThermalUpgradeGuiRestart {
             return;
         }
         synchronized (PENDING) {
-            PENDING.put(tile, Boolean.TRUE);
+            PendingRestart previous = PENDING.get(tile);
+            if (previous == null) {
+                PENDING.put(tile, new PendingRestart(removedLevel));
+            } else if (removedLevel >= 0
+                    && (previous.removedLevel < 0 || removedLevel < previous.removedLevel)) {
+                PENDING.put(tile, new PendingRestart(removedLevel));
+            }
         }
     }
 
@@ -60,15 +82,13 @@ public final class ThermalUpgradeGuiRestart {
                 break;
             }
         }
-        if (openPlayer == null || !consumeRequest(tile)) {
+        if (openPlayer == null) {
             return;
         }
-
-        // decrStackSize bypasses Slot.onSlotChanged; recalculate before the
-        // old container is closed so dependent upgrades are returned now.
-        tile.updateAugmentStatus();
-        refreshTileState(tile);
-        restart(openPlayer, (TileAugmentableSecure) baseTile);
+        PendingRestart pending = consumeRequest(tile);
+        if (pending != null) {
+            restart(openPlayer, (TileAugmentableSecure) baseTile, pending);
+        }
     }
 
     /** Fallback for environments where container synchronization is skipped. */
@@ -78,9 +98,10 @@ public final class ThermalUpgradeGuiRestart {
             return;
         }
         IAugmentable target = null;
+        PendingRestart pending = null;
         double bestDistance = 64.0D;
         synchronized (PENDING) {
-            for (Map.Entry<IAugmentable, Boolean> entry : PENDING.entrySet()) {
+            for (Map.Entry<IAugmentable, PendingRestart> entry : PENDING.entrySet()) {
                 IAugmentable candidate = entry.getKey();
                 if (!(candidate instanceof TileAugmentableSecure)
                         || !(candidate instanceof TileEntity)) {
@@ -97,16 +118,15 @@ public final class ThermalUpgradeGuiRestart {
                 if (distance <= bestDistance) {
                     bestDistance = distance;
                     target = candidate;
+                    pending = entry.getValue();
                 }
             }
             if (target != null) {
                 PENDING.remove(target);
             }
         }
-        if (target instanceof TileAugmentableSecure) {
-            target.updateAugmentStatus();
-            refreshTileState(target);
-            restart(player, (TileAugmentableSecure) target);
+        if (target instanceof TileAugmentableSecure && pending != null) {
+            restart(player, (TileAugmentableSecure) target, pending);
         }
     }
 
@@ -115,6 +135,7 @@ public final class ThermalUpgradeGuiRestart {
     }
 
     /** Sends the changed level/augment state to the client immediately. */
+    /** Sends the final tile and block state after a level transition. */
     public static void refreshTileState(IAugmentable tile) {
         if (!(tile instanceof TileCore)) {
             return;
@@ -126,11 +147,17 @@ public final class ThermalUpgradeGuiRestart {
         }
         core.markChunkDirty();
         core.callBlockUpdate();
+        world.notifyBlockUpdate(core.getPos(), world.getBlockState(core.getPos()),
+                world.getBlockState(core.getPos()), 3);
         core.sendTilePacket(Side.CLIENT);
     }
 
     /** Shrinks the backing array after the old GUI has been closed. */
     public static void normalizeAugmentSlots(IAugmentable tile) {
+        normalizeAugmentSlotsForTransition(tile);
+    }
+
+    public static void normalizeAugmentSlotsForTransition(IAugmentable tile) {
         if (!(tile instanceof TileAugmentableSecure)
                 || !(tile instanceof IUpgradeable)) {
             return;
@@ -144,22 +171,25 @@ public final class ThermalUpgradeGuiRestart {
         }
     }
 
-    private static boolean consumeRequest(IAugmentable tile) {
+    private static PendingRestart consumeRequest(IAugmentable tile) {
         synchronized (PENDING) {
-            return PENDING.remove(tile) != null;
+            return PENDING.remove(tile);
         }
     }
 
-    private static void restart(EntityPlayerMP player, TileAugmentableSecure tile) {
+    private static void restart(EntityPlayerMP player, TileAugmentableSecure tile,
+                                 PendingRestart pending) {
         ItemStack cursor = player.inventory.getItemStack();
         cursor = cursor == null || cursor.isEmpty() ? ItemStack.EMPTY : cursor.copy();
 
-        // Clear the cursor before closing the old container so its close hook
-        // cannot drop or overwrite the item held by the mouse.
+        // Close first. No state transition is allowed while the old container
+        // can still index the previous augment array.
         player.inventory.setItemStack(ItemStack.EMPTY);
         player.closeContainer();
 
-        normalizeAugmentSlots((IAugmentable) tile);
+        ThermalUpgradeSlotLogic.reconcileAfterMutation((IAugmentable) tile,
+                pending.removedLevel);
+        normalizeAugmentSlotsForTransition((IAugmentable) tile);
         refreshTileState(tile);
         tile.openGui(player);
 

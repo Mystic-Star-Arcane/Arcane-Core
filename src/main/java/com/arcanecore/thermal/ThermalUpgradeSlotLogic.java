@@ -129,6 +129,13 @@ public final class ThermalUpgradeSlotLogic {
         return AugmentHelper.isUpgradeItem(stack);
     }
 
+    public static int getUpgradeLevel(ItemStack stack) {
+        if (!isUpgrade(stack)) {
+            return -1;
+        }
+        return ((IUpgradeItem) stack.getItem()).getUpgradeLevel(stack);
+    }
+
     public static boolean isSupported(IAugmentable tile) {
         return tile instanceof TileAugmentableSecure && tile instanceof IUpgradeable;
     }
@@ -286,6 +293,37 @@ public final class ThermalUpgradeSlotLogic {
             target = Math.max(target, clampLevel(item.getUpgradeLevel(stack)));
         }
         return target;
+    }
+
+    public static void reconcileAfterMutation(IAugmentable tile, int removedLevel) {
+        if (!isSupported(tile)) {
+            return;
+        }
+        if (removedLevel >= 0) {
+            removeHigherLevelUpgrades(tile, removedLevel);
+        }
+        tile.updateAugmentStatus();
+        if (tile instanceof TileEntity) {
+            ((TileEntity) tile).markDirty();
+        }
+    }
+
+    private static void removeHigherLevelUpgrades(IAugmentable tile, int removedLevel) {
+        ItemStack[] slots = tile.getAugmentSlots();
+        if (slots == null) {
+            return;
+        }
+        for (int i = 0; i < slots.length; i++) {
+            ItemStack stack = slots[i];
+            if (!isUpgrade(stack)) {
+                continue;
+            }
+            IUpgradeItem item = (IUpgradeItem) stack.getItem();
+            if (item.getUpgradeLevel(stack) > removedLevel) {
+                slots[i] = ItemStack.EMPTY;
+                returnStackToPlayerOrDrop((TileEntity) tile, stack);
+            }
+        }
     }
 
     public static void removeInvalidIncrementalUpgrades(IAugmentable tile, int effectiveLevel) {

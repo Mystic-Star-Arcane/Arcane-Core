@@ -105,9 +105,9 @@ public abstract class ThermalUpgradeSlotMixin {
             return;
         }
         if (ThermalUpgradeSlotLogic.isUpgrade(stack)
-                && ThermalUpgradeSlotLogic.isSupported(arcaneCore$myTile)) {
-            // Let any supported Thermal upgrade pass through to SlotAugment.
-            return;
+                && !ThermalUpgradeSlotLogic.canInstallUpgradeInSlot(
+                arcaneCore$myTile, arcaneCore$slotIndex, stack)) {
+            callbackInfo.cancel();
         }
     }
 
@@ -125,10 +125,8 @@ public abstract class ThermalUpgradeSlotMixin {
         ItemStack removed = callbackInfo.getReturnValue();
         if (removed != null && ThermalUpgradeSlotLogic.isUpgrade(removed)
                 && arcaneCore$myTile != null) {
-            // SlotAugment.decrStackSize bypasses onSlotChanged. Defer the
-            // recalculation until the old container finishes this slot click;
-            // the container mixin/tick fallback then rebuilds it safely.
-            ThermalUpgradeGuiRestart.requestGuiRestart(arcaneCore$myTile);
+            ThermalUpgradeGuiRestart.requestGuiRestartAfterRemoval(
+                    arcaneCore$myTile, ThermalUpgradeSlotLogic.getUpgradeLevel(removed));
         }
     }
 

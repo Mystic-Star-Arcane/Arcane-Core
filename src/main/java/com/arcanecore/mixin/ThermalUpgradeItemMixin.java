@@ -62,6 +62,7 @@ public abstract class ThermalUpgradeItemMixin {
         }
         if (ThermalUpgradeSlotLogic.installIntoSlot(tile, stack)) {
             ThermalUpgradeGuiRestart.requestGuiRestart(tile);
+            ThermalUpgradeGuiRestart.refreshTileState(tile);
             if (!player.capabilities.isCreativeMode) {
                 stack.shrink(1);
             }
