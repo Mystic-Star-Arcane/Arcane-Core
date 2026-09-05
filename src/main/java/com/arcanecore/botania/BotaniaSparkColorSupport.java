@@ -1,5 +1,7 @@
 package com.arcanecore.botania;
 
+import appeng.api.util.AEColor;
+import appeng.items.tools.powered.ToolColorApplicator;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.EnumDyeColor;
 import net.minecraft.item.ItemStack;
@@ -47,11 +49,12 @@ public final class BotaniaSparkColorSupport {
             return true;
         }
 
+        if (!player.capabilities.isCreativeMode
+                && !consumeSparkColor(held, targetNetwork)) {
+            return false;
+        }
         coloredSpark.arcaneCore$setNetwork(targetNetwork);
         coloredSpark.arcaneCore$refreshNetwork();
-        if (!player.capabilities.isCreativeMode) {
-            held.shrink(1);
-        }
         return true;
     }
 
@@ -107,6 +110,7 @@ public final class BotaniaSparkColorSupport {
 
     /** Returns the spark network represented by a Botania dye or AE2 paint ball. */
     /** Returns the network represented by a Botania dye or AE2 paint ball. */
+    /** Returns the network represented by a Botania dye, AE2 paint ball, or color applicator. */
     public static int getSparkNetwork(ItemStack stack) {
         if (stack == null || stack.isEmpty() || stack.getItem().getRegistryName() == null) {
             return -1;
@@ -117,6 +121,11 @@ public final class BotaniaSparkColorSupport {
         final boolean botaniaDye = "botania".equals(domain) && "dye".equals(path);
         final boolean aePaintBall = "appliedenergistics2".equals(domain)
                 && ("paint_ball".equals(path) || "paint_ball_shimmer".equals(path));
+        if (isColorApplicator(stack)) {
+            final AEColor activeColor = getApplicatorColor(stack);
+            return activeColor == null || activeColor == AEColor.TRANSPARENT
+                    || activeColor.dye == null ? -1 : activeColor.dye.getMetadata();
+        }
         if (!botaniaDye && !aePaintBall) {
             return -1;
         }
@@ -137,6 +146,40 @@ public final class BotaniaSparkColorSupport {
                 && stack.getItem().getRegistryName() != null
                 && "minecraft".equals(stack.getItem().getRegistryName().getResourceDomain())
                 && "snowball".equals(stack.getItem().getRegistryName().getResourcePath());
+    }
+
+    private static boolean isColorApplicator(ItemStack stack) {
+        return stack != null && !stack.isEmpty()
+                && stack.getItem() instanceof ToolColorApplicator
+                && stack.getItem().getRegistryName() != null
+                && "appliedenergistics2".equals(
+                stack.getItem().getRegistryName().getResourceDomain())
+                && "color_applicator".equals(
+                stack.getItem().getRegistryName().getResourcePath());
+    }
+
+    private static AEColor getApplicatorColor(ItemStack stack) {
+        return isColorApplicator(stack)
+                ? ((ToolColorApplicator) stack.getItem()).getActiveColor(stack) : null;
+    }
+
+    /** Consumes one matching dye/paint ball, or one color from an AE2 applicator. */
+    public static boolean consumeSparkColor(ItemStack stack, int network) {
+        if (isColorApplicator(stack)) {
+            final AEColor activeColor = getApplicatorColor(stack);
+            if (activeColor == null || activeColor == AEColor.TRANSPARENT
+                    || activeColor.dye == null
+                    || activeColor.dye.getMetadata() != (network & 15)) {
+                return false;
+            }
+            return ((ToolColorApplicator) stack.getItem()).consumeColor(
+                    stack, activeColor, false);
+        }
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        stack.shrink(1);
+        return true;
     }
 
     /** Uses Botania's Corporea API for network identity. */
@@ -176,13 +219,14 @@ public final class BotaniaSparkColorSupport {
             return true;
         }
 
+        if (!player.capabilities.isCreativeMode
+                && !consumeSparkColor(held, targetNetwork)) {
+            return false;
+        }
         final BotaniaCorporeaSparkColorAccess coloredSpark =
                 (BotaniaCorporeaSparkColorAccess) spark;
         coloredSpark.arcaneCore$setNetwork(EnumDyeColor.byMetadata(targetNetwork));
         coloredSpark.arcaneCore$refreshNetwork();
-        if (!player.capabilities.isCreativeMode) {
-            held.shrink(1);
-        }
         return true;
     }
 

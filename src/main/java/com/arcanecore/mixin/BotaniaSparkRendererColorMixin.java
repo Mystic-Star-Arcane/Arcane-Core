@@ -7,8 +7,6 @@ import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.entity.Entity;
-import net.minecraft.item.EnumDyeColor;
-import vazkii.botania.api.corporea.ICorporeaSpark;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.gen.Invoker;
@@ -51,10 +49,6 @@ public abstract class BotaniaSparkRendererColorMixin {
         } else if (entity instanceof BotaniaApplieSparkColorAccess) {
             color = BotaniaSparkColorSupport.getNetworkColor(
                     ((BotaniaApplieSparkColorAccess) entity).arcaneCore$getNetwork());
-        } else if (entity instanceof ICorporeaSpark) {
-            final EnumDyeColor network = ((ICorporeaSpark) entity).getNetwork();
-            color = BotaniaSparkColorSupport.getNetworkColor(
-                    network == null ? 0 : network.getMetadata());
         } else {
             return;
         }

@@ -69,11 +69,12 @@ public final class BotaniverseSparkColorSupport {
             return true;
         }
 
+        if (!player.capabilities.isCreativeMode
+                && !BotaniaSparkColorSupport.consumeSparkColor(held, targetNetwork)) {
+            return false;
+        }
         coloredSpark.arcaneCore$setNetwork(targetNetwork);
         coloredSpark.arcaneCore$refreshNetwork();
-        if (!player.capabilities.isCreativeMode) {
-            held.shrink(1);
-        }
         return true;
     }
 

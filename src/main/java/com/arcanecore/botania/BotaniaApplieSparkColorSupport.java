@@ -36,13 +36,14 @@ public final class BotaniaApplieSparkColorSupport {
             return true;
         }
 
+        if (!player.capabilities.isCreativeMode
+                && !BotaniaSparkColorSupport.consumeSparkColor(held, targetNetwork)) {
+            return false;
+        }
         if (spark instanceof EntityChannelSpark) {
             ChannelSparkNetwork.clear((EntityChannelSpark) spark);
         }
         coloredSpark.arcaneCore$setNetwork(targetNetwork);
-        if (!player.capabilities.isCreativeMode) {
-            held.shrink(1);
-        }
         return true;
     }
 
