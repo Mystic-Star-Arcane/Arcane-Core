@@ -22,7 +22,8 @@
     "BetterBuildersWandsFixShiftUndoMixin",
     "ThermalUpgradeItemMixin",
     "ThermalUpgradeSlotMixin",
-    "ThermalUpgradeContainerMixin"
+    "ThermalUpgradeContainerMixin",
+    "ThermalUpgradeSlotClickMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin",

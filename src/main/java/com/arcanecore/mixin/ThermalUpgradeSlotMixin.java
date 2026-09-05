@@ -3,6 +3,7 @@ package com.arcanecore.mixin;
 import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import com.arcanecore.thermal.ThermalUpgradeContainerTracker;
 import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
+import com.arcanecore.thermal.ThermalUpgradeMutationCoordinator;
 import cofh.api.core.IAugmentable;
 import cofh.core.gui.slot.SlotAugment;
 import net.minecraft.inventory.IInventory;
@@ -125,6 +126,9 @@ public abstract class ThermalUpgradeSlotMixin {
     @Inject(method = "decrStackSize", at = @At("RETURN"), remap = false)
     private void arcaneCore$requestRestartAfterRemoval(int amount,
                                                         CallbackInfoReturnable<ItemStack> callbackInfo) {
+        if (ThermalUpgradeMutationCoordinator.isSlotClickActive()) {
+            return;
+        }
         ItemStack removed = callbackInfo.getReturnValue();
         if (removed != null && ThermalUpgradeSlotLogic.isUpgrade(removed)
                 && arcaneCore$myTile != null) {
@@ -135,6 +139,9 @@ public abstract class ThermalUpgradeSlotMixin {
 
     @Inject(method = "onSlotChanged", at = @At("RETURN"), remap = false)
     private void arcaneCore$requestRestartAfterChange(CallbackInfo callbackInfo) {
+        if (ThermalUpgradeMutationCoordinator.isSlotClickActive()) {
+            return;
+        }
         ItemStack current = arcaneCore$currentStack();
         if (ThermalUpgradeSlotLogic.isUpgrade(current)
                 || ThermalUpgradeSlotLogic.isUpgrade(arcaneCore$lastStack)) {
