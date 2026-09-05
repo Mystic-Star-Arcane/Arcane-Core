@@ -39,11 +39,9 @@ public final class ThermalUpgradeGuiRestart {
     public static void requestGuiRestartAfterRemoval(IAugmentable tile,
                                                         int removedLevel) {
         // decrStackSize does not invoke Slot.onSlotChanged. Keep the removed
-        // tier with the pending request, but reconcile immediately while the
-        // old backing array is still padded. The GUI itself is rebuilt later.
-        ThermalUpgradeSlotLogic.reconcileAfterMutation(tile, removedLevel);
-        refreshTileState(tile);
-        requestGuiRestart(tile, -1);
+        // tier with the pending request and perform the complete transition
+        // after the old container has finished the click.
+        requestGuiRestart(tile, removedLevel);
     }
 
     private static void requestGuiRestart(IAugmentable tile, int removedLevel) {
