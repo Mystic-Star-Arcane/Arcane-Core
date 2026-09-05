@@ -77,7 +77,7 @@ public abstract class ThermalUpgradeSlotMixin {
 
     @Inject(method = "getStack", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$guardStaleSlotRead(CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
+        if (arcaneCore$isStale()) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
         }
     }
@@ -85,17 +85,34 @@ public abstract class ThermalUpgradeSlotMixin {
     @Inject(method = "isItemValid", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$rejectStaleSlotInsert(ItemStack stack,
                                                    CallbackInfoReturnable<Boolean> callbackInfo) {
-        if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
+        if (arcaneCore$isStale()) {
             callbackInfo.setReturnValue(Boolean.FALSE);
-        } else if (!stack.isEmpty() && ThermalUpgradeSlotLogic.isUpgrade(stack)
-                && !arcaneCore$isValidTargetSlot(stack)) {
+            return;
+        }
+        if (ThermalUpgradeSlotLogic.isUpgrade(stack)
+                && ThermalUpgradeSlotLogic.isSupported(arcaneCore$myTile)) {
+            // A visible SlotAugment is a valid destination for every Thermal
+            // upgrade kit. Kit tier and slot index are intentionally unrelated.
+            callbackInfo.setReturnValue(Boolean.TRUE);
+            return;
+        }
+        if (arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.setReturnValue(Boolean.FALSE);
         }
     }
 
     @Inject(method = "putStack", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$ignoreStaleSlotWrite(ItemStack stack, CallbackInfo callbackInfo) {
-        if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
+        if (arcaneCore$isStale()) {
+            callbackInfo.cancel();
+            return;
+        }
+        if (ThermalUpgradeSlotLogic.isUpgrade(stack)
+                && ThermalUpgradeSlotLogic.isSupported(arcaneCore$myTile)) {
+            // Let any supported Thermal upgrade pass through to SlotAugment.
+            return;
+        }
+        if (arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.cancel();
         }
     }
@@ -103,7 +120,7 @@ public abstract class ThermalUpgradeSlotMixin {
     @Inject(method = "decrStackSize", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$ignoreStaleSlotRemoval(int amount,
                                                     CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
+        if (arcaneCore$isStale()) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
         }
     }
@@ -114,11 +131,9 @@ public abstract class ThermalUpgradeSlotMixin {
         ItemStack removed = callbackInfo.getReturnValue();
         if (removed != null && ThermalUpgradeSlotLogic.isUpgrade(removed)
                 && arcaneCore$myTile != null) {
-            // SlotAugment.decrStackSize bypasses onSlotChanged. Recalculate
-            // now while the backing array is still kept alive for the old
-            // container, then reopen it on the next container sync.
-            arcaneCore$myTile.updateAugmentStatus();
-            ThermalUpgradeGuiRestart.refreshTileState(arcaneCore$myTile);
+            // SlotAugment.decrStackSize bypasses onSlotChanged. Defer the
+            // recalculation until the old container finishes this slot click;
+            // the container mixin/tick fallback then rebuilds it safely.
             ThermalUpgradeGuiRestart.requestGuiRestart(arcaneCore$myTile);
         }
     }

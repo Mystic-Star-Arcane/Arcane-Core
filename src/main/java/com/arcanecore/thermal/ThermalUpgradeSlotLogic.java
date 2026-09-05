@@ -9,6 +9,7 @@ import cofh.core.init.CoreProps;
 import cofh.core.util.helpers.AugmentHelper;
 import net.minecraft.entity.item.EntityItem;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
@@ -307,6 +308,9 @@ public final class ThermalUpgradeSlotLogic {
         if (player != null) {
             player.inventory.addItemStackToInventory(remaining);
             player.inventory.markDirty();
+            if (player instanceof EntityPlayerMP && player.openContainer != null) {
+                ((EntityPlayerMP) player).sendContainerToPlayer(player.openContainer);
+            }
             if (remaining.isEmpty()) {
                 return;
             }
