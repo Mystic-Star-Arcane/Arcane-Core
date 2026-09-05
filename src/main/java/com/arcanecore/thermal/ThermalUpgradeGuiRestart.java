@@ -41,6 +41,11 @@ public final class ThermalUpgradeGuiRestart {
         // decrStackSize does not invoke Slot.onSlotChanged. Keep the removed
         // tier with the pending request and perform the complete transition
         // after the old container has finished the click.
+        if (!(tile instanceof TileEntity) || !hasOpenAugmentGui((TileEntity) tile)) {
+            ThermalUpgradeSlotLogic.reconcileAfterMutation(tile, removedLevel);
+            refreshTileState(tile);
+            return;
+        }
         requestGuiRestart(tile, removedLevel);
     }
 
@@ -72,10 +77,7 @@ public final class ThermalUpgradeGuiRestart {
             return false;
         }
         for (EntityPlayer player : world.playerEntities) {
-            if (player.openContainer == null
-                    || player.openContainer == player.inventoryContainer
-                    || !ThermalUpgradeContainerTracker.contains(player.openContainer,
-                    (IAugmentable) tile)) {
+            if (!isContainerForTile(player, (IAugmentable) tile)) {
                 continue;
             }
             double dx = player.posX - (tile.getPos().getX() + 0.5D);
@@ -86,6 +88,30 @@ public final class ThermalUpgradeGuiRestart {
             }
         }
         return false;
+    }
+
+    /**
+     * The tracker is exact when its constructor mixin is applied. The
+     * distance/type fallback keeps the transition working with Cleanroom and
+     * other loaders that skip constructor injections.
+     */
+    private static boolean isContainerForTile(EntityPlayer player, IAugmentable tile) {
+        if (player == null || player.openContainer == null
+                || player.openContainer == player.inventoryContainer) {
+            return false;
+        }
+        if (ThermalUpgradeContainerTracker.contains(player.openContainer, tile)) {
+            return true;
+        }
+        if (!(player.openContainer instanceof ContainerTileAugmentable)
+                || !(tile instanceof TileEntity)) {
+            return false;
+        }
+        TileEntity tileEntity = (TileEntity) tile;
+        double dx = player.posX - (tileEntity.getPos().getX() + 0.5D);
+        double dy = player.posY - (tileEntity.getPos().getY() + 0.5D);
+        double dz = player.posZ - (tileEntity.getPos().getZ() + 0.5D);
+        return dx * dx + dy * dy + dz * dz <= 64.0D;
     }
 
     /**
@@ -120,7 +146,7 @@ public final class ThermalUpgradeGuiRestart {
                 if (candidateTile.getWorld() != player.world) {
                     continue;
                 }
-                if (!ThermalUpgradeContainerTracker.contains(player.openContainer, candidate)) {
+                if (!isContainerForTile(player, candidate)) {
                     continue;
                 }
                 double dx = player.posX - (candidateTile.getPos().getX() + 0.5D);

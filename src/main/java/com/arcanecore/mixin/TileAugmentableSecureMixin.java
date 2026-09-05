@@ -161,11 +161,12 @@ public abstract class TileAugmentableSecureMixin {
                 arcaneCore$baseCreative = pending.creative;
             } else if (ThermalUpgradeSlotLogic.hasUpgrade(augments)) {
                 arcaneCore$upgradeLevelManaged = true;
-                // If a kit was installed through an older/original CoFH
-                // entry point, level may already equal the kit tier. Do not
-                // mistake that effective level for the pre-kit base level.
-                arcaneCore$baseUpgradeLevel = CoreProps.LEVEL_MIN;
-                arcaneCore$baseCreative = false;
+                // Preserve the level that existed before this slot-managed
+                // system first saw the machine. A machine may legitimately
+                // start at a non-zero level from the original CoFH system.
+                arcaneCore$baseUpgradeLevel = Math.max(0,
+                        Math.min(CoreProps.LEVEL_MAX, level));
+                arcaneCore$baseCreative = isCreative;
             }
         }
         if (!arcaneCore$upgradeLevelManaged) {
