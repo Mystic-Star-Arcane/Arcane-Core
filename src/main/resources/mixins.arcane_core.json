@@ -19,7 +19,9 @@
     "BotaniverseManaSparkColorMixin",
     "BotaniaApplieChannelSparkColorMixin",
     "BotaniaApplieChannelNetworkColorMixin",
-    "BetterBuildersWandsFixShiftUndoMixin"
+    "BetterBuildersWandsFixShiftUndoMixin",
+    "ThermalUpgradeItemMixin",
+    "ThermalUpgradeSlotMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin",

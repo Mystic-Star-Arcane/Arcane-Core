@@ -2,25 +2,64 @@ package com.arcanecore.mixin;
 
 import com.arcanecore.thermal.ParallelAugmentLogic;
 import com.arcanecore.thermal.ReceptionCoilLogic;
+import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
 import cofh.api.core.IAugmentable;
 import cofh.core.block.TileAugmentableSecure;
+import cofh.core.init.CoreProps;
+import cofh.api.tileentity.IUpgradeable;
 import cofh.thermalexpansion.block.machine.TileMachineBase;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraftforge.fml.relauncher.Side;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Validates custom augments at every Thermal installation entry point. */
+import java.util.Arrays;
+
+/** Validates custom augments and makes Thermal upgrade items live in the original augment slots. */
 @Mixin(value = TileAugmentableSecure.class, remap = false)
 public abstract class TileAugmentableSecureMixin {
+    @Shadow(remap = false)
+    protected ItemStack[] augments;
+
+    @Shadow(remap = false)
+    protected boolean[] augmentStatus;
+
+    @Shadow(remap = false)
+    protected byte level;
+
+    @Shadow(remap = false)
+    public boolean isCreative;
+
+    @Shadow(remap = false)
+    protected abstract int getNumAugmentSlots(int level);
+
+    @Shadow(remap = false)
+    protected abstract void setLevelFlags();
+
+    @Shadow(remap = false)
+    protected abstract boolean setLevel(int level);
+
     @Unique
     private int arcaneCore$energyBeforeAugmentStatus;
 
     @Unique
     private boolean arcaneCore$hasEnergySnapshot;
+
+    @Unique
+    private boolean arcaneCore$upgradeLevelManaged;
+
+    @Unique
+    private int arcaneCore$baseUpgradeLevel;
+
+    @Unique
+    private boolean arcaneCore$baseCreative;
 
     @Inject(
             method = "isValidAugment(Lnet/minecraft/item/ItemStack;)Z",
@@ -28,11 +67,19 @@ public abstract class TileAugmentableSecureMixin {
     )
     private void arcaneCore$acceptCustomAugment(ItemStack augment,
                                                  CallbackInfoReturnable<Boolean> callbackInfo) {
+        if (((Object) this instanceof IUpgradeable)
+                && ThermalUpgradeSlotLogic.isUpgrade(augment)) {
+            callbackInfo.setReturnValue(ThermalUpgradeSlotLogic.canInstallUpgrade(
+                    (IAugmentable) (Object) this, augment));
+            return;
+        }
         if (!((Object) this instanceof TileMachineBase)) {
             return;
         }
         IAugmentable tile = (IAugmentable) this;
-        if (ReceptionCoilLogic.isCoil(augment)) {
+        if (ThermalUpgradeSlotLogic.isUpgrade(augment)) {
+            callbackInfo.setReturnValue(ThermalUpgradeSlotLogic.canInstallUpgrade(tile, augment));
+        } else if (ReceptionCoilLogic.isCoil(augment)) {
             callbackInfo.setReturnValue(ReceptionCoilLogic.canInstall(
                     tile, ReceptionCoilLogic.getTier(augment)));
         } else if (ParallelAugmentLogic.isParallel(augment)) {
@@ -46,7 +93,7 @@ public abstract class TileAugmentableSecureMixin {
             at = @At("HEAD"), cancellable = true, remap = false
     )
     private void arcaneCore$rejectSecondParallel(ItemStack augment,
-                                                 CallbackInfoReturnable<Boolean> callbackInfo) {
+                                                   CallbackInfoReturnable<Boolean> callbackInfo) {
         if (!((Object) this instanceof TileMachineBase)
                 || !ParallelAugmentLogic.isParallel(augment)) {
             return;
@@ -65,7 +112,7 @@ public abstract class TileAugmentableSecureMixin {
         if (!((Object) this instanceof TileMachineBase)) {
             return;
         }
-        IAugmentable tile = (IAugmentable) this;
+        IAugmentable tile = (IAugmentable) (Object) this;
         ItemStack[] slots = tile.getAugmentSlots();
         if (slot < 0 || slot >= slots.length) {
             return;
@@ -85,6 +132,35 @@ public abstract class TileAugmentableSecureMixin {
             arcaneCore$hasEnergySnapshot = true;
             ParallelAugmentLogic.removeExtraParallelAugments(tile);
         }
+
+        if (!((Object) this instanceof cofh.api.tileentity.IUpgradeable)) {
+            return;
+        }
+        if (!arcaneCore$upgradeLevelManaged) {
+            ThermalUpgradeSlotLogic.PendingBaseState pending =
+                    ThermalUpgradeSlotLogic.consumePendingBaseState((IAugmentable) (Object) this);
+            if (pending != null) {
+                arcaneCore$upgradeLevelManaged = true;
+                arcaneCore$baseUpgradeLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX, pending.level));
+                arcaneCore$baseCreative = pending.creative;
+            } else if (ThermalUpgradeSlotLogic.hasUpgrade(augments)) {
+                arcaneCore$upgradeLevelManaged = true;
+                arcaneCore$baseUpgradeLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX, level));
+                arcaneCore$baseCreative = isCreative;
+            }
+        }
+        if (!arcaneCore$upgradeLevelManaged) {
+            return;
+        }
+
+        int targetLevel = ThermalUpgradeSlotLogic.getEffectiveLevel(augments, arcaneCore$baseUpgradeLevel);
+        ThermalUpgradeSlotLogic.removeInvalidIncrementalUpgrades(
+                (IAugmentable) (Object) this, targetLevel);
+        targetLevel = ThermalUpgradeSlotLogic.getEffectiveLevel(augments, arcaneCore$baseUpgradeLevel);
+        if (targetLevel != level) {
+            setLevel(targetLevel);
+        }
+        isCreative = arcaneCore$baseCreative || ThermalUpgradeSlotLogic.hasCreativeUpgrade(augments);
     }
 
     @Inject(method = "updateAugmentStatus", at = @At("RETURN"), remap = false)
@@ -99,5 +175,57 @@ public abstract class TileAugmentableSecureMixin {
             ReceptionCoilLogic.refreshEnergyStorage(tile);
         }
         arcaneCore$hasEnergySnapshot = false;
+    }
+
+    /**
+     * The vanilla method assumes levels only increase. Our slot-driven level can decrease,
+     * so resize safely and return items that no longer fit in the original augment slots.
+     */
+    @Inject(method = "setLevel(I)Z", at = @At("HEAD"), cancellable = true, remap = false)
+    private void arcaneCore$resizeAugmentSlotsSafely(int requestedLevel,
+                                                      CallbackInfoReturnable<Boolean> callbackInfo) {
+        if (!arcaneCore$upgradeLevelManaged) {
+            return;
+        }
+        int targetLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX, requestedLevel));
+        ItemStack[] oldAugments = augments == null ? new ItemStack[0] : augments;
+        int targetSlots = Math.max(0, getNumAugmentSlots(targetLevel));
+        ItemStack[] nextAugments = new ItemStack[targetSlots];
+        Arrays.fill(nextAugments, ItemStack.EMPTY);
+        int copied = Math.min(oldAugments.length, nextAugments.length);
+        for (int i = 0; i < copied; i++) {
+            nextAugments[i] = oldAugments[i].isEmpty() ? ItemStack.EMPTY : oldAugments[i].copy();
+        }
+        if (targetSlots < oldAugments.length) {
+            for (int i = targetSlots; i < oldAugments.length; i++) {
+                if (!oldAugments[i].isEmpty()) {
+                    ThermalUpgradeSlotLogic.returnStackToPlayerOrDrop(
+                            (TileEntity) (Object) this, oldAugments[i]);
+                }
+            }
+        }
+        level = (byte) targetLevel;
+        augments = nextAugments;
+        augmentStatus = new boolean[targetSlots];
+        setLevelFlags();
+        callbackInfo.setReturnValue(Boolean.TRUE);
+    }
+
+    @Inject(method = "readFromNBT", at = @At("HEAD"), remap = false)
+    private void arcaneCore$readUpgradeState(NBTTagCompound nbt, CallbackInfo callbackInfo) {
+        arcaneCore$upgradeLevelManaged = nbt.getBoolean("ArcaneUpgradeLevelManaged");
+        arcaneCore$baseUpgradeLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX,
+                nbt.getInteger("ArcaneUpgradeBaseLevel")));
+        arcaneCore$baseCreative = nbt.getBoolean("ArcaneUpgradeBaseCreative");
+    }
+
+    @Inject(method = "writeToNBT", at = @At("RETURN"), remap = false)
+    private void arcaneCore$writeUpgradeState(NBTTagCompound nbt,
+                                               CallbackInfoReturnable<NBTTagCompound> callbackInfo) {
+        if (arcaneCore$upgradeLevelManaged) {
+            nbt.setBoolean("ArcaneUpgradeLevelManaged", true);
+            nbt.setInteger("ArcaneUpgradeBaseLevel", arcaneCore$baseUpgradeLevel);
+            nbt.setBoolean("ArcaneUpgradeBaseCreative", arcaneCore$baseCreative);
+        }
     }
 }
