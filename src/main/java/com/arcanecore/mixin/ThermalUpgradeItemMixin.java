@@ -50,9 +50,10 @@ public abstract class ThermalUpgradeItemMixin {
         IAugmentable tile = (IAugmentable) tileEntity;
         ItemStack stack = player.getHeldItem(hand);
         if (!ThermalUpgradeSlotLogic.canInstallUpgrade(tile, stack)) {
-            // Prevent the original implementation from changing the level without recording
-            // the upgrade in the original augment slots.
-            callbackInfo.setReturnValue(EnumActionResult.PASS);
+            // This is our supported Thermal path. Do not fall through to
+            // ItemUpgrade's original level-only installation, otherwise a
+            // rejected duplicate can still upgrade the machine without a slot.
+            callbackInfo.setReturnValue(EnumActionResult.FAIL);
             return;
         }
         if (world.isRemote) {

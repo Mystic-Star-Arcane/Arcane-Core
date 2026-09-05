@@ -91,10 +91,10 @@ public abstract class ThermalUpgradeSlotMixin {
         }
         if (ThermalUpgradeSlotLogic.isUpgrade(stack)
                 && ThermalUpgradeSlotLogic.isSupported(arcaneCore$myTile)) {
-            // A visible SlotAugment is a valid destination for every Thermal
-            // upgrade kit. Kit tier and slot index are intentionally unrelated.
-            callbackInfo.setReturnValue(Boolean.TRUE);
-            return;
+            // Any tier can occupy any valid empty slot; duplicate tiers are
+            // rejected centrally by canInstallUpgradeInSlot.
+            callbackInfo.setReturnValue(ThermalUpgradeSlotLogic.canInstallUpgradeInSlot(
+                    arcaneCore$myTile, arcaneCore$slotIndex, stack));
         }
     }
 

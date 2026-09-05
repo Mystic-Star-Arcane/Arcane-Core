@@ -140,22 +140,41 @@ public final class ThermalUpgradeSlotLogic {
         IUpgradeItem upgradeItem = (IUpgradeItem) upgrade.getItem();
         UpgradeType type = upgradeItem.getUpgradeType(upgrade);
         int upgradeLevel = upgradeItem.getUpgradeLevel(upgrade);
-        // Placement is independent of both the machine's current level and
-        // the destination slot index. The installed set determines the
-        // machine's effective level afterward.
-        switch (type) {
-            case INCREMENTAL:
-                return upgradeLevel >= CoreProps.LEVEL_MIN && upgradeLevel <= CoreProps.LEVEL_MAX;
-            case FULL:
-                // Conversion/full kits deliberately ignore the current level. The effective
-                // machine level is computed from the highest full kit in the slots.
-                return upgradeLevel > 0 && upgradeLevel <= CoreProps.LEVEL_MAX;
-            case CREATIVE:
-                return true;
-            case ENDER:
-            default:
-                return false;
+        if (type == UpgradeType.ENDER
+                || upgradeLevel < CoreProps.LEVEL_MIN
+                || upgradeLevel > CoreProps.LEVEL_MAX) {
+            return false;
         }
+        // Only one kit of a given tier may be installed. This applies to
+        // incremental, full/conversion, and creative kits alike.
+        return !hasUpgradeAtLevel(tile, upgradeLevel);
+    }
+
+    public static boolean canInstallUpgradeInSlot(IAugmentable tile, int slotIndex,
+                                                    ItemStack upgrade) {
+        if (!canInstallUpgrade(tile, upgrade)) {
+            return false;
+        }
+        ItemStack[] slots = tile.getAugmentSlots();
+        return slots != null
+                && slotIndex >= 0
+                && slotIndex < slots.length
+                && slotIndex < getLogicalSlotCount(tile)
+                && slots[slotIndex].isEmpty();
+    }
+
+    private static boolean hasUpgradeAtLevel(IAugmentable tile, int level) {
+        ItemStack[] slots = tile.getAugmentSlots();
+        if (slots == null) {
+            return false;
+        }
+        for (ItemStack stack : slots) {
+            if (isUpgrade(stack)
+                    && ((IUpgradeItem) stack.getItem()).getUpgradeLevel(stack) == level) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public static boolean hasEmptySlot(IAugmentable tile) {
@@ -176,14 +195,19 @@ public final class ThermalUpgradeSlotLogic {
         if (!canInstallUpgrade(tile, upgrade)) {
             return false;
         }
-        if (!hasEmptySlot(tile)) {
-            int targetLevel = getRequiredLevel(tile, upgrade);
-            if (targetLevel <= ((IUpgradeable) tile).getLevel()
-                    || !prepareLevelForUpgrade(tile, targetLevel)
-                    || !hasEmptySlot(tile)) {
-                return false;
-            }
+
+        // Expand first, even when the current machine still has an empty slot.
+        // Otherwise a level-4 kit could be placed in the level-0 single slot,
+        // immediately recalculated back to level 0, and disappear.
+        int targetLevel = getRequiredLevel(tile, upgrade);
+        if (targetLevel > ((IUpgradeable) tile).getLevel()
+                && !prepareLevelForUpgrade(tile, targetLevel)) {
+            return false;
         }
+        if (!hasEmptySlot(tile)) {
+            return false;
+        }
+
         ItemStack[] slots = tile.getAugmentSlots();
         int limit = Math.min(slots.length, getLogicalSlotCount(tile));
         for (int i = 0; i < limit; i++) {
@@ -245,35 +269,23 @@ public final class ThermalUpgradeSlotLogic {
 
     public static int getEffectiveLevel(ItemStack[] slots, int baseLevel) {
         int target = clampLevel(baseLevel);
-        int fullLevel = target;
-        boolean[] incremental = new boolean[CoreProps.LEVEL_MAX + 1];
-        if (slots != null) {
-            for (ItemStack stack : slots) {
-                if (!isUpgrade(stack)) {
-                    continue;
-                }
-                IUpgradeItem item = (IUpgradeItem) stack.getItem();
-                UpgradeType type = item.getUpgradeType(stack);
-                int level = item.getUpgradeLevel(stack);
-                if (type == UpgradeType.CREATIVE) {
-                    return CoreProps.LEVEL_MAX;
-                }
-                if (type == UpgradeType.FULL) {
-                    fullLevel = Math.max(fullLevel, clampLevel(level));
-                } else if (type == UpgradeType.INCREMENTAL
-                        && level > 0 && level <= CoreProps.LEVEL_MAX) {
-                    incremental[level] = true;
-                }
+        if (slots == null) {
+            return target;
+        }
+        // A kit represents a tier, not a prerequisite chain. The effective
+        // machine level is simply the highest installed tier, regardless of
+        // slot position or whether lower tiers are also present.
+        for (ItemStack stack : slots) {
+            if (!isUpgrade(stack)) {
+                continue;
             }
+            IUpgradeItem item = (IUpgradeItem) stack.getItem();
+            if (item.getUpgradeType(stack) == UpgradeType.CREATIVE) {
+                return CoreProps.LEVEL_MAX;
+            }
+            target = Math.max(target, clampLevel(item.getUpgradeLevel(stack)));
         }
-        // A full/conversion kit establishes the starting level for subsequent
-        // incremental upgrades; lower incremental kits do not need to be present.
-        int incrementalLevel = fullLevel;
-        while (incrementalLevel < CoreProps.LEVEL_MAX
-                && incremental[incrementalLevel + 1]) {
-            incrementalLevel++;
-        }
-        return Math.max(fullLevel, incrementalLevel);
+        return target;
     }
 
     public static void removeInvalidIncrementalUpgrades(IAugmentable tile, int effectiveLevel) {

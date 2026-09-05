@@ -164,6 +164,7 @@ public final class ThermalUpgradeGuiRestart {
         tile.openGui(player);
 
         player.inventory.setItemStack(cursor);
+        player.inventory.markDirty();
         player.updateHeldItem();
         Container newContainer = player.openContainer;
         if (newContainer != null && newContainer != player.inventoryContainer) {
