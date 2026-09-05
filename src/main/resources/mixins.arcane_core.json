@@ -15,7 +15,9 @@
     "CaveBiomesSimpleVoidHeightMixin",
     "Nae2P2PInterfaceMixin",
     "BotaniaManaSparkColorMixin",
-    "BotaniverseManaSparkColorMixin"
+    "BotaniverseManaSparkColorMixin",
+    "BotaniaApplieChannelSparkColorMixin",
+    "BotaniaApplieChannelNetworkColorMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin",

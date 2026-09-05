@@ -1,6 +1,7 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.botania.BotaniaSparkColorAccess;
+import com.arcanecore.botania.BotaniaApplieSparkColorAccess;
 import com.arcanecore.botania.BotaniaSparkColorSupport;
 import net.minecraft.client.renderer.GlStateManager;
 import net.minecraft.client.renderer.Tessellator;
@@ -41,7 +42,14 @@ public abstract class BotaniaSparkRendererColorMixin {
     )
     private void arcaneCore$renderNetworkMarker(Entity entity, double x, double y, double z,
                                                  float yaw, float partialTicks, CallbackInfo ci) {
-        if (!(entity instanceof BotaniaSparkColorAccess)) {
+        final int color;
+        if (entity instanceof BotaniaSparkColorAccess) {
+            color = BotaniaSparkColorSupport.getNetworkColor(
+                    ((BotaniaSparkColorAccess) entity).arcaneCore$getNetwork());
+        } else if (entity instanceof BotaniaApplieSparkColorAccess) {
+            color = BotaniaSparkColorSupport.getNetworkColor(
+                    ((BotaniaApplieSparkColorAccess) entity).arcaneCore$getNetwork());
+        } else {
             return;
         }
 
@@ -50,8 +58,6 @@ public abstract class BotaniaSparkRendererColorMixin {
             return;
         }
 
-        final int color = BotaniaSparkColorSupport.getNetworkColor(
-                ((BotaniaSparkColorAccess) entity).arcaneCore$getNetwork());
         final float alphaBase = 0.1F + (entity.isInvisible() ? 0F : 0.8F);
         final double time = entity.ticksExisted + partialTicks
                 + new Random(entity.getEntityId()).nextInt(200);
