@@ -13,22 +13,16 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Observes the complete vanilla click transaction for Thermal augment GUIs. */
-@Mixin(targets = "net.minecraft.inventory.Container", remap = false)
+@Mixin(value = Container.class, remap = false)
 public abstract class ThermalUpgradeSlotClickMixin {
-    @Inject(method = {
-            "slotClick(IILnet/minecraft/inventory/ClickType;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;",
-            "func_184996_a(IILnet/minecraft/inventory/ClickType;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;"
-    }, at = @At("HEAD"), require = 0, remap = false)
+    @Inject(method = "slotClick", at = @At("HEAD"), remap = false)
     private void arcaneCore$beforeSlotClick(int slotId, int dragType, ClickType clickTypeIn,
             EntityPlayer player, CallbackInfoReturnable<ItemStack> callbackInfo) {
         ThermalUpgradeMutationCoordinator.before((Container) (Object) this, player);
         ThermalUpgradeMutationCoordinator.remember((Container) (Object) this);
     }
 
-    @Inject(method = {
-            "slotClick(IILnet/minecraft/inventory/ClickType;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;",
-            "func_184996_a(IILnet/minecraft/inventory/ClickType;Lnet/minecraft/entity/player/EntityPlayer;)Lnet/minecraft/item/ItemStack;"
-    }, at = @At("RETURN"), require = 0, remap = false)
+    @Inject(method = "slotClick", at = @At("RETURN"), remap = false)
     private void arcaneCore$afterSlotClick(int slotId, int dragType, ClickType clickTypeIn,
             EntityPlayer player, CallbackInfoReturnable<ItemStack> callbackInfo) {
         ThermalUpgradeMutationCoordinator.after((Container) (Object) this, player);
