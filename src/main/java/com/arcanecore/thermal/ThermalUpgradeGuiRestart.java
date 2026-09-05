@@ -20,12 +20,24 @@ import java.util.WeakHashMap;
 public final class ThermalUpgradeGuiRestart {
     private static final Map<IAugmentable, PendingRestart> PENDING = new WeakHashMap<>();
     private static final ThreadLocal<Boolean> EXACT_RESIZE = new ThreadLocal<>();
+    private static final Map<EntityPlayerMP, PendingReopen> REOPEN =
+            new WeakHashMap<>();
 
     private static final class PendingRestart {
         private final int removedLevel;
 
         private PendingRestart(int removedLevel) {
             this.removedLevel = removedLevel;
+        }
+    }
+
+    private static final class PendingReopen {
+        private final TileAugmentableSecure tile;
+        private final ItemStack cursor;
+
+        private PendingReopen(TileAugmentableSecure tile, ItemStack cursor) {
+            this.tile = tile;
+            this.cursor = cursor;
         }
     }
 
@@ -43,6 +55,7 @@ public final class ThermalUpgradeGuiRestart {
         // after the old container has finished the click.
         if (!(tile instanceof TileEntity) || !hasOpenAugmentGui((TileEntity) tile)) {
             ThermalUpgradeSlotLogic.reconcileAfterMutation(tile, removedLevel);
+            normalizeAugmentSlotsForTransition(tile);
             refreshTileState(tile);
             return;
         }
@@ -127,9 +140,33 @@ public final class ThermalUpgradeGuiRestart {
 
     /** Fallback for environments where container synchronization is skipped. */
     public static void processPendingForPlayer(EntityPlayerMP player) {
-        if (player == null || player.world == null || player.world.isRemote
-                || player.openContainer == null
-                || player.openContainer == player.inventoryContainer) {
+        if (player == null || player.world == null || player.world.isRemote) {
+            return;
+        }
+
+        PendingReopen reopen;
+        synchronized (REOPEN) {
+            reopen = REOPEN.get(player);
+        }
+        if (reopen != null) {
+            if (player.openContainer != player.inventoryContainer) {
+                return;
+            }
+            synchronized (REOPEN) {
+                REOPEN.remove(player);
+            }
+            reopen.tile.openGui(player);
+            player.inventory.setItemStack(reopen.cursor.copy());
+            player.inventory.markDirty();
+            player.updateHeldItem();
+            Container newContainer = player.openContainer;
+            if (newContainer != null && newContainer != player.inventoryContainer) {
+                player.sendContainerToPlayer(newContainer);
+            }
+            return;
+        }
+
+        if (player.openContainer == null || player.openContainer == player.inventoryContainer) {
             return;
         }
         IAugmentable target = null;
@@ -143,10 +180,8 @@ public final class ThermalUpgradeGuiRestart {
                     continue;
                 }
                 TileEntity candidateTile = (TileEntity) candidate;
-                if (candidateTile.getWorld() != player.world) {
-                    continue;
-                }
-                if (!isContainerForTile(player, candidate)) {
+                if (candidateTile.getWorld() != player.world
+                        || !isContainerForTile(player, candidate)) {
                     continue;
                 }
                 double dx = player.posX - (candidateTile.getPos().getX() + 0.5D);
@@ -224,23 +259,25 @@ public final class ThermalUpgradeGuiRestart {
         ItemStack cursor = player.inventory.getItemStack();
         cursor = cursor == null || cursor.isEmpty() ? ItemStack.EMPTY : cursor.copy();
 
-        // Close first. No state transition is allowed while the old container
-        // can still index the previous augment array.
+        // Phase 1: close the old container while its SlotAugment list is still
+        // intact. Restore the cursor immediately after close so it never
+        // disappears from the player's mouse stack.
         player.inventory.setItemStack(ItemStack.EMPTY);
         player.closeContainer();
+        player.inventory.setItemStack(cursor);
+        player.inventory.markDirty();
+        player.updateHeldItem();
 
+        // State migration happens only after the old container is closed.
         ThermalUpgradeSlotLogic.reconcileAfterMutation((IAugmentable) tile,
                 pending.removedLevel);
         normalizeAugmentSlotsForTransition((IAugmentable) tile);
         refreshTileState(tile);
-        tile.openGui(player);
 
-        player.inventory.setItemStack(cursor);
-        player.inventory.markDirty();
-        player.updateHeldItem();
-        Container newContainer = player.openContainer;
-        if (newContainer != null && newContainer != player.inventoryContainer) {
-            player.sendContainerToPlayer(newContainer);
+        // Phase 2 is deliberately performed on the next player tick, after
+        // the client has received the close-window packet.
+        synchronized (REOPEN) {
+            REOPEN.put(player, new PendingReopen(tile, cursor.copy()));
         }
     }
 }
