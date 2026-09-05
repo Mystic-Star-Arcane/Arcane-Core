@@ -38,14 +38,10 @@ public final class ThermalUpgradeGuiRestart {
 
     public static void requestGuiRestartAfterRemoval(IAugmentable tile,
                                                         int removedLevel) {
-        // decrStackSize does not invoke Slot.onSlotChanged. Reconcile while
-        // the old container still owns a padded backing array; the array is
-        // not shrunk until restart() closes that container.
-        ThermalUpgradeSlotLogic.reconcileAfterMutation(tile, removedLevel);
-        refreshTileState(tile);
-        // The transition is already reconciled. Passing -1 prevents the
-        // second pass from removing unrelated kits during GUI reconstruction.
-        requestGuiRestart(tile, -1);
+        // decrStackSize does not invoke Slot.onSlotChanged. Keep the removed
+        // tier with the pending request and perform the whole transition only
+        // after the old container has been closed.
+        requestGuiRestart(tile, removedLevel);
     }
 
     private static void requestGuiRestart(IAugmentable tile, int removedLevel) {
@@ -54,6 +50,9 @@ public final class ThermalUpgradeGuiRestart {
         }
         World world = ((TileEntity) tile).getWorld();
         if (world == null || world.isRemote) {
+            return;
+        }
+        if (!hasOpenAugmentGui((TileEntity) tile)) {
             return;
         }
         synchronized (PENDING) {
@@ -67,36 +66,34 @@ public final class ThermalUpgradeGuiRestart {
         }
     }
 
+    private static boolean hasOpenAugmentGui(TileEntity tile) {
+        World world = tile.getWorld();
+        if (world == null) {
+            return false;
+        }
+        for (EntityPlayer player : world.playerEntities) {
+            if (!(player.openContainer instanceof ContainerTileAugmentable)) {
+                continue;
+            }
+            double dx = player.posX - (tile.getPos().getX() + 0.5D);
+            double dy = player.posY - (tile.getPos().getY() + 0.5D);
+            double dz = player.posZ - (tile.getPos().getZ() + 0.5D);
+            if (dx * dx + dy * dy + dz * dz <= 64.0D) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /**
      * Called after CoFH has finished synchronizing the old container. The
      * old container is therefore safe to close before the backing slot array
      * is reduced to the new machine level.
      */
     public static void processContainer(ContainerTileAugmentable container, TileCore baseTile) {
-        if (!(baseTile instanceof TileAugmentableSecure)
-                || !(baseTile instanceof IAugmentable)
-                || !(baseTile instanceof IUpgradeable)) {
-            return;
-        }
-        IAugmentable tile = (IAugmentable) baseTile;
-        World world = baseTile.getWorld();
-        if (world == null || world.isRemote) {
-            return;
-        }
-        EntityPlayerMP openPlayer = null;
-        for (EntityPlayer player : world.playerEntities) {
-            if (player instanceof EntityPlayerMP && player.openContainer == container) {
-                openPlayer = (EntityPlayerMP) player;
-                break;
-            }
-        }
-        if (openPlayer == null) {
-            return;
-        }
-        PendingRestart pending = consumeRequest(tile);
-        if (pending != null) {
-            restart(openPlayer, (TileAugmentableSecure) baseTile, pending);
-        }
+        // Do not replace a container from inside detectAndSendChanges. That
+        // method is still iterating the old SlotAugment list. The player-tick
+        // fallback below performs the restart at a safe container boundary.
     }
 
     /** Fallback for environments where container synchronization is skipped. */
