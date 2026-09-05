@@ -53,14 +53,16 @@ public final class ThermalUpgradeMutationCoordinator {
         }
         Object candidate = findAugmentable(container);
         if (!(candidate instanceof IAugmentable)) {
+            ClickSnapshot.clear();
             return;
         }
         ClickSnapshot snapshot = ClickSnapshot.take();
         if (!snapshot.changed()) {
             return;
         }
-        queue((EntityPlayerMP) player, container, (IAugmentable) candidate,
-                snapshot.removedLevel());
+        EntityPlayerMP serverPlayer = (EntityPlayerMP) player;
+        queue(serverPlayer, container, (IAugmentable) candidate,
+                snapshot.removedLevel(), PlayerInventorySnapshot.take(serverPlayer));
     }
 
     /** Prevents SlotAugment's older per-slot restart path during this click. */
@@ -68,8 +70,24 @@ public final class ThermalUpgradeMutationCoordinator {
         return ACTIVE.get() != null;
     }
 
+    /** Prevents the legacy GUI tracker from processing the same click twice. */
+    public static boolean isTilePending(IAugmentable tile) {
+        if (tile == null) {
+            return false;
+        }
+        synchronized (PENDING) {
+            for (Pending pending : PENDING.values()) {
+                if (pending.tile == tile) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     private static void queue(final EntityPlayerMP player, final Container oldContainer,
-                              final IAugmentable tile, final int removedLevel) {
+                              final IAugmentable tile, final int removedLevel,
+                              final PlayerInventorySnapshot inventory) {
         final Pending pending;
         synchronized (PENDING) {
             Pending previous = PENDING.get(player);
@@ -78,9 +96,10 @@ public final class ThermalUpgradeMutationCoordinator {
                     previous.removedLevel = previous.removedLevel < 0
                             ? removedLevel : Math.min(previous.removedLevel, removedLevel);
                 }
+                previous.inventory = inventory;
                 return;
             }
-            pending = new Pending(player, oldContainer, tile, removedLevel);
+            pending = new Pending(player, oldContainer, tile, removedLevel, inventory);
             PENDING.put(player, pending);
         }
         try {
@@ -109,14 +128,15 @@ public final class ThermalUpgradeMutationCoordinator {
         }
 
         boolean reopen = player.openContainer == pending.oldContainer;
-        ItemStack cursor = player.inventory.getItemStack();
-        cursor = cursor == null || cursor.isEmpty() ? ItemStack.EMPTY : cursor.copy();
         if (reopen) {
+            // Do not close the old container with a non-empty cursor. In 1.12.2
+            // that can drop the cursor or merge it into the container twice.
             player.inventory.setItemStack(ItemStack.EMPTY);
             player.closeContainer();
-            player.inventory.setItemStack(cursor);
-            player.inventory.markDirty();
-            player.updateHeldItem();
+            // Closing a container may synchronize the inventory. Restore the
+            // exact post-click slots before cascade-removal items are returned.
+            pending.inventory.restoreSlots(player);
+            player.inventory.setItemStack(ItemStack.EMPTY);
         }
 
         if (pending.removedLevel >= 0) {
@@ -125,6 +145,9 @@ public final class ThermalUpgradeMutationCoordinator {
         } else {
             pending.tile.updateAugmentStatus();
         }
+        // This is the only point at which the real backing array is resized.
+        // The old GUI is already closed, so stale SlotAugment instances cannot
+        // index the new array.
         ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(pending.tile);
         ThermalUpgradeGuiRestart.refreshTileState(pending.tile);
         if (pending.tile instanceof TileEntity) {
@@ -132,11 +155,17 @@ public final class ThermalUpgradeMutationCoordinator {
         }
         notifyBlock((TileEntity) pending.tile);
 
-        if (reopen && player.isEntityAlive() && openGui(pending.tile, player)) {
-            player.inventory.setItemStack(cursor);
-            if (player.openContainer != null) {
-                player.openContainer.detectAndSendChanges();
-            }
+        if (reopen && player.isEntityAlive()) {
+            openGui(pending.tile, player);
+        }
+        // The explicit uninstall remains on the cursor; only higher-tier
+        // cascade removals were inserted into the inventory above.
+        pending.inventory.restoreCursor(player);
+        player.inventory.markDirty();
+        player.updateHeldItem();
+        if (player.openContainer != null) {
+            player.openContainer.detectAndSendChanges();
+            player.sendContainerToPlayer(player.openContainer);
         }
     }
 
@@ -273,43 +302,49 @@ public final class ThermalUpgradeMutationCoordinator {
         private final Container oldContainer;
         private final IAugmentable tile;
         private int removedLevel;
+        private PlayerInventorySnapshot inventory;
 
         private Pending(EntityPlayerMP player, Container oldContainer,
-                        IAugmentable tile, int removedLevel) {
+                        IAugmentable tile, int removedLevel,
+                        PlayerInventorySnapshot inventory) {
             this.player = player;
             this.oldContainer = oldContainer;
             this.tile = tile;
             this.removedLevel = removedLevel;
+            this.inventory = inventory;
         }
     }
 
     private static final class ClickSnapshot {
         private static final ThreadLocal<Map<Slot, ItemStack>> BEFORE = new ThreadLocal<>();
+        private final Map<Slot, ItemStack> before;
 
-        private ClickSnapshot() {
+        private ClickSnapshot(Map<Slot, ItemStack> before) {
+            this.before = before;
         }
 
         private static void remember(Container container) {
             Map<Slot, ItemStack> before = new IdentityHashMap<>();
             for (Slot slot : container.inventorySlots) {
                 if (slot != null && slot.getClass().getName().contains("SlotAugment")) {
-                    ItemStack stack = slot.getStack();
-                    before.put(slot, stack == null || stack.isEmpty()
-                            ? ItemStack.EMPTY : stack.copy());
+                    before.put(slot, copy(slot.getStack()));
                 }
             }
             BEFORE.set(before);
         }
 
         private static ClickSnapshot take() {
-            return new ClickSnapshot();
+            Map<Slot, ItemStack> before = BEFORE.get();
+            BEFORE.remove();
+            return new ClickSnapshot(before == null
+                    ? new IdentityHashMap<Slot, ItemStack>() : before);
+        }
+
+        private static void clear() {
+            BEFORE.remove();
         }
 
         private boolean changed() {
-            Map<Slot, ItemStack> before = BEFORE.get();
-            if (before == null) {
-                return false;
-            }
             for (Map.Entry<Slot, ItemStack> entry : before.entrySet()) {
                 if (!same(entry.getValue(), entry.getKey().getStack())) {
                     return true;
@@ -319,24 +354,20 @@ public final class ThermalUpgradeMutationCoordinator {
         }
 
         private int removedLevel() {
-            Map<Slot, ItemStack> before = BEFORE.get();
             int result = -1;
-            if (before != null) {
-                for (Map.Entry<Slot, ItemStack> entry : before.entrySet()) {
-                    ItemStack oldStack = entry.getValue();
-                    ItemStack newStack = entry.getKey().getStack();
-                    if (oldStack == null || oldStack.isEmpty()
-                            || newStack != null && !newStack.isEmpty()
-                            || same(oldStack, newStack)) {
-                        continue;
-                    }
-                    int level = ThermalUpgradeSlotLogic.getUpgradeLevel(oldStack);
-                    if (level >= 0) {
-                        result = result < 0 ? level : Math.min(result, level);
-                    }
+            for (Map.Entry<Slot, ItemStack> entry : before.entrySet()) {
+                ItemStack oldStack = entry.getValue();
+                ItemStack newStack = entry.getKey().getStack();
+                if (oldStack == null || oldStack.isEmpty()
+                        || newStack != null && !newStack.isEmpty()
+                        || same(oldStack, newStack)) {
+                    continue;
+                }
+                int level = ThermalUpgradeSlotLogic.getUpgradeLevel(oldStack);
+                if (level >= 0) {
+                    result = result < 0 ? level : Math.min(result, level);
                 }
             }
-            BEFORE.remove();
             return result;
         }
 
@@ -352,4 +383,57 @@ public final class ThermalUpgradeMutationCoordinator {
                     && ItemStack.areItemStackTagsEqual(first, second);
         }
     }
+
+    private static ItemStack copy(ItemStack stack) {
+        return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
+    }
+
+    private static final class PlayerInventorySnapshot {
+        private final List<ItemStack> main;
+        private final List<ItemStack> armor;
+        private final List<ItemStack> offHand;
+        private final ItemStack cursor;
+
+        private PlayerInventorySnapshot(List<ItemStack> main, List<ItemStack> armor,
+                                        List<ItemStack> offHand, ItemStack cursor) {
+            this.main = main;
+            this.armor = armor;
+            this.offHand = offHand;
+            this.cursor = cursor;
+        }
+
+        private static PlayerInventorySnapshot take(EntityPlayerMP player) {
+            return new PlayerInventorySnapshot(
+                    copyList(player.inventory.mainInventory),
+                    copyList(player.inventory.armorInventory),
+                    copyList(player.inventory.offHandInventory),
+                    copy(player.inventory.getItemStack()));
+        }
+
+        private void restoreSlots(EntityPlayerMP player) {
+            restoreList(player.inventory.mainInventory, main);
+            restoreList(player.inventory.armorInventory, armor);
+            restoreList(player.inventory.offHandInventory, offHand);
+        }
+
+        private void restoreCursor(EntityPlayerMP player) {
+            player.inventory.setItemStack(copy(cursor));
+        }
+
+        private static List<ItemStack> copyList(List<ItemStack> source) {
+            List<ItemStack> result = new ArrayList<>();
+            for (ItemStack stack : source) {
+                result.add(copy(stack));
+            }
+            return result;
+        }
+
+        private static void restoreList(List<ItemStack> target, List<ItemStack> source) {
+            int count = Math.min(target.size(), source.size());
+            for (int i = 0; i < count; i++) {
+                target.set(i, copy(source.get(i)));
+            }
+        }
+    }
+
 }

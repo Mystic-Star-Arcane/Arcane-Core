@@ -50,6 +50,9 @@ public final class ThermalUpgradeGuiRestart {
 
     public static void requestGuiRestartAfterRemoval(IAugmentable tile,
                                                         int removedLevel) {
+        if (ThermalUpgradeMutationCoordinator.isTilePending(tile)) {
+            return;
+        }
         // decrStackSize does not invoke Slot.onSlotChanged. Keep the removed
         // tier with the pending request and perform the complete transition
         // after the old container has finished the click.
@@ -133,6 +136,10 @@ public final class ThermalUpgradeGuiRestart {
      * is reduced to the new machine level.
      */
     public static void processContainer(ContainerTileAugmentable container, TileCore baseTile) {
+        if (baseTile instanceof IAugmentable
+                && ThermalUpgradeMutationCoordinator.isTilePending((IAugmentable) baseTile)) {
+            return;
+        }
         // Do not replace a container from inside detectAndSendChanges. That
         // method is still iterating the old SlotAugment list. The player-tick
         // fallback below performs the restart at a safe container boundary.
@@ -239,12 +246,20 @@ public final class ThermalUpgradeGuiRestart {
                 || !(tile instanceof IUpgradeable)) {
             return;
         }
+        Boolean previous = EXACT_RESIZE.get();
         EXACT_RESIZE.set(Boolean.TRUE);
         try {
+            // Recompute the final level while exact resizing is active, then
+            // invoke setLevel once more so the backing array matches it.
+            tile.updateAugmentStatus();
             ThermalUpgradeSlotLogic.setMachineLevelForGuiRestart(
                     tile, ((IUpgradeable) tile).getLevel());
         } finally {
-            EXACT_RESIZE.remove();
+            if (previous == null) {
+                EXACT_RESIZE.remove();
+            } else {
+                EXACT_RESIZE.set(previous);
+            }
         }
     }
 
