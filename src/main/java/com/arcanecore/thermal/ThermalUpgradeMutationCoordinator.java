@@ -119,32 +119,36 @@ public final class ThermalUpgradeMutationCoordinator {
     }
 
     private static void process(Pending pending) {
-        synchronized (PENDING) {
-            PENDING.remove(pending.player);
-        }
         EntityPlayerMP player = pending.player;
         if (player == null || !player.isEntityAlive()) {
+            completePending(pending);
             return;
         }
 
         boolean reopen = player.openContainer == pending.oldContainer;
         if (reopen) {
-            // Do not close the old container with a non-empty cursor. In 1.12.2
+            // Never close the old container with a non-empty cursor. In 1.12.2
             // that can drop the cursor or merge it into the container twice.
             player.inventory.setItemStack(ItemStack.EMPTY);
             player.closeContainer();
-            // Closing a container may synchronize the inventory. Restore the
+            // Closing a container may touch the player inventory. Restore the
             // exact post-click slots before cascade-removal items are returned.
             pending.inventory.restoreSlots(player);
             player.inventory.setItemStack(ItemStack.EMPTY);
         }
 
-        if (pending.removedLevel >= 0) {
-            ThermalUpgradeSlotLogic.reconcileAfterMutation(
-                    pending.tile, pending.removedLevel);
-        } else {
-            pending.tile.updateAugmentStatus();
+        ThermalUpgradeSlotLogic.beginReturnTransaction(player);
+        try {
+            if (pending.removedLevel >= 0) {
+                ThermalUpgradeSlotLogic.reconcileAfterMutation(
+                        pending.tile, pending.removedLevel);
+            } else {
+                pending.tile.updateAugmentStatus();
+            }
+        } finally {
+            ThermalUpgradeSlotLogic.endReturnTransaction();
         }
+
         // This is the only point at which the real backing array is resized.
         // The old GUI is already closed, so stale SlotAugment instances cannot
         // index the new array.
@@ -166,6 +170,15 @@ public final class ThermalUpgradeMutationCoordinator {
         if (player.openContainer != null) {
             player.openContainer.detectAndSendChanges();
             player.sendContainerToPlayer(player.openContainer);
+        }
+        completePending(pending);
+    }
+
+    private static void completePending(Pending pending) {
+        synchronized (PENDING) {
+            if (PENDING.get(pending.player) == pending) {
+                PENDING.remove(pending.player);
+            }
         }
     }
 
@@ -217,7 +230,11 @@ public final class ThermalUpgradeMutationCoordinator {
     }
 
     private static Object findAugmentable(Container container) {
-        Object candidate = extractAugmentable(container);
+        Object candidate = findTrackedAugmentable(container);
+        if (candidate != null) {
+            return candidate;
+        }
+        candidate = extractAugmentable(container);
         if (candidate != null) {
             return candidate;
         }
@@ -226,6 +243,32 @@ public final class ThermalUpgradeMutationCoordinator {
             if (candidate != null) {
                 return candidate;
             }
+        }
+        return null;
+    }
+
+    private static Object findTrackedAugmentable(Container container) {
+        try {
+            Class<?> tracker = Class.forName(
+                    "com.arcanecore.thermal.ThermalUpgradeContainerTracker");
+            for (Method method : allMethods(tracker)) {
+                if (!Modifier.isStatic(method.getModifiers())
+                        || method.getParameterTypes().length != 1
+                        || !method.getParameterTypes()[0].isAssignableFrom(container.getClass())) {
+                    continue;
+                }
+                try {
+                    method.setAccessible(true);
+                    Object value = method.invoke(null, container);
+                    if (hasAugmentContract(value)) {
+                        return value;
+                    }
+                } catch (Throwable ignored) {
+                    // Try the next tracker accessor.
+                }
+            }
+        } catch (Throwable ignored) {
+            // Reflection fallback below handles legacy containers.
         }
         return null;
     }
@@ -393,13 +436,16 @@ public final class ThermalUpgradeMutationCoordinator {
         private final List<ItemStack> armor;
         private final List<ItemStack> offHand;
         private final ItemStack cursor;
+        private final int currentItem;
 
         private PlayerInventorySnapshot(List<ItemStack> main, List<ItemStack> armor,
-                                        List<ItemStack> offHand, ItemStack cursor) {
+                                        List<ItemStack> offHand, ItemStack cursor,
+                                        int currentItem) {
             this.main = main;
             this.armor = armor;
             this.offHand = offHand;
             this.cursor = cursor;
+            this.currentItem = currentItem;
         }
 
         private static PlayerInventorySnapshot take(EntityPlayerMP player) {
@@ -407,13 +453,15 @@ public final class ThermalUpgradeMutationCoordinator {
                     copyList(player.inventory.mainInventory),
                     copyList(player.inventory.armorInventory),
                     copyList(player.inventory.offHandInventory),
-                    copy(player.inventory.getItemStack()));
+                    copy(player.inventory.getItemStack()),
+                    player.inventory.currentItem);
         }
 
         private void restoreSlots(EntityPlayerMP player) {
             restoreList(player.inventory.mainInventory, main);
             restoreList(player.inventory.armorInventory, armor);
             restoreList(player.inventory.offHandInventory, offHand);
+            player.inventory.currentItem = currentItem;
         }
 
         private void restoreCursor(EntityPlayerMP player) {
@@ -435,5 +483,6 @@ public final class ThermalUpgradeMutationCoordinator {
             }
         }
     }
+
 
 }

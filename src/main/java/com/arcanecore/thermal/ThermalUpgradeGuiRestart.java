@@ -45,6 +45,9 @@ public final class ThermalUpgradeGuiRestart {
     }
 
     public static void requestGuiRestart(IAugmentable tile) {
+        if (ThermalUpgradeMutationCoordinator.isTilePending(tile)) {
+            return;
+        }
         requestGuiRestart(tile, -1);
     }
 

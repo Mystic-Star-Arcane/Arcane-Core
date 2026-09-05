@@ -24,6 +24,7 @@ public final class ThermalUpgradeSlotLogic {
     private static final Map<IAugmentable, PendingBaseState> PENDING_BASE_STATES = new WeakHashMap<>();
     private static Method SET_LEVEL_METHOD;
     private static final Map<Class<?>, Method> GET_NUM_AUGMENT_SLOTS_METHODS = new WeakHashMap<>();
+    private static final ThreadLocal<EntityPlayer> DETERMINISTIC_RETURN_PLAYER = new ThreadLocal<>();
 
     private ThermalUpgradeSlotLogic() {
     }
@@ -372,6 +373,41 @@ public final class ThermalUpgradeSlotLogic {
         }
     }
 
+    /** Uses fixed empty main-inventory slots during a GUI mutation. */
+    public static void beginReturnTransaction(EntityPlayer player) {
+        DETERMINISTIC_RETURN_PLAYER.set(player);
+    }
+
+    public static void endReturnTransaction() {
+        DETERMINISTIC_RETURN_PLAYER.remove();
+    }
+
+    private static void returnStackToExactInventoryOrDrop(EntityPlayer player, ItemStack stack) {
+        ItemStack remaining = stack == null ? ItemStack.EMPTY : stack.copy();
+        if (remaining.isEmpty()) {
+            return;
+        }
+        for (int i = 0; i < player.inventory.mainInventory.size(); i++) {
+            ItemStack existing = player.inventory.mainInventory.get(i);
+            if (existing != null && !existing.isEmpty()) {
+                continue;
+            }
+            int amount = Math.min(remaining.getCount(), remaining.getMaxStackSize());
+            ItemStack placed = remaining.copy();
+            placed.setCount(amount);
+            player.inventory.mainInventory.set(i, placed);
+            remaining.shrink(amount);
+            if (remaining.isEmpty()) {
+                player.inventory.markDirty();
+                return;
+            }
+        }
+        player.inventory.markDirty();
+        if (!remaining.isEmpty()) {
+            player.dropItem(remaining, false);
+        }
+    }
+
     public static void returnStackToPlayerOrDrop(TileEntity tile, ItemStack stack) {
         if (tile == null || stack == null || stack.isEmpty()) {
             return;
@@ -381,6 +417,11 @@ public final class ThermalUpgradeSlotLogic {
             return;
         }
         ItemStack remaining = stack.copy();
+        EntityPlayer transactionPlayer = DETERMINISTIC_RETURN_PLAYER.get();
+        if (transactionPlayer != null && transactionPlayer.world == world) {
+            returnStackToExactInventoryOrDrop(transactionPlayer, remaining);
+            return;
+        }
         EntityPlayer player = findOpenPlayer(tile);
         if (player != null) {
             player.inventory.addItemStackToInventory(remaining);
