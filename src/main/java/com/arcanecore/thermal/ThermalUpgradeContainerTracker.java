@@ -12,6 +12,8 @@ import java.util.WeakHashMap;
 public final class ThermalUpgradeContainerTracker {
     private static final Map<Slot, IAugmentable> SLOTS =
             Collections.synchronizedMap(new WeakHashMap<Slot, IAugmentable>());
+    private static final Map<Container, IAugmentable> CONTAINERS =
+            Collections.synchronizedMap(new WeakHashMap<Container, IAugmentable>());
 
     private ThermalUpgradeContainerTracker() {
     }
@@ -22,9 +24,18 @@ public final class ThermalUpgradeContainerTracker {
         }
     }
 
+    public static void registerContainer(Container container, IAugmentable tile) {
+        if (container != null && tile != null) {
+            CONTAINERS.put(container, tile);
+        }
+    }
+
     public static boolean contains(Container container, IAugmentable tile) {
         if (container == null || tile == null || container.inventorySlots == null) {
             return false;
+        }
+        if (CONTAINERS.get(container) == tile) {
+            return true;
         }
         synchronized (SLOTS) {
             for (Slot slot : container.inventorySlots) {

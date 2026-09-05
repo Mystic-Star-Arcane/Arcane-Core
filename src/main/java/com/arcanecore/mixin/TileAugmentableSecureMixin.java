@@ -106,6 +106,17 @@ public abstract class TileAugmentableSecureMixin {
         }
     }
 
+    @Inject(method = "installUpgrade(Lnet/minecraft/item/ItemStack;)Z",
+            at = @At("HEAD"), cancellable = true, remap = false)
+    private void arcaneCore$installThermalUpgradeIntoSlot(ItemStack upgrade,
+                                                            CallbackInfoReturnable<Boolean> callbackInfo) {
+        if (((Object) this instanceof IUpgradeable)
+                && ThermalUpgradeSlotLogic.isUpgrade(upgrade)) {
+            callbackInfo.setReturnValue(ThermalUpgradeSlotLogic.installIntoSlot(
+                    (IAugmentable) (Object) this, upgrade));
+        }
+    }
+
     @Inject(method = "installAugmentToSlot", at = @At("HEAD"),
             cancellable = true, remap = false)
     private void arcaneCore$validateCustomAugmentSlot(int slot,
@@ -150,8 +161,11 @@ public abstract class TileAugmentableSecureMixin {
                 arcaneCore$baseCreative = pending.creative;
             } else if (ThermalUpgradeSlotLogic.hasUpgrade(augments)) {
                 arcaneCore$upgradeLevelManaged = true;
-                arcaneCore$baseUpgradeLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX, level));
-                arcaneCore$baseCreative = isCreative;
+                // If a kit was installed through an older/original CoFH
+                // entry point, level may already equal the kit tier. Do not
+                // mistake that effective level for the pre-kit base level.
+                arcaneCore$baseUpgradeLevel = CoreProps.LEVEL_MIN;
+                arcaneCore$baseCreative = false;
             }
         }
         if (!arcaneCore$upgradeLevelManaged) {

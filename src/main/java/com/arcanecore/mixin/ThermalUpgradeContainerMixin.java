@@ -1,8 +1,13 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
+import com.arcanecore.thermal.ThermalUpgradeContainerTracker;
+import cofh.api.core.IAugmentable;
 import cofh.core.block.TileCore;
 import cofh.core.gui.container.ContainerTileAugmentable;
+import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.inventory.Container;
+import net.minecraft.tileentity.TileEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -17,8 +22,25 @@ public abstract class ThermalUpgradeContainerMixin {
     @Final
     protected TileCore baseTile;
 
+    @Inject(method = "<init>(Lnet/minecraft/entity/player/InventoryPlayer;Lnet/minecraft/tileentity/TileEntity;ZZ)V",
+            at = @At("RETURN"), remap = false)
+    private void arcaneCore$trackThermalContainer(InventoryPlayer inventory,
+                                                    TileEntity tile,
+                                                    boolean hasAugmentSlots,
+                                                    boolean hasPlayerInventory,
+                                                    CallbackInfo callbackInfo) {
+        if (baseTile instanceof IAugmentable) {
+            ThermalUpgradeContainerTracker.registerContainer(
+                    (Container) (Object) this, (IAugmentable) baseTile);
+        }
+    }
+
     @Inject(method = "detectAndSendChanges", at = @At("RETURN"), remap = false)
     private void arcaneCore$restartAfterAugmentChange(CallbackInfo callbackInfo) {
+        if (baseTile instanceof IAugmentable) {
+            ThermalUpgradeContainerTracker.registerContainer(
+                    (Container) (Object) this, (IAugmentable) baseTile);
+        }
         ThermalUpgradeGuiRestart.processContainer(
                 (ContainerTileAugmentable) (Object) this, baseTile);
     }
