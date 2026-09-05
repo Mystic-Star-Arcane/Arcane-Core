@@ -144,6 +144,7 @@ public final class ThermalUpgradeSlotLogic {
                 if (tile instanceof TileEntity) {
                     ((TileEntity) tile).markDirty();
                 }
+                ThermalUpgradeGuiRestart.refreshTileState(tile);
                 return true;
             }
         }

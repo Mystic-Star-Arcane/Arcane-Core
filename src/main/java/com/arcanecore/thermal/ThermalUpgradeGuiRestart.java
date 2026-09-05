@@ -11,6 +11,7 @@ import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
+import net.minecraftforge.fml.relauncher.Side;
 
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -53,6 +54,12 @@ public final class ThermalUpgradeGuiRestart {
             return;
         }
 
+        // SlotAugment.decrStackSize removes the stack directly and does not
+        // call onSlotChanged. Recalculate before closing the old container so
+        // the machine level and any dependent upgrades are current when the
+        // replacement GUI is created.
+        tile.updateAugmentStatus();
+
         for (EntityPlayer player : world.playerEntities) {
             if (player instanceof EntityPlayerMP && player.openContainer == container) {
                 restart((EntityPlayerMP) player, (TileAugmentableSecure) baseTile);
@@ -63,6 +70,21 @@ public final class ThermalUpgradeGuiRestart {
 
     public static boolean isExactResizeRequested() {
         return Boolean.TRUE.equals(EXACT_RESIZE.get());
+    }
+
+    /** Sends the changed level/augment state to the client immediately. */
+    public static void refreshTileState(IAugmentable tile) {
+        if (!(tile instanceof TileCore)) {
+            return;
+        }
+        TileCore core = (TileCore) tile;
+        World world = core.getWorld();
+        if (world == null || world.isRemote) {
+            return;
+        }
+        core.markChunkDirty();
+        core.callBlockUpdate();
+        core.sendTilePacket(Side.CLIENT);
     }
 
     /** Shrinks the backing array after the old GUI has been closed. */
@@ -96,6 +118,7 @@ public final class ThermalUpgradeGuiRestart {
         player.closeContainer();
 
         normalizeAugmentSlots((IAugmentable) tile);
+        refreshTileState(tile);
         tile.openGui(player);
 
         player.inventory.setItemStack(cursor);
