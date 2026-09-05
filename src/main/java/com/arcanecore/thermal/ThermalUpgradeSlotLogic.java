@@ -115,6 +115,32 @@ public final class ThermalUpgradeSlotLogic {
         }
     }
 
+    /**
+     * Preserves slot-independent Thermal kits before a downgrade shrinks the
+     * original CoFH array. Kits may be placed in any visible slot, so copying
+     * only the first N indices would otherwise silently lose a lower-tier kit.
+     */
+    public static void compactUpgradeItemsForSlots(ItemStack[] slots, int targetSlots) {
+        if (slots == null || targetSlots <= 0 || targetSlots >= slots.length) {
+            return;
+        }
+        int destination = 0;
+        for (int source = targetSlots; source < slots.length; source++) {
+            if (!isUpgrade(slots[source])) {
+                continue;
+            }
+            while (destination < targetSlots && !slots[destination].isEmpty()) {
+                destination++;
+            }
+            if (destination >= targetSlots) {
+                return;
+            }
+            slots[destination] = slots[source];
+            slots[source] = ItemStack.EMPTY;
+            destination++;
+        }
+    }
+
     public static final class PendingBaseState {
         public final int level;
         public final boolean creative;

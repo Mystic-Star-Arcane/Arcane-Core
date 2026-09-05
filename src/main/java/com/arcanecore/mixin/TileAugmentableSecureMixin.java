@@ -204,7 +204,8 @@ public abstract class TileAugmentableSecureMixin {
     @Inject(method = "setLevel(I)Z", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$resizeAugmentSlotsSafely(int requestedLevel,
                                                       CallbackInfoReturnable<Boolean> callbackInfo) {
-        if (!arcaneCore$upgradeLevelManaged) {
+        boolean exactResize = ThermalUpgradeGuiRestart.isExactResizeRequested();
+        if (!arcaneCore$upgradeLevelManaged && !exactResize) {
             return;
         }
         int targetLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX, requestedLevel));
@@ -217,6 +218,9 @@ public abstract class TileAugmentableSecureMixin {
         // machine level when a new container is created.
         int backingSlots = ThermalUpgradeGuiRestart.isExactResizeRequested()
                 ? targetSlots : Math.max(targetSlots, oldAugments.length);
+        if (exactResize) {
+            ThermalUpgradeSlotLogic.compactUpgradeItemsForSlots(oldAugments, targetSlots);
+        }
         ItemStack[] nextAugments = new ItemStack[backingSlots];
         Arrays.fill(nextAugments, ItemStack.EMPTY);
         int copied = Math.min(oldAugments.length, nextAugments.length);
