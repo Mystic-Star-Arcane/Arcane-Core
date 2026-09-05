@@ -136,9 +136,9 @@ public abstract class TileAugmentableSecureMixin {
         if (!((Object) this instanceof cofh.api.tileentity.IUpgradeable)) {
             return;
         }
+        ThermalUpgradeSlotLogic.PendingBaseState pending =
+                ThermalUpgradeSlotLogic.consumePendingBaseState((IAugmentable) (Object) this);
         if (!arcaneCore$upgradeLevelManaged) {
-            ThermalUpgradeSlotLogic.PendingBaseState pending =
-                    ThermalUpgradeSlotLogic.consumePendingBaseState((IAugmentable) (Object) this);
             if (pending != null) {
                 arcaneCore$upgradeLevelManaged = true;
                 arcaneCore$baseUpgradeLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX, pending.level));
