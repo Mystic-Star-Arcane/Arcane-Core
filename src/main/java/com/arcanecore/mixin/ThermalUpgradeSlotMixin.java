@@ -86,7 +86,14 @@ public abstract class ThermalUpgradeSlotMixin {
     @Inject(method = "decrStackSize", at = @At("RETURN"), remap = false)
     private void arcaneCore$requestRestartAfterRemoval(int amount,
                                                         CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (ThermalUpgradeSlotLogic.isUpgrade(callbackInfo.getReturnValue())) {
+        ItemStack removed = callbackInfo.getReturnValue();
+        if (removed != null && ThermalUpgradeSlotLogic.isUpgrade(removed)
+                && arcaneCore$myTile != null) {
+            // SlotAugment.decrStackSize bypasses onSlotChanged. Recalculate
+            // now while the backing array is still kept alive for the old
+            // container, then reopen it on the next container sync.
+            arcaneCore$myTile.updateAugmentStatus();
+            ThermalUpgradeGuiRestart.refreshTileState(arcaneCore$myTile);
             ThermalUpgradeGuiRestart.requestGuiRestart(arcaneCore$myTile);
         }
     }
@@ -96,6 +103,7 @@ public abstract class ThermalUpgradeSlotMixin {
         ItemStack current = arcaneCore$currentStack();
         if (ThermalUpgradeSlotLogic.isUpgrade(current)
                 || ThermalUpgradeSlotLogic.isUpgrade(arcaneCore$lastStack)) {
+            ThermalUpgradeGuiRestart.refreshTileState(arcaneCore$myTile);
             ThermalUpgradeGuiRestart.requestGuiRestart(arcaneCore$myTile);
         }
         arcaneCore$lastStack = current.copy();

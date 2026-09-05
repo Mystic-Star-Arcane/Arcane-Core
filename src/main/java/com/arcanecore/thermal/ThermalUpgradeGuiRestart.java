@@ -59,6 +59,7 @@ public final class ThermalUpgradeGuiRestart {
         // the machine level and any dependent upgrades are current when the
         // replacement GUI is created.
         tile.updateAugmentStatus();
+        refreshTileState(tile);
 
         for (EntityPlayer player : world.playerEntities) {
             if (player instanceof EntityPlayerMP && player.openContainer == container) {
@@ -122,6 +123,7 @@ public final class ThermalUpgradeGuiRestart {
         tile.openGui(player);
 
         player.inventory.setItemStack(cursor);
+        player.updateHeldItem();
         Container newContainer = player.openContainer;
         if (newContainer != null && newContainer != player.inventoryContainer) {
             player.sendContainerToPlayer(newContainer);
