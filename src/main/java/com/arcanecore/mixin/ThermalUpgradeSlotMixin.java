@@ -20,7 +20,7 @@ public abstract class ThermalUpgradeSlotMixin {
     private IAugmentable arcaneCore$myTile;
 
     @Unique
-    private int arcaneCore$slotIndex;
+    private int arcaneCore$slotIndex = -1;
 
     @Inject(method = "<init>", at = @At("RETURN"), remap = false)
     private void arcaneCore$captureSlot(IAugmentable tile, IInventory inventory,
@@ -67,14 +67,9 @@ public abstract class ThermalUpgradeSlotMixin {
         }
     }
 
-    @Inject(method = "decrStackSize", at = @At("RETURN"), remap = false)
-    private void arcaneCore$refreshLevelAfterRemoval(int amount,
-                                                      CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (!arcaneCore$isStale() && arcaneCore$myTile instanceof TileAugmentableSecure) {
-            arcaneCore$myTile.updateAugmentStatus();
-            if (arcaneCore$myTile instanceof TileEntity) {
-                ((TileEntity) arcaneCore$myTile).markDirty();
-            }
-        }
-    }
+    /**
+     * SlotAugment already calls updateAugmentStatus from its original onSlotChanged.
+     * Do not recalculate here as well: doing so shrinks the backing array in the middle
+     * of Container.slotClick before the vanilla notification has finished.
+     */
 }
