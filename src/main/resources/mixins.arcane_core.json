@@ -18,7 +18,8 @@
     "BotaniaCorporeaSparkColorMixin",
     "BotaniverseManaSparkColorMixin",
     "BotaniaApplieChannelSparkColorMixin",
-    "BotaniaApplieChannelNetworkColorMixin"
+    "BotaniaApplieChannelNetworkColorMixin",
+    "BetterBuildersWandsFixShiftUndoMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin",
