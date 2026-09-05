@@ -39,9 +39,11 @@ public final class ThermalUpgradeGuiRestart {
     public static void requestGuiRestartAfterRemoval(IAugmentable tile,
                                                         int removedLevel) {
         // decrStackSize does not invoke Slot.onSlotChanged. Keep the removed
-        // tier with the pending request and perform the whole transition only
-        // after the old container has been closed.
-        requestGuiRestart(tile, removedLevel);
+        // tier with the pending request, but reconcile immediately while the
+        // old backing array is still padded. The GUI itself is rebuilt later.
+        ThermalUpgradeSlotLogic.reconcileAfterMutation(tile, removedLevel);
+        refreshTileState(tile);
+        requestGuiRestart(tile, -1);
     }
 
     private static void requestGuiRestart(IAugmentable tile, int removedLevel) {
@@ -72,7 +74,10 @@ public final class ThermalUpgradeGuiRestart {
             return false;
         }
         for (EntityPlayer player : world.playerEntities) {
-            if (!(player.openContainer instanceof ContainerTileAugmentable)) {
+            if (player.openContainer == null
+                    || player.openContainer == player.inventoryContainer
+                    || !ThermalUpgradeContainerTracker.contains(player.openContainer,
+                    (IAugmentable) tile)) {
                 continue;
             }
             double dx = player.posX - (tile.getPos().getX() + 0.5D);
@@ -99,7 +104,8 @@ public final class ThermalUpgradeGuiRestart {
     /** Fallback for environments where container synchronization is skipped. */
     public static void processPendingForPlayer(EntityPlayerMP player) {
         if (player == null || player.world == null || player.world.isRemote
-                || !(player.openContainer instanceof ContainerTileAugmentable)) {
+                || player.openContainer == null
+                || player.openContainer == player.inventoryContainer) {
             return;
         }
         IAugmentable target = null;
@@ -114,6 +120,9 @@ public final class ThermalUpgradeGuiRestart {
                 }
                 TileEntity candidateTile = (TileEntity) candidate;
                 if (candidateTile.getWorld() != player.world) {
+                    continue;
+                }
+                if (!ThermalUpgradeContainerTracker.contains(player.openContainer, candidate)) {
                     continue;
                 }
                 double dx = player.posX - (candidateTile.getPos().getX() + 0.5D);

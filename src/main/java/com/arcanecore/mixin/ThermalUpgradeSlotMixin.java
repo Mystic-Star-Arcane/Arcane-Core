@@ -1,10 +1,12 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
+import com.arcanecore.thermal.ThermalUpgradeContainerTracker;
 import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
 import cofh.api.core.IAugmentable;
 import cofh.core.gui.slot.SlotAugment;
 import net.minecraft.inventory.IInventory;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -32,6 +34,7 @@ public abstract class ThermalUpgradeSlotMixin {
         arcaneCore$myTile = tile;
         arcaneCore$slotIndex = slotIndex;
         arcaneCore$lastStack = arcaneCore$currentStack().copy();
+        ThermalUpgradeContainerTracker.register((Slot) (Object) this, tile);
     }
 
     @Unique
