@@ -23,9 +23,10 @@ public abstract class BetterBuildersWandsFixShiftUndoMixin {
     private static void arcaneCore$disableShiftUndo(EntityPlayer player, ItemStack wand,
                                                      World world, float partialTicks,
                                                      CallbackInfoReturnable<BlockPos> cir) {
-        // Keep the client-side lookup for the selection highlight. Ctrl+Z
-        // invokes undoOperation directly through BetterBuildersWandsFix.
-        if (player != null && player.isSneaking() && world != null && !world.isRemote) {
+        // Returning null on both sides skips BetterBuildersWandsFix's yellow
+        // undo highlight; its handler then continues with the normal wand
+        // placement preview. Ctrl+Z invokes undoOperation directly.
+        if (player != null && player.isSneaking() && world != null) {
             cir.setReturnValue(null);
         }
     }
