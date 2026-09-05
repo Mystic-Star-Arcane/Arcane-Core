@@ -118,6 +118,10 @@ public abstract class TileAugmentableSecureMixin {
         if (slot < 0 || slot >= slots.length) {
             return;
         }
+        if (slot >= ThermalUpgradeSlotLogic.getLogicalSlotCount(tile)) {
+            callbackInfo.setReturnValue(Boolean.FALSE);
+            return;
+        }
         if (ParallelAugmentLogic.isParallel(slots[slot])) {
             callbackInfo.setReturnValue(ParallelAugmentLogic.isAllowedParallelSlot(tile, slot));
         } else if (ReceptionCoilLogic.isCoil(slots[slot])) {

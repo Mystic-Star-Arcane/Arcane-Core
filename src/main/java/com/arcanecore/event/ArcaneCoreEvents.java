@@ -3,8 +3,10 @@ package com.arcanecore.event;
 import com.arcanecore.ArcaneCore;
 import com.arcanecore.item.ItemAutoScribingTools;
 import com.arcanecore.research.AutomaticScribingAction;
+import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.entity.player.PlayerEvent;
@@ -48,6 +50,9 @@ public final class ArcaneCoreEvents {
     public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || event.player.world.isRemote) {
             return;
+        }
+        if (event.player instanceof EntityPlayerMP) {
+            ThermalUpgradeGuiRestart.processPendingForPlayer((EntityPlayerMP) event.player);
         }
         int rechargeTicks = event.player.getEntityData().getInteger(RECHARGE_TICKS_KEY) + 1;
         if (rechargeTicks < RECHARGE_INTERVAL_TICKS) {

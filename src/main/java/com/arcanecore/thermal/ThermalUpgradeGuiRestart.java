@@ -50,22 +50,63 @@ public final class ThermalUpgradeGuiRestart {
         }
         IAugmentable tile = (IAugmentable) baseTile;
         World world = baseTile.getWorld();
-        if (world == null || world.isRemote || !consumeRequest(tile)) {
+        if (world == null || world.isRemote) {
+            return;
+        }
+        EntityPlayerMP openPlayer = null;
+        for (EntityPlayer player : world.playerEntities) {
+            if (player instanceof EntityPlayerMP && player.openContainer == container) {
+                openPlayer = (EntityPlayerMP) player;
+                break;
+            }
+        }
+        if (openPlayer == null || !consumeRequest(tile)) {
             return;
         }
 
-        // SlotAugment.decrStackSize removes the stack directly and does not
-        // call onSlotChanged. Recalculate before closing the old container so
-        // the machine level and any dependent upgrades are current when the
-        // replacement GUI is created.
+        // decrStackSize bypasses Slot.onSlotChanged; recalculate before the
+        // old container is closed so dependent upgrades are returned now.
         tile.updateAugmentStatus();
         refreshTileState(tile);
+        restart(openPlayer, (TileAugmentableSecure) baseTile);
+    }
 
-        for (EntityPlayer player : world.playerEntities) {
-            if (player instanceof EntityPlayerMP && player.openContainer == container) {
-                restart((EntityPlayerMP) player, (TileAugmentableSecure) baseTile);
-                return;
+    /** Fallback for environments where container synchronization is skipped. */
+    public static void processPendingForPlayer(EntityPlayerMP player) {
+        if (player == null || player.world == null || player.world.isRemote
+                || !(player.openContainer instanceof ContainerTileAugmentable)) {
+            return;
+        }
+        IAugmentable target = null;
+        double bestDistance = 64.0D;
+        synchronized (PENDING) {
+            for (Map.Entry<IAugmentable, Boolean> entry : PENDING.entrySet()) {
+                IAugmentable candidate = entry.getKey();
+                if (!(candidate instanceof TileAugmentableSecure)
+                        || !(candidate instanceof TileEntity)) {
+                    continue;
+                }
+                TileEntity candidateTile = (TileEntity) candidate;
+                if (candidateTile.getWorld() != player.world) {
+                    continue;
+                }
+                double dx = player.posX - (candidateTile.getPos().getX() + 0.5D);
+                double dy = player.posY - (candidateTile.getPos().getY() + 0.5D);
+                double dz = player.posZ - (candidateTile.getPos().getZ() + 0.5D);
+                double distance = dx * dx + dy * dy + dz * dz;
+                if (distance <= bestDistance) {
+                    bestDistance = distance;
+                    target = candidate;
+                }
             }
+            if (target != null) {
+                PENDING.remove(target);
+            }
+        }
+        if (target instanceof TileAugmentableSecure) {
+            target.updateAugmentStatus();
+            refreshTileState(target);
+            restart(player, (TileAugmentableSecure) target);
         }
     }
 
@@ -111,10 +152,10 @@ public final class ThermalUpgradeGuiRestart {
 
     private static void restart(EntityPlayerMP player, TileAugmentableSecure tile) {
         ItemStack cursor = player.inventory.getItemStack();
-        cursor = cursor.isEmpty() ? ItemStack.EMPTY : cursor.copy();
+        cursor = cursor == null || cursor.isEmpty() ? ItemStack.EMPTY : cursor.copy();
 
-        // Prevent Container.onContainerClosed implementations from dropping
-        // the original cursor stack. It is restored after the new GUI opens.
+        // Clear the cursor before closing the old container so its close hook
+        // cannot drop or overwrite the item held by the mouse.
         player.inventory.setItemStack(ItemStack.EMPTY);
         player.closeContainer();
 

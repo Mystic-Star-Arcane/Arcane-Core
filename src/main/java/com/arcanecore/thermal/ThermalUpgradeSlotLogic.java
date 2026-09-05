@@ -22,6 +22,7 @@ import java.util.WeakHashMap;
 public final class ThermalUpgradeSlotLogic {
     private static final Map<IAugmentable, PendingBaseState> PENDING_BASE_STATES = new WeakHashMap<>();
     private static Method SET_LEVEL_METHOD;
+    private static Method GET_NUM_AUGMENT_SLOTS_METHOD;
 
     private ThermalUpgradeSlotLogic() {
     }
@@ -69,6 +70,28 @@ public final class ThermalUpgradeSlotLogic {
         return setMachineLevel(tile, targetLevel);
     }
 
+    /** Returns the number of slots valid for the machine's current level. */
+    public static int getLogicalSlotCount(IAugmentable tile) {
+        if (tile == null) {
+            return 0;
+        }
+        ItemStack[] slots = tile.getAugmentSlots();
+        if (!(tile instanceof IUpgradeable) || !(tile instanceof TileAugmentableSecure)) {
+            return slots == null ? 0 : slots.length;
+        }
+        try {
+            if (GET_NUM_AUGMENT_SLOTS_METHOD == null) {
+                GET_NUM_AUGMENT_SLOTS_METHOD = TileAugmentableSecure.class
+                        .getDeclaredMethod("getNumAugmentSlots", int.class);
+                GET_NUM_AUGMENT_SLOTS_METHOD.setAccessible(true);
+            }
+            int level = Math.max(0, ((IUpgradeable) tile).getLevel());
+            return Math.max(0, (Integer) GET_NUM_AUGMENT_SLOTS_METHOD.invoke(tile, level));
+        } catch (Throwable error) {
+            return slots == null ? 0 : slots.length;
+        }
+    }
+
     public static final class PendingBaseState {
         public final int level;
         public final boolean creative;
@@ -114,8 +137,10 @@ public final class ThermalUpgradeSlotLogic {
         if (tile == null || tile.getAugmentSlots() == null) {
             return false;
         }
-        for (ItemStack stack : tile.getAugmentSlots()) {
-            if (stack.isEmpty()) {
+        ItemStack[] slots = tile.getAugmentSlots();
+        int limit = Math.min(slots.length, getLogicalSlotCount(tile));
+        for (int i = 0; i < limit; i++) {
+            if (slots[i].isEmpty()) {
                 return true;
             }
         }
@@ -135,7 +160,8 @@ public final class ThermalUpgradeSlotLogic {
             }
         }
         ItemStack[] slots = tile.getAugmentSlots();
-        for (int i = 0; i < slots.length; i++) {
+        int limit = Math.min(slots.length, getLogicalSlotCount(tile));
+        for (int i = 0; i < limit; i++) {
             if (slots[i].isEmpty()) {
                 ItemStack copy = upgrade.copy();
                 copy.setCount(1);
@@ -256,6 +282,7 @@ public final class ThermalUpgradeSlotLogic {
         EntityPlayer player = findOpenPlayer(tile);
         if (player != null) {
             player.inventory.addItemStackToInventory(remaining);
+            player.inventory.markDirty();
             if (remaining.isEmpty()) {
                 return;
             }

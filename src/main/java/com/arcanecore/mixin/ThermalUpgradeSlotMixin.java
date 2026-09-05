@@ -53,9 +53,16 @@ public abstract class ThermalUpgradeSlotMixin {
                 || arcaneCore$slotIndex >= arcaneCore$myTile.getAugmentSlots().length;
     }
 
+    @Unique
+    private boolean arcaneCore$isOutsideLogicalSlots() {
+        return arcaneCore$myTile == null
+                || arcaneCore$slotIndex < 0
+                || arcaneCore$slotIndex >= ThermalUpgradeSlotLogic.getLogicalSlotCount(arcaneCore$myTile);
+    }
+
     @Inject(method = "getStack", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$guardStaleSlotRead(CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (arcaneCore$isStale()) {
+        if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
         }
     }
@@ -63,14 +70,14 @@ public abstract class ThermalUpgradeSlotMixin {
     @Inject(method = "isItemValid", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$rejectStaleSlotInsert(ItemStack stack,
                                                    CallbackInfoReturnable<Boolean> callbackInfo) {
-        if (arcaneCore$isStale()) {
+        if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.setReturnValue(Boolean.FALSE);
         }
     }
 
     @Inject(method = "putStack", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$ignoreStaleSlotWrite(ItemStack stack, CallbackInfo callbackInfo) {
-        if (arcaneCore$isStale()) {
+        if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.cancel();
         }
     }
@@ -78,7 +85,7 @@ public abstract class ThermalUpgradeSlotMixin {
     @Inject(method = "decrStackSize", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$ignoreStaleSlotRemoval(int amount,
                                                     CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (arcaneCore$isStale()) {
+        if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
         }
     }
