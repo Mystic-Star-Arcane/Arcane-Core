@@ -36,8 +36,16 @@ public final class ThermalUpgradeGuiRestart {
         requestGuiRestart(tile, -1);
     }
 
-    public static void requestGuiRestartAfterRemoval(IAugmentable tile, int removedLevel) {
-        requestGuiRestart(tile, removedLevel);
+    public static void requestGuiRestartAfterRemoval(IAugmentable tile,
+                                                        int removedLevel) {
+        // decrStackSize does not invoke Slot.onSlotChanged. Reconcile while
+        // the old container still owns a padded backing array; the array is
+        // not shrunk until restart() closes that container.
+        ThermalUpgradeSlotLogic.reconcileAfterMutation(tile, removedLevel);
+        refreshTileState(tile);
+        // The transition is already reconciled. Passing -1 prevents the
+        // second pass from removing unrelated kits during GUI reconstruction.
+        requestGuiRestart(tile, -1);
     }
 
     private static void requestGuiRestart(IAugmentable tile, int removedLevel) {
@@ -136,6 +144,7 @@ public final class ThermalUpgradeGuiRestart {
 
     /** Sends the changed level/augment state to the client immediately. */
     /** Sends the final tile and block state after a level transition. */
+    /** Sends the final tile and block state after a level transition. */
     public static void refreshTileState(IAugmentable tile) {
         if (!(tile instanceof TileCore)) {
             return;
@@ -149,6 +158,9 @@ public final class ThermalUpgradeGuiRestart {
         core.callBlockUpdate();
         world.notifyBlockUpdate(core.getPos(), world.getBlockState(core.getPos()),
                 world.getBlockState(core.getPos()), 3);
+        world.markBlockRangeForRenderUpdate(
+                core.getPos().getX(), core.getPos().getY(), core.getPos().getZ(),
+                core.getPos().getX(), core.getPos().getY(), core.getPos().getZ());
         core.sendTilePacket(Side.CLIENT);
     }
 
