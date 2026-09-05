@@ -60,6 +60,21 @@ public abstract class ThermalUpgradeSlotMixin {
                 || arcaneCore$slotIndex >= ThermalUpgradeSlotLogic.getLogicalSlotCount(arcaneCore$myTile);
     }
 
+    @Unique
+    private boolean arcaneCore$isValidTargetSlot(ItemStack stack) {
+        if (arcaneCore$myTile == null || stack == null || stack.isEmpty()) {
+            return false;
+        }
+        // The slot itself must be within the configured slot count. The
+        // upgrade's level is validated by TileAugmentableSecure against the
+        // machine's current level; it must not be compared with the slot
+        // index. For example, a level-2 kit is valid in any empty slot of a
+        // level-2 machine, including slots 3..4 when those slots exist.
+        return !arcaneCore$isStale()
+                && !arcaneCore$isOutsideLogicalSlots()
+                && arcaneCore$myTile.isValidAugment(stack);
+    }
+
     @Inject(method = "getStack", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$guardStaleSlotRead(CallbackInfoReturnable<ItemStack> callbackInfo) {
         if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
@@ -71,6 +86,9 @@ public abstract class ThermalUpgradeSlotMixin {
     private void arcaneCore$rejectStaleSlotInsert(ItemStack stack,
                                                    CallbackInfoReturnable<Boolean> callbackInfo) {
         if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
+            callbackInfo.setReturnValue(Boolean.FALSE);
+        } else if (!stack.isEmpty() && ThermalUpgradeSlotLogic.isUpgrade(stack)
+                && !arcaneCore$isValidTargetSlot(stack)) {
             callbackInfo.setReturnValue(Boolean.FALSE);
         }
     }
