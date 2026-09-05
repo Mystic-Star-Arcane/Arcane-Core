@@ -139,19 +139,18 @@ public final class ThermalUpgradeSlotLogic {
         IUpgradeItem upgradeItem = (IUpgradeItem) upgrade.getItem();
         UpgradeType type = upgradeItem.getUpgradeType(upgrade);
         int upgradeLevel = upgradeItem.getUpgradeLevel(upgrade);
-        int currentLevel = ((IUpgradeable) tile).getLevel();
-        // A kit is validated against the machine level, not against the
-        // destination slot index. Once a machine has enough configured slots,
-        // the same tier kit can occupy any of its empty slots.
+        // Placement is independent of both the machine's current level and
+        // the destination slot index. The installed set determines the
+        // machine's effective level afterward.
         switch (type) {
             case INCREMENTAL:
-                return upgradeLevel == currentLevel + 1 && upgradeLevel <= CoreProps.LEVEL_MAX;
+                return upgradeLevel >= CoreProps.LEVEL_MIN && upgradeLevel <= CoreProps.LEVEL_MAX;
             case FULL:
                 // Conversion/full kits deliberately ignore the current level. The effective
                 // machine level is computed from the highest full kit in the slots.
                 return upgradeLevel > 0 && upgradeLevel <= CoreProps.LEVEL_MAX;
             case CREATIVE:
-                return currentLevel < CoreProps.LEVEL_MAX;
+                return true;
             case ENDER:
             default:
                 return false;
