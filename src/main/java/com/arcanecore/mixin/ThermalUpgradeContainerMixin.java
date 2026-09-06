@@ -24,19 +24,6 @@ public abstract class ThermalUpgradeContainerMixin {
     protected TileCore baseTile;
 
     @Inject(method = "<init>(Lnet/minecraft/entity/player/InventoryPlayer;Lnet/minecraft/tileentity/TileEntity;ZZ)V",
-            at = @At("HEAD"), remap = false)
-    private void arcaneCore$prepareClientAugmentSlots(InventoryPlayer inventory,
-                                                       TileEntity tile,
-                                                       boolean hasAugmentSlots,
-                                                       boolean hasPlayerInventory,
-                                                       CallbackInfo callbackInfo) {
-        if (tile instanceof IAugmentable) {
-            ThermalUpgradeGuiRestart.prepareClientAugmentSlots(
-                    (IAugmentable) tile);
-        }
-    }
-
-    @Inject(method = "<init>(Lnet/minecraft/entity/player/InventoryPlayer;Lnet/minecraft/tileentity/TileEntity;ZZ)V",
             at = @At("RETURN"), remap = false)
     private void arcaneCore$trackThermalContainer(InventoryPlayer inventory,
                                                     TileEntity tile,
