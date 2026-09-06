@@ -63,6 +63,9 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
     @Unique
     private boolean arcaneCore$baseCreative;
 
+    @Unique
+    private byte arcaneCore$levelBeforeNbt;
+
     /**
      * Establishes the pre-upgrade level before a right-click installation
      * changes the Thermal tile level. Without this, an early update callback
@@ -268,10 +271,30 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
 
     @Inject(method = "readFromNBT", at = @At("HEAD"), remap = false)
     private void arcaneCore$readUpgradeState(NBTTagCompound nbt, CallbackInfo callbackInfo) {
+        arcaneCore$levelBeforeNbt = level;
         arcaneCore$upgradeLevelManaged = nbt.getBoolean("ArcaneUpgradeLevelManaged");
         arcaneCore$baseUpgradeLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX,
                 nbt.getInteger("ArcaneUpgradeBaseLevel")));
         arcaneCore$baseCreative = nbt.getBoolean("ArcaneUpgradeBaseCreative");
+    }
+
+    /**
+     * CoFH's model bakery includes the tile level in its client-side model
+     * key. Some 1.12 network paths update the tile NBT without invalidating
+     * that cached model, leaving the old tier visible until the block is
+     * broken. Explicitly invalidate the render range after a level packet.
+     */
+    @Inject(method = "readFromNBT", at = @At("RETURN"), remap = false)
+    private void arcaneCore$refreshClientModelAfterSync(NBTTagCompound nbt,
+                                                         CallbackInfo callbackInfo) {
+        TileEntity tile = (TileEntity) (Object) this;
+        if (tile.getWorld() == null || !tile.getWorld().isRemote
+                || arcaneCore$levelBeforeNbt == level) {
+            return;
+        }
+        tile.getWorld().markBlockRangeForRenderUpdate(
+                tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ(),
+                tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ());
     }
 
     @Inject(method = "writeToNBT", at = @At("RETURN"), remap = false)
