@@ -496,16 +496,6 @@ public final class ThermalUpgradeMutationCoordinator {
             // Reopen on the next server tick. Opening immediately from the
             // slotClick RETURN callback can race the close-window packet and
             // make the carried stack appear as a dropped/duplicated item.
-            // Keep the window closed for two complete server ticks. The first
-            // tick lets the client consume SPacketCloseWindow and the state
-            // update; the second guarantees that the replacement container is
-            // created from the downgraded level instead of the old 9-slot
-            // client tile. Without this boundary the server sends a 6-slot
-            // window list to a client container that still has 9 augment
-            // slots, which makes the player's inventory appear to move by
-            // the number of removed augment slots and leaves fake slots in
-            // the GUI.
-            pending.reopenNotBeforeTick = player.world.getTotalWorldTime() + 2L;
             scheduleReopen(pending, returnedStacks);
             return;
         }
@@ -538,11 +528,6 @@ public final class ThermalUpgradeMutationCoordinator {
         EntityPlayerMP player = pending.player;
         if (player == null || !player.isEntityAlive()) {
             completePending(pending);
-            return;
-        }
-        if (pending.reopenNotBeforeTick > 0L
-                && player.world.getTotalWorldTime() < pending.reopenNotBeforeTick) {
-            scheduleReopen(pending, returnedStacks);
             return;
         }
         if (player.openContainer != player.inventoryContainer) {
@@ -1052,7 +1037,6 @@ public final class ThermalUpgradeMutationCoordinator {
         private boolean removal;
         private boolean quickMove;
         private ItemStack quickRemoved;
-        private long reopenNotBeforeTick;
 
         private Pending(EntityPlayerMP player, Container oldContainer,
                         IAugmentable tile, int removedLevel,
@@ -1070,7 +1054,6 @@ public final class ThermalUpgradeMutationCoordinator {
             this.quickMove = quickMove;
             this.quickRemoved = quickRemoved == null || quickRemoved.isEmpty()
                     ? ItemStack.EMPTY : quickRemoved.copy();
-            this.reopenNotBeforeTick = 0L;
         }
     }
 
