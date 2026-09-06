@@ -654,9 +654,12 @@ public final class ThermalUpgradeMutationCoordinator {
                 // internal operation, retain the previous safe removal path.
             }
         }
-        if (!dismantled) {
-            world.setBlockToAir(pos);
-        }
+        // IDismantleable implementations are not consistent about whether
+        // dismantleBlock() also removes the block when it is used as an
+        // internal refresh. Always clear the old block after taking its
+        // placement stack. This guarantees that setBlockState() creates a
+        // fresh TileEntity instead of reopening the old nine-slot instance.
+        world.setBlockToAir(pos);
         world.setBlockState(pos, oldState, 3);
         TileEntity newTile = world.getTileEntity(pos);
         if (newTile == null) {
