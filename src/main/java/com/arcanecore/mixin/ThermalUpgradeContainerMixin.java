@@ -16,9 +16,12 @@ import net.minecraft.tileentity.TileEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import java.lang.reflect.Method;
 
 /** Restarts an open Thermal GUI after an augment slot mutation. */
 @Mixin(value = ContainerTileAugmentable.class, remap = false)
@@ -29,9 +32,6 @@ public abstract class ThermalUpgradeContainerMixin {
 
     @Shadow(remap = false)
     protected Slot[] augmentSlots;
-
-    @Shadow(remap = false)
-    protected abstract Slot addSlotToContainer(Slot slot);
 
     /**
      * The legacy container sizes this array from the backing augment array.
@@ -59,10 +59,40 @@ public abstract class ThermalUpgradeContainerMixin {
         }
         augmentSlots = new Slot[slotCount];
         for (int i = 0; i < slotCount; i++) {
-            augmentSlots[i] = this.addSlotToContainer(
+            augmentSlots[i] = arcaneCore$addSlotToContainer(
                     new SlotAugment(tile, null, i, 0, 0));
         }
         callbackInfo.cancel();
+    }
+
+    /**
+     * Container.addSlotToContainer is inherited from the vanilla Container
+     * class. Its name is MCP-mapped in the development environment and SRG
+     * mapped in a packaged 1.12.2 client, so it cannot be shadowed with
+     * remap=false from this third-party container mixin. Locate the inherited
+     * one-Slot method without depending on either runtime name.
+     */
+    @Unique
+    private Slot arcaneCore$addSlotToContainer(Slot slot) {
+        for (Class<?> type = Container.class; type != null;
+             type = type.getSuperclass()) {
+            for (Method method : type.getDeclaredMethods()) {
+                Class<?>[] parameters = method.getParameterTypes();
+                if (parameters.length != 1
+                        || parameters[0] != Slot.class
+                        || !Slot.class.isAssignableFrom(method.getReturnType())) {
+                    continue;
+                }
+                try {
+                    method.setAccessible(true);
+                    return (Slot) method.invoke(this, slot);
+                } catch (Throwable ignored) {
+                    // Try the next inherited method if this environment has
+                    // a bridge or access-restricted declaration.
+                }
+            }
+        }
+        throw new IllegalStateException("Unable to add a Thermal augment slot");
     }
 
     /**
