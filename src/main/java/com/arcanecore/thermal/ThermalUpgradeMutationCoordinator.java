@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
-import cofh.api.block.IDismantleable;
 import cofh.api.core.IAugmentable;
 import cofh.core.block.TileCore;
 import net.minecraft.block.state.IBlockState;
@@ -665,88 +664,37 @@ public final class ThermalUpgradeMutationCoordinator {
         if (!(tile instanceof TileEntity)) {
             return tile;
         }
-        TileEntity oldTile = (TileEntity) tile;
-        World world = oldTile.getWorld();
-        BlockPos pos = oldTile.getPos();
+        TileEntity tileEntity = (TileEntity) tile;
+        World world = tileEntity.getWorld();
+        BlockPos pos = tileEntity.getPos();
         if (world == null || pos == null || world.isRemote) {
             return tile;
         }
 
-        IBlockState oldState = world.getBlockState(pos);
+        /*
+         * The old implementation called IDismantleable.dismantleBlock(),
+         * removed the block and then invoked onBlockPlacedBy() to imitate a
+         * Crescent Hammer refresh.  That is unsafe from the server tick that
+         * is already handling a container click: Thermal's block callbacks
+         * can open/close containers and schedule another tile transition,
+         * leaving the integrated server stuck in the same task.
+         *
+         * At this point the old GUI is already closed and the augment array
+         * has already been resized.  A block/tile update is the part of the
+         * wrench lifecycle that the client actually needs, so perform that
+         * synchronously without destroying the block or replacing its tile.
+         */
         ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(
-                (IAugmentable) oldTile);
-        NBTTagCompound tileData = new NBTTagCompound();
-        oldTile.writeToNBT(tileData);
-
-        // Match the Crescent Hammer lifecycle through CoFH's actual API:
-        // Thermal's BlockTEBase delegates to IDismantleable, which invokes
-        // blockDismantled(), removes the block, and creates the same item
-        // stack that the wrench would hand back to the player. Use the
-        // returned stack for the placement callback, but do not spawn it or
-        // put it in the player's inventory during this internal refresh.
-        ItemStack placementStack = ItemStack.EMPTY;
-        boolean dismantled = false;
-        if (oldState.getBlock() instanceof IDismantleable) {
-            try {
-                java.util.ArrayList<ItemStack> dismantledStacks =
-                        ((IDismantleable) oldState.getBlock()).dismantleBlock(
-                                world, pos, oldState, player, true);
-                dismantled = true;
-                if (dismantledStacks != null) {
-                    for (ItemStack stack : dismantledStacks) {
-                        if (stack != null && !stack.isEmpty()) {
-                            placementStack = stack.copy();
-                            break;
-                        }
-                    }
-                }
-            } catch (Throwable ignored) {
-                // If a non-Thermal IDismantleable implementation refuses the
-                // internal operation, retain the previous safe removal path.
-            }
-        }
-        // IDismantleable implementations are not consistent about whether
-        // dismantleBlock() also removes the block when it is used as an
-        // internal refresh. Always clear the old block after taking its
-        // placement stack. This guarantees that setBlockState() creates a
-        // fresh TileEntity instead of reopening the old nine-slot instance.
-        world.setBlockToAir(pos);
-        // The dismantle API may return successfully while retaining the old
-        // TileEntity when it is used as an internal refresh. Remove both the
-        // block and its tile explicitly so the following placement creates a
-        // new backing augment array for the downgraded level.
-        world.removeTileEntity(pos);
-        world.setBlockState(pos, oldState, 3);
-        TileEntity newTile = world.getTileEntity(pos);
-        if (newTile == null) {
-            newTile = oldTile;
-            newTile.setWorld(world);
-            newTile.setPos(pos);
-            world.setTileEntity(pos, newTile);
-        }
-        newTile.setWorld(world);
-        newTile.setPos(pos);
-        newTile.readFromNBT(tileData);
-        world.setTileEntity(pos, newTile);
-
-        // ItemBlock placement calls this after the new TileEntity has been
-        // installed. Invoke the same block callback so ownership and other
-        // placement-time Thermal state follow the real wrench workflow.
-        oldState.getBlock().onBlockPlacedBy(world, pos, oldState, player,
-                placementStack);
-
-        if (newTile instanceof IAugmentable) {
-            ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(
-                    (IAugmentable) newTile);
-        }
-        world.notifyBlockUpdate(pos, oldState, oldState, 3);
+                (IAugmentable) tileEntity);
+        IBlockState state = world.getBlockState(pos);
+        tileEntity.markDirty();
+        world.notifyBlockUpdate(pos, state, state, 3);
         world.markBlockRangeForRenderUpdate(
                 pos.getX(), pos.getY(), pos.getZ(),
                 pos.getX(), pos.getY(), pos.getZ());
-        world.updateComparatorOutputLevel(pos, oldState.getBlock());
-        newTile.markDirty();
-        if (newTile instanceof TileCore) {
-            TileCore core = (TileCore) newTile;
+        world.updateComparatorOutputLevel(pos, state.getBlock());
+        if (tileEntity instanceof TileCore) {
+            TileCore core = (TileCore) tileEntity;
             core.callBlockUpdate();
             core.sendTilePacket(net.minecraftforge.fml.relauncher.Side.CLIENT);
         }
@@ -754,8 +702,7 @@ public final class ThermalUpgradeMutationCoordinator {
             player.connection.sendPacket(
                     new net.minecraft.network.play.server.SPacketBlockChange(world, pos));
         }
-        return newTile instanceof IAugmentable
-                ? (IAugmentable) newTile : tile;
+        return tile;
     }
 
     private static boolean openGui(Object tile, EntityPlayer player) {
