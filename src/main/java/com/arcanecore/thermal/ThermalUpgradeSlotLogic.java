@@ -268,7 +268,6 @@ public final class ThermalUpgradeSlotLogic {
                     ((TileEntity) tile).markDirty();
                 }
                 ThermalUpgradeGuiRestart.refreshTileState(tile);
-                ThermalUpgradeGuiRestart.requestGuiRestart(tile);
                 return true;
             }
         }
@@ -322,18 +321,40 @@ public final class ThermalUpgradeSlotLogic {
         if (slots == null) {
             return target;
         }
-        // A kit represents a tier, not a prerequisite chain. The effective
-        // machine level is simply the highest installed tier, regardless of
-        // slot position or whether lower tiers are also present.
+        // Incremental kits form a contiguous chain from the base level.
+        // Conversion kits may jump directly to their declared tier, but a
+        // later incremental kit is valid only after the chain reaches it.
+        boolean[] incremental = new boolean[CoreProps.LEVEL_MAX + 1];
+        int conversionLevel = -1;
+        boolean creative = false;
         for (ItemStack stack : slots) {
             if (!isUpgrade(stack)) {
                 continue;
             }
             IUpgradeItem item = (IUpgradeItem) stack.getItem();
-            if (item.getUpgradeType(stack) == UpgradeType.CREATIVE) {
-                return CoreProps.LEVEL_MAX;
+            UpgradeType type = item.getUpgradeType(stack);
+            int level = clampLevel(item.getUpgradeLevel(stack));
+            if (type == UpgradeType.CREATIVE) {
+                creative = true;
+            } else if (type == UpgradeType.FULL) {
+                conversionLevel = Math.max(conversionLevel, level);
+            } else if (type == UpgradeType.INCREMENTAL
+                    && level >= 0 && level < incremental.length) {
+                incremental[level] = true;
             }
-            target = Math.max(target, clampLevel(item.getUpgradeLevel(stack)));
+        }
+        if (creative) {
+            return CoreProps.LEVEL_MAX;
+        }
+        target = Math.max(target, conversionLevel);
+        boolean advanced = true;
+        while (advanced && target < CoreProps.LEVEL_MAX) {
+            advanced = false;
+            int next = target + 1;
+            if (next < incremental.length && incremental[next]) {
+                target = next;
+                advanced = true;
+            }
         }
         return target;
     }
