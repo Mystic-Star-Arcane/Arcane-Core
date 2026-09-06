@@ -85,6 +85,30 @@ public final class ThermalUpgradeMutationCoordinator {
         return false;
     }
 
+    /**
+     * Enqueues a right-click installation after its held stack has already
+     * been consumed. It uses the same safe GUI boundary as slot clicks.
+     */
+    public static void afterExternalMutation(EntityPlayer player, IAugmentable tile) {
+        if (!(player instanceof EntityPlayerMP) || tile == null) {
+            return;
+        }
+        EntityPlayerMP serverPlayer = (EntityPlayerMP) player;
+        Container container = serverPlayer.openContainer;
+        if (container == null || container == serverPlayer.inventoryContainer
+                || findAugmentable(container) != tile) {
+            tile.updateAugmentStatus();
+            ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(tile);
+            ThermalUpgradeGuiRestart.refreshTileState(tile);
+            if (tile instanceof TileEntity) {
+                ((TileEntity) tile).markDirty();
+            }
+            return;
+        }
+        queue(serverPlayer, container, tile, -1,
+                PlayerInventorySnapshot.take(serverPlayer));
+    }
+
     /** Prevents a second click from being processed before the first GUI transaction reopens. */
     public static boolean isPlayerPending(EntityPlayer player) {
         if (!(player instanceof EntityPlayerMP)) {

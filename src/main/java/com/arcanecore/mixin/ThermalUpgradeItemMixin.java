@@ -1,6 +1,7 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
+import com.arcanecore.thermal.ThermalUpgradeMutationCoordinator;
 import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import cofh.api.core.IAugmentable;
 import cofh.api.core.ISecurable;
@@ -60,12 +61,15 @@ public abstract class ThermalUpgradeItemMixin {
             callbackInfo.setReturnValue(EnumActionResult.SUCCESS);
             return;
         }
+        // canInstallUpgrade enforces incremental prerequisites and conversion
+        // semantics before any level or inventory mutation occurs.
         if (ThermalUpgradeSlotLogic.installIntoSlot(tile, stack)) {
             ThermalUpgradeGuiRestart.requestGuiRestart(tile);
             ThermalUpgradeGuiRestart.refreshTileState(tile);
             if (!player.capabilities.isCreativeMode) {
                 stack.shrink(1);
             }
+            ThermalUpgradeMutationCoordinator.afterExternalMutation(player, tile);
             world.playSound(null, player.getPosition(), SoundEvents.BLOCK_ANVIL_USE,
                     SoundCategory.PLAYERS, 0.6F, 1.0F);
             player.sendMessage(new TextComponentTranslation(

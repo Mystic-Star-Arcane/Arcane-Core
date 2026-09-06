@@ -167,6 +167,13 @@ public final class ThermalUpgradeSlotLogic {
         return tile instanceof TileAugmentableSecure && tile instanceof IUpgradeable;
     }
 
+    /**
+     * Validates the two Thermal installation semantics:
+     * - INCREMENTAL kits raise the machine exactly one level, so the current
+     *   machine level must be upgradeLevel - 1.
+     * - FULL kits convert any lower machine level to upgradeLevel.
+     * A kit is still stored in the original Thermal augment inventory.
+     */
     public static boolean canInstallUpgrade(IAugmentable tile, ItemStack upgrade) {
         if (!isSupported(tile) || !isUpgrade(upgrade)) {
             return false;
@@ -179,9 +186,20 @@ public final class ThermalUpgradeSlotLogic {
                 || upgradeLevel > CoreProps.LEVEL_MAX) {
             return false;
         }
-        // Only one kit of a given tier may be installed. This applies to
-        // incremental, full/conversion, and creative kits alike.
-        return !hasUpgradeAtLevel(tile, upgradeLevel);
+        if (hasUpgradeAtLevel(tile, upgradeLevel)) {
+            return false;
+        }
+        int currentLevel = ((IUpgradeable) tile).getLevel();
+        if (type == UpgradeType.INCREMENTAL) {
+            return currentLevel == upgradeLevel - 1;
+        }
+        if (type == UpgradeType.FULL) {
+            return currentLevel < upgradeLevel;
+        }
+        if (type == UpgradeType.CREATIVE) {
+            return currentLevel < CoreProps.LEVEL_MAX;
+        }
+        return false;
     }
 
     public static boolean canInstallUpgradeInSlot(IAugmentable tile, int slotIndex,
@@ -229,10 +247,6 @@ public final class ThermalUpgradeSlotLogic {
         if (!canInstallUpgrade(tile, upgrade)) {
             return false;
         }
-
-        // Expand first, even when the current machine still has an empty slot.
-        // Otherwise a level-4 kit could be placed in the level-0 single slot,
-        // immediately recalculated back to level 0, and disappear.
         int targetLevel = getRequiredLevel(tile, upgrade);
         if (targetLevel > ((IUpgradeable) tile).getLevel()
                 && !prepareLevelForUpgrade(tile, targetLevel)) {
@@ -266,9 +280,10 @@ public final class ThermalUpgradeSlotLogic {
         IUpgradeItem item = (IUpgradeItem) upgrade.getItem();
         switch (item.getUpgradeType(upgrade)) {
             case INCREMENTAL:
-                return Math.min(CoreProps.LEVEL_MAX, item.getUpgradeLevel(upgrade));
+                // Incremental kits only install on the immediately preceding tier.
+                return Math.min(CoreProps.LEVEL_MAX, current + 1);
             case FULL:
-                return Math.max(current, Math.min(CoreProps.LEVEL_MAX, item.getUpgradeLevel(upgrade)));
+                return Math.min(CoreProps.LEVEL_MAX, item.getUpgradeLevel(upgrade));
             case CREATIVE:
                 return CoreProps.LEVEL_MAX;
             case ENDER:
@@ -328,6 +343,9 @@ public final class ThermalUpgradeSlotLogic {
             return;
         }
         if (removedLevel >= 0) {
+            // Removing any tier invalidates that tier and every higher tier.
+            // The machine level is recalculated only after all dependent kits
+            // have been removed, so it cannot remain at the old high tier.
             removeHigherLevelUpgrades(tile, removedLevel);
         }
         tile.updateAugmentStatus();
