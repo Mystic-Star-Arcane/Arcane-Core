@@ -38,6 +38,7 @@ public abstract class ThermalUpgradeSlotMixin {
         arcaneCore$myTile = tile;
         arcaneCore$slotIndex = slotIndex;
         arcaneCore$lastStack = arcaneCore$currentStack().copy();
+        ThermalUpgradeGuiRestart.prepareClientAugmentSlots(arcaneCore$myTile);
         ThermalUpgradeContainerTracker.register((Slot) (Object) this, tile);
     }
 

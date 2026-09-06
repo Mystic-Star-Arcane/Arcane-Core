@@ -16,6 +16,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 
+import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -45,6 +46,62 @@ public final class ThermalUpgradeGuiRestart {
     }
 
     private ThermalUpgradeGuiRestart() {
+    }
+
+    /**
+     * Normalizes only the client machine array when the first augment slot is
+     * being constructed. At this point TileAugmentableSecure is initialized,
+     * but the player-inventory slots have not been touched. This avoids the
+     * stale 9-slot client array without changing Container slot numbering.
+     */
+    public static void prepareClientAugmentSlots(IAugmentable tile) {
+        if (!(tile instanceof TileEntity)
+                || ((TileEntity) tile).getWorld() == null
+                || !((TileEntity) tile).getWorld().isRemote
+                || !(tile instanceof IUpgradeable)) {
+            return;
+        }
+        ItemStack[] current = tile.getAugmentSlots();
+        int target = Math.max(0, ThermalUpgradeSlotLogic.getLogicalSlotCount(tile));
+        if (current == null || current.length <= target) {
+            return;
+        }
+        ItemStack[] resized = new ItemStack[target];
+        for (int i = 0; i < target; i++) {
+            resized[i] = current[i] == null || current[i].isEmpty()
+                    ? ItemStack.EMPTY : current[i].copy();
+        }
+        Field augmentField = null;
+        Field statusField = null;
+        for (Class<?> type = tile.getClass(); type != null; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                try {
+                    field.setAccessible(true);
+                    if (field.getType() == ItemStack[].class
+                            && field.get(tile) == current) {
+                        augmentField = field;
+                    } else if (field.getType() == boolean[].class) {
+                        String name = field.getName().toLowerCase();
+                        if (name.contains("augment") || name.contains("status")) {
+                            statusField = field;
+                        }
+                    }
+                } catch (Throwable ignored) {
+                    // Try the next legacy field name.
+                }
+            }
+        }
+        if (augmentField == null) {
+            return;
+        }
+        try {
+            augmentField.set(tile, resized);
+            if (statusField != null) {
+                statusField.set(tile, new boolean[target]);
+            }
+        } catch (Throwable ignored) {
+            // Never prevent a Thermal GUI from opening on an unknown build.
+        }
     }
 
     public static void requestGuiRestart(IAugmentable tile) {
