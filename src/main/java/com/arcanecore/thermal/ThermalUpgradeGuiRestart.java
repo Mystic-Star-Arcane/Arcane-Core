@@ -47,32 +47,6 @@ public final class ThermalUpgradeGuiRestart {
     private ThermalUpgradeGuiRestart() {
     }
 
-    /**
-     * Resize only the client TileEntity backing array before Thermal creates
-     * the replacement container. This intentionally does not edit the
-     * container's player-inventory slots or call updateAugmentStatus().
-     */
-    public static void prepareClientAugmentSlots(IAugmentable tile) {
-        if (!(tile instanceof TileEntity)
-                || ((TileEntity) tile).getWorld() == null
-                || !((TileEntity) tile).getWorld().isRemote
-                || !(tile instanceof IUpgradeable)) {
-            return;
-        }
-        Boolean previous = EXACT_RESIZE.get();
-        EXACT_RESIZE.set(Boolean.TRUE);
-        try {
-            ThermalUpgradeSlotLogic.setMachineLevelForGuiRestart(
-                    tile, ((IUpgradeable) tile).getLevel());
-        } finally {
-            if (previous == null) {
-                EXACT_RESIZE.remove();
-            } else {
-                EXACT_RESIZE.set(previous);
-            }
-        }
-    }
-
     public static void requestGuiRestart(IAugmentable tile) {
         if (ThermalUpgradeMutationCoordinator.isTilePending(tile)) {
             return;
