@@ -126,9 +126,6 @@ public abstract class ThermalUpgradeSlotMixin {
     @Inject(method = "decrStackSize", at = @At("RETURN"), remap = false)
     private void arcaneCore$observeRemoval(int amount,
                                             CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (ThermalUpgradeMutationCoordinator.isSlotClickActive()) {
-            return;
-        }
         ItemStack removed = callbackInfo.getReturnValue();
         if (removed != null && ThermalUpgradeSlotLogic.isUpgrade(removed)
                 && arcaneCore$myTile != null) {
@@ -139,9 +136,6 @@ public abstract class ThermalUpgradeSlotMixin {
 
     @Inject(method = "onSlotChanged", at = @At("RETURN"), remap = false)
     private void arcaneCore$refreshAfterChange(CallbackInfo callbackInfo) {
-        if (ThermalUpgradeMutationCoordinator.isSlotClickActive()) {
-            return;
-        }
         ItemStack current = arcaneCore$currentStack();
         if (ThermalUpgradeSlotLogic.isUpgrade(current)
                 || ThermalUpgradeSlotLogic.isUpgrade(arcaneCore$lastStack)) {

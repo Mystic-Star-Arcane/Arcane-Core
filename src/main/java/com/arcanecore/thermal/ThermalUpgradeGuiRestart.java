@@ -247,6 +247,12 @@ public final class ThermalUpgradeGuiRestart {
     private static void sendImmediateTileUpdate(TileCore core, World world) {
         NBTTagCompound tag = new NBTTagCompound();
         core.writeToNBT(tag);
+        if (core instanceof IUpgradeable) {
+            tag.setByte("Level", (byte) ((IUpgradeable) core).getLevel());
+        }
+        if (core instanceof TileAugmentableSecure) {
+            tag.setBoolean("Creative", ((TileAugmentableSecure) core).isCreative);
+        }
         SPacketUpdateTileEntity packet = new SPacketUpdateTileEntity(
                 core.getPos(), 0, tag);
         for (EntityPlayer player : world.playerEntities) {

@@ -98,7 +98,8 @@ public final class ThermalUpgradeMutationCoordinator {
         EntityPlayerMP serverPlayer = (EntityPlayerMP) player;
         Container container = serverPlayer.openContainer;
         boolean sameTile = container != null
-                && (findAugmentable(container) == tile
+                && (findOpenPlayer(tile) == serverPlayer
+                || findAugmentable(container) == tile
                 || ThermalUpgradeContainerTracker.contains(container, tile));
         if (container == null || container == serverPlayer.inventoryContainer
                 || !sameTile) {
@@ -260,6 +261,12 @@ public final class ThermalUpgradeMutationCoordinator {
             completePending(pending);
             return;
         }
+
+        // SlotAugment can notify us in the middle of Container.slotClick. The
+        // cursor and inventory snapshot taken there is intentionally not used:
+        // use the completed click state immediately before closing the old
+        // container, otherwise a stack can be restored at its pre-click count.
+        pending.inventory = PlayerInventorySnapshot.take(player);
 
         boolean reopen = player.openContainer == pending.oldContainer;
         if (reopen) {
