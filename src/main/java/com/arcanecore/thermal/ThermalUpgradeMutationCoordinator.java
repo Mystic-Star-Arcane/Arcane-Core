@@ -124,8 +124,10 @@ public final class ThermalUpgradeMutationCoordinator {
         if (container == null || tile == null) {
             return;
         }
+        EntityPlayerMP player = findOpenPlayer(container, tile);
         synchronized (CONTAINER_SNAPSHOTS) {
-            CONTAINER_SNAPSHOTS.put(container, ContainerSnapshot.capture(container));
+            CONTAINER_SNAPSHOTS.put(container,
+                    ContainerSnapshot.capture(container, player));
         }
     }
 
@@ -138,7 +140,8 @@ public final class ThermalUpgradeMutationCoordinator {
         if (container == null || tile == null) {
             return;
         }
-        ContainerSnapshot current = ContainerSnapshot.capture(container);
+        EntityPlayerMP player = findOpenPlayer(container, tile);
+        ContainerSnapshot current = ContainerSnapshot.capture(container, player);
         ContainerSnapshot previous;
         synchronized (CONTAINER_SNAPSHOTS) {
             previous = CONTAINER_SNAPSHOTS.put(container, current);
@@ -146,12 +149,11 @@ public final class ThermalUpgradeMutationCoordinator {
         if (previous == null || !previous.changed(current)) {
             return;
         }
-        EntityPlayerMP player = findOpenPlayer(container, tile);
         if (player == null || isPlayerPending(player) || isTilePending(tile)) {
             return;
         }
         queue(player, container, tile, previous.removedLevel(current),
-                PlayerInventorySnapshot.take(player));
+                PlayerInventorySnapshot.take(player), previous.inventoryBefore);
     }
 
     /**
@@ -187,7 +189,7 @@ public final class ThermalUpgradeMutationCoordinator {
         }
 
         IAugmentable tile = (IAugmentable) candidate;
-        PlayerObservation current = PlayerObservation.capture(container, tile);
+        PlayerObservation current = PlayerObservation.capture(container, tile, player);
         PlayerObservation previous;
         synchronized (PLAYER_OBSERVATIONS) {
             previous = PLAYER_OBSERVATIONS.put(player, current);
@@ -198,7 +200,7 @@ public final class ThermalUpgradeMutationCoordinator {
             return;
         }
         queue(player, container, tile, previous.removedLevel(current),
-                PlayerInventorySnapshot.take(player));
+                PlayerInventorySnapshot.take(player), previous.inventoryBefore);
     }
 
     /**
@@ -220,8 +222,11 @@ public final class ThermalUpgradeMutationCoordinator {
                 || isPlayerPending(player)) {
             return;
         }
-        queue(player, player.openContainer, tile, removedLevel,
-                PlayerInventorySnapshot.take(player));
+        // Fallback path for runtimes where Container.slotClick is not
+        // intercepted. Preserve the inventory order as the transaction
+        // baseline before the old GUI is closed.
+        PlayerInventorySnapshot inventory = PlayerInventorySnapshot.take(player);
+        queue(player, player.openContainer, tile, removedLevel, inventory, inventory);
     }
 
     private static EntityPlayerMP findOpenPlayer(Container container, IAugmentable tile) {
@@ -711,19 +716,28 @@ public final class ThermalUpgradeMutationCoordinator {
 
     private static final class ContainerSnapshot {
         private final Map<Slot, ItemStack> slots;
+        private final PlayerInventorySnapshot inventoryBefore;
 
-        private ContainerSnapshot(Map<Slot, ItemStack> slots) {
+        private ContainerSnapshot(Map<Slot, ItemStack> slots,
+                                  PlayerInventorySnapshot inventoryBefore) {
             this.slots = slots;
+            this.inventoryBefore = inventoryBefore;
         }
 
         private static ContainerSnapshot capture(Container container) {
+            return capture(container, null);
+        }
+
+        private static ContainerSnapshot capture(Container container,
+                                                  EntityPlayerMP player) {
             Map<Slot, ItemStack> slots = new IdentityHashMap<>();
             for (Slot slot : container.inventorySlots) {
                 if (slot != null && slot.getClass().getName().contains("SlotAugment")) {
                     slots.put(slot, copy(slot.getStack()));
                 }
             }
-            return new ContainerSnapshot(slots);
+            return new ContainerSnapshot(slots,
+                    player == null ? null : PlayerInventorySnapshot.take(player));
         }
 
         private boolean changed(ContainerSnapshot current) {
@@ -762,19 +776,27 @@ public final class ThermalUpgradeMutationCoordinator {
         private final int level;
         private final int backingSlotCount;
         private final int logicalSlotCount;
+        private final PlayerInventorySnapshot inventoryBefore;
 
         private PlayerObservation(Container container, IAugmentable tile,
                                   Map<Slot, ItemStack> slots, int level,
-                                  int backingSlotCount, int logicalSlotCount) {
+                                  int backingSlotCount, int logicalSlotCount,
+                                  PlayerInventorySnapshot inventoryBefore) {
             this.container = container;
             this.tile = tile;
             this.slots = slots;
             this.level = level;
             this.backingSlotCount = backingSlotCount;
             this.logicalSlotCount = logicalSlotCount;
+            this.inventoryBefore = inventoryBefore;
         }
 
         private static PlayerObservation capture(Container container, IAugmentable tile) {
+            return capture(container, tile, null);
+        }
+
+        private static PlayerObservation capture(Container container, IAugmentable tile,
+                                                 EntityPlayerMP player) {
             Map<Slot, ItemStack> slots = new IdentityHashMap<>();
             for (Slot slot : container.inventorySlots) {
                 if (slot != null && slot.getClass().getName().contains("SlotAugment")) {
@@ -786,7 +808,8 @@ public final class ThermalUpgradeMutationCoordinator {
                     ? ((cofh.api.tileentity.IUpgradeable) tile).getLevel() : -1;
             return new PlayerObservation(container, tile, slots, level,
                     augmentSlots == null ? -1 : augmentSlots.length,
-                    ThermalUpgradeSlotLogic.getLogicalSlotCount(tile));
+                    ThermalUpgradeSlotLogic.getLogicalSlotCount(tile),
+                    player == null ? null : PlayerInventorySnapshot.take(player));
         }
 
         private boolean changed(PlayerObservation current) {
