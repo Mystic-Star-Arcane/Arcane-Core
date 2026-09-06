@@ -280,11 +280,14 @@ public final class ThermalUpgradeGuiRestart {
         Boolean previous = EXACT_RESIZE.get();
         EXACT_RESIZE.set(Boolean.TRUE);
         try {
-            // Recompute the final level while exact resizing is active, then
-            // invoke setLevel once more so the backing array matches it.
-            tile.updateAugmentStatus();
-            ThermalUpgradeSlotLogic.setMachineLevelForGuiRestart(
-                    tile, ((IUpgradeable) tile).getLevel());
+            // Recompute twice while exact resizing is active. The first pass
+            // may discard dependent upgrades and lower the level; the second
+            // pass then sizes the real backing array from that final level.
+            for (int pass = 0; pass < 2; pass++) {
+                tile.updateAugmentStatus();
+                ThermalUpgradeSlotLogic.setMachineLevelForGuiRestart(
+                        tile, ((IUpgradeable) tile).getLevel());
+            }
         } finally {
             if (previous == null) {
                 EXACT_RESIZE.remove();

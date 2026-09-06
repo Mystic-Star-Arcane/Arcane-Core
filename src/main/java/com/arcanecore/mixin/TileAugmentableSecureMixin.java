@@ -6,6 +6,8 @@ import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
 import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import com.arcanecore.thermal.IArcaneUpgradeState;
 import cofh.api.core.IAugmentable;
+import cofh.api.item.IUpgradeItem;
+import cofh.api.item.IUpgradeItem.UpgradeType;
 import cofh.core.block.TileCore;
 import cofh.core.block.TileAugmentableSecure;
 import cofh.core.init.CoreProps;
@@ -164,6 +166,15 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
             callbackInfo.setReturnValue(Boolean.FALSE);
             return;
         }
+        // Slot insertion can be the first time this tile enters the
+        // slot-managed upgrade system. Capture the level before CoFH's
+        // original method recalculates the machine, otherwise the upgraded
+        // level can be mistaken for the permanent base level on removal.
+        if (ThermalUpgradeSlotLogic.isUpgrade(slots[slot])
+                && !arcaneCore$upgradeLevelManaged) {
+            arcaneCore$initializeUpgradeState(
+                    ((IUpgradeable) (Object) this).getLevel(), isCreative);
+        }
         if (ParallelAugmentLogic.isParallel(slots[slot])) {
             callbackInfo.setReturnValue(ParallelAugmentLogic.isAllowedParallelSlot(tile, slot));
         } else if (ReceptionCoilLogic.isCoil(slots[slot])) {
@@ -192,11 +203,12 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
                 arcaneCore$baseCreative = pending.creative;
             } else if (ThermalUpgradeSlotLogic.hasUpgrade(augments)) {
                 arcaneCore$upgradeLevelManaged = true;
-                // Preserve the level that existed before this slot-managed
-                // system first saw the machine. A machine may legitimately
-                // start at a non-zero level from the original CoFH system.
-                arcaneCore$baseUpgradeLevel = Math.max(0,
-                        Math.min(CoreProps.LEVEL_MAX, level));
+                // If an old tile was saved before the managed-state NBT was
+                // introduced, infer the base from the kits that remain. This
+                // is especially important after a GUI removal: the CoFH
+                // level may already have been recalculated when this hook
+                // first observes the tile.
+                arcaneCore$baseUpgradeLevel = arcaneCore$inferBaseUpgradeLevel(augments);
                 arcaneCore$baseCreative = isCreative;
             }
         }
@@ -226,6 +238,40 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
             ReceptionCoilLogic.refreshEnergyStorage(tile);
         }
         arcaneCore$hasEnergySnapshot = false;
+    }
+
+    @Unique
+    private int arcaneCore$inferBaseUpgradeLevel(ItemStack[] stacks) {
+        int current = Math.max(0, Math.min(CoreProps.LEVEL_MAX, level));
+        int minimumIncrementalBase = Integer.MAX_VALUE;
+        boolean hasIncremental = false;
+        boolean hasFullOrCreative = false;
+        if (stacks != null) {
+            for (ItemStack stack : stacks) {
+                if (!ThermalUpgradeSlotLogic.isUpgrade(stack)) {
+                    continue;
+                }
+                IUpgradeItem item = (IUpgradeItem) stack.getItem();
+                UpgradeType type = item.getUpgradeType(stack);
+                if (type == UpgradeType.INCREMENTAL) {
+                    hasIncremental = true;
+                    minimumIncrementalBase = Math.min(minimumIncrementalBase,
+                            Math.max(0, item.getUpgradeLevel(stack) - 1));
+                } else if (type == UpgradeType.FULL || type == UpgradeType.CREATIVE) {
+                    hasFullOrCreative = true;
+                }
+            }
+        }
+        if (hasIncremental) {
+            return Math.max(0, Math.min(CoreProps.LEVEL_MAX, minimumIncrementalBase));
+        }
+        // A legacy conversion/creative kit does not encode the level from
+        // which it was applied. The stable default for an unmanaged legacy
+        // kit is the base Thermal tier rather than the already-converted tier.
+        if (hasFullOrCreative) {
+            return 0;
+        }
+        return current;
     }
 
     /**
@@ -262,11 +308,13 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         Arrays.fill(nextAugments, ItemStack.EMPTY);
         int copied = Math.min(oldAugments.length, nextAugments.length);
         for (int i = 0; i < copied; i++) {
-            nextAugments[i] = oldAugments[i].isEmpty() ? ItemStack.EMPTY : oldAugments[i].copy();
+            ItemStack oldStack = oldAugments[i];
+            nextAugments[i] = oldStack == null || oldStack.isEmpty()
+                    ? ItemStack.EMPTY : oldStack.copy();
         }
         if (targetSlots < oldAugments.length) {
             for (int i = targetSlots; i < oldAugments.length; i++) {
-                if (!oldAugments[i].isEmpty()) {
+                if (oldAugments[i] != null && !oldAugments[i].isEmpty()) {
                     ThermalUpgradeSlotLogic.returnStackToPlayerOrDrop(
                             (TileEntity) (Object) this, oldAugments[i]);
                     nextAugments[i] = ItemStack.EMPTY;

@@ -16,6 +16,8 @@ import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -24,7 +26,7 @@ public final class ThermalUpgradeSlotLogic {
     private static final Map<IAugmentable, PendingBaseState> PENDING_BASE_STATES = new WeakHashMap<>();
     private static Method SET_LEVEL_METHOD;
     private static final Map<Class<?>, Method> GET_NUM_AUGMENT_SLOTS_METHODS = new WeakHashMap<>();
-    private static final ThreadLocal<EntityPlayer> DETERMINISTIC_RETURN_PLAYER = new ThreadLocal<>();
+    private static final ThreadLocal<ReturnTransaction> RETURN_TRANSACTION = new ThreadLocal<>();
 
     private ThermalUpgradeSlotLogic() {
     }
@@ -380,6 +382,10 @@ public final class ThermalUpgradeSlotLogic {
             removeHigherLevelUpgrades(tile, removedLevel);
         }
         tile.updateAugmentStatus();
+        // updateAugmentStatus can remove invalid incremental kits and change
+        // the level during the same call. Re-evaluate once more so the final
+        // level is based only on the kits that are still present.
+        tile.updateAugmentStatus();
         if (tile instanceof TileEntity) {
             ((TileEntity) tile).markDirty();
         }
@@ -396,7 +402,10 @@ public final class ThermalUpgradeSlotLogic {
                 continue;
             }
             IUpgradeItem item = (IUpgradeItem) stack.getItem();
-            if (item.getUpgradeLevel(stack) > removedLevel) {
+            // A duplicate at the removed tier is invalid as well. Removing it
+            // here prevents an old duplicate from keeping the machine at the
+            // tier that was just uninstalled.
+            if (item.getUpgradeLevel(stack) >= removedLevel) {
                 slots[i] = ItemStack.EMPTY;
                 returnStackToPlayerOrDrop((TileEntity) tile, stack);
             }
@@ -424,11 +433,22 @@ public final class ThermalUpgradeSlotLogic {
 
     /** Uses fixed empty main-inventory slots during a GUI mutation. */
     public static void beginReturnTransaction(EntityPlayer player) {
-        DETERMINISTIC_RETURN_PLAYER.set(player);
+        RETURN_TRANSACTION.set(new ReturnTransaction(player));
     }
 
     public static void endReturnTransaction() {
-        DETERMINISTIC_RETURN_PLAYER.remove();
+        ReturnTransaction transaction = RETURN_TRANSACTION.get();
+        RETURN_TRANSACTION.remove();
+        if (transaction == null || transaction.player == null) {
+            return;
+        }
+        // Flush only after the machine has finished recalculating and resizing
+        // its augment array. Existing inventory indices are therefore left
+        // untouched and every returned kit is placed deterministically into
+        // an empty slot in encounter order.
+        for (ItemStack stack : transaction.returned) {
+            returnStackToExactInventoryOrDrop(transaction.player, stack);
+        }
     }
 
     private static void returnStackToExactInventoryOrDrop(EntityPlayer player, ItemStack stack) {
@@ -466,9 +486,10 @@ public final class ThermalUpgradeSlotLogic {
             return;
         }
         ItemStack remaining = stack.copy();
-        EntityPlayer transactionPlayer = DETERMINISTIC_RETURN_PLAYER.get();
-        if (transactionPlayer != null && transactionPlayer.world == world) {
-            returnStackToExactInventoryOrDrop(transactionPlayer, remaining);
+        ReturnTransaction transaction = RETURN_TRANSACTION.get();
+        if (transaction != null && transaction.player != null
+                && transaction.player.world == world) {
+            transaction.returned.add(remaining);
             return;
         }
         EntityPlayer player = findOpenPlayer(tile);
@@ -513,5 +534,14 @@ public final class ThermalUpgradeSlotLogic {
 
     private static int clampLevel(int level) {
         return Math.max(0, Math.min(CoreProps.LEVEL_MAX, level));
+    }
+
+    private static final class ReturnTransaction {
+        private final EntityPlayer player;
+        private final List<ItemStack> returned = new ArrayList<>();
+
+        private ReturnTransaction(EntityPlayer player) {
+            this.player = player;
+        }
     }
 }
