@@ -68,6 +68,9 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
     private boolean arcaneCore$baseCreative;
 
     @Unique
+    private boolean arcaneCore$baseLevelCaptured;
+
+    @Unique
     private byte arcaneCore$levelBeforeNbt;
 
     @Unique
@@ -93,6 +96,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         arcaneCore$baseUpgradeLevel = Math.max(0,
                 Math.min(CoreProps.LEVEL_MAX, baseLevel));
         arcaneCore$baseCreative = creative;
+        arcaneCore$baseLevelCaptured = true;
     }
 
     @Inject(
@@ -170,8 +174,8 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         // slot-managed upgrade system. Capture the level before CoFH's
         // original method recalculates the machine, otherwise the upgraded
         // level can be mistaken for the permanent base level on removal.
-        if (ThermalUpgradeSlotLogic.isUpgrade(slots[slot])
-                && !arcaneCore$upgradeLevelManaged) {
+        if (!arcaneCore$upgradeLevelManaged
+                && !ThermalUpgradeSlotLogic.hasUpgrade(slots)) {
             arcaneCore$initializeUpgradeState(
                     ((IUpgradeable) (Object) this).getLevel(), isCreative);
         }
@@ -196,20 +200,36 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         }
         ThermalUpgradeSlotLogic.PendingBaseState pending =
                 ThermalUpgradeSlotLogic.consumePendingBaseState((IAugmentable) (Object) this);
-        if (!arcaneCore$upgradeLevelManaged) {
-            if (pending != null) {
-                arcaneCore$upgradeLevelManaged = true;
-                arcaneCore$baseUpgradeLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX, pending.level));
-                arcaneCore$baseCreative = pending.creative;
-            } else if (ThermalUpgradeSlotLogic.hasUpgrade(augments)) {
-                arcaneCore$upgradeLevelManaged = true;
-                // If an old tile was saved before the managed-state NBT was
-                // introduced, infer the base from the kits that remain. This
-                // is especially important after a GUI removal: the CoFH
-                // level may already have been recalculated when this hook
-                // first observes the tile.
+        boolean hasThermalUpgrade = ThermalUpgradeSlotLogic.hasUpgrade(augments);
+        if (!arcaneCore$upgradeLevelManaged && pending != null) {
+            arcaneCore$upgradeLevelManaged = true;
+            arcaneCore$baseUpgradeLevel = Math.max(0,
+                    Math.min(CoreProps.LEVEL_MAX, pending.level));
+            arcaneCore$baseCreative = pending.creative;
+            arcaneCore$baseLevelCaptured = true;
+        }
+        if (!arcaneCore$upgradeLevelManaged && !hasThermalUpgrade) {
+            // Record the level while the machine still contains no custom
+            // Thermal kit. A later GUI insertion must not mistake the level
+            // after installation for the permanent base level.
+            if (!arcaneCore$baseLevelCaptured) {
+                arcaneCore$baseUpgradeLevel = Math.max(0,
+                        Math.min(CoreProps.LEVEL_MAX, level));
+                arcaneCore$baseCreative = isCreative;
+                arcaneCore$baseLevelCaptured = true;
+            }
+            return;
+        }
+        if (!arcaneCore$upgradeLevelManaged && hasThermalUpgrade) {
+            arcaneCore$upgradeLevelManaged = true;
+            // If an old tile was saved before the managed-state NBT was
+            // introduced, infer the base from the kits that remain. This is
+            // only a legacy fallback; normal installations capture the base
+            // before the first kit changes the level.
+            if (!arcaneCore$baseLevelCaptured) {
                 arcaneCore$baseUpgradeLevel = arcaneCore$inferBaseUpgradeLevel(augments);
                 arcaneCore$baseCreative = isCreative;
+                arcaneCore$baseLevelCaptured = true;
             }
         }
         if (!arcaneCore$upgradeLevelManaged) {
@@ -316,7 +336,11 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
             nextAugments[i] = oldStack == null || oldStack.isEmpty()
                     ? ItemStack.EMPTY : oldStack.copy();
         }
-        if (targetSlots < oldAugments.length) {
+        // The non-exact path is allowed to update the level while an old
+        // container still exists, but must not move or return any slot item.
+        // Returning here changes the player's inventory during slotClick and
+        // is the source of both backpack reordering and stale downgrade state.
+        if (exactResize && targetSlots < oldAugments.length) {
             for (int i = targetSlots; i < oldAugments.length; i++) {
                 if (oldAugments[i] != null && !oldAugments[i].isEmpty()) {
                     ThermalUpgradeSlotLogic.returnStackToPlayerOrDrop(
@@ -336,6 +360,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
     private void arcaneCore$readUpgradeState(NBTTagCompound nbt, CallbackInfo callbackInfo) {
         arcaneCore$levelBeforeNbt = level;
         arcaneCore$upgradeLevelManaged = nbt.getBoolean("ArcaneUpgradeLevelManaged");
+        arcaneCore$baseLevelCaptured = arcaneCore$upgradeLevelManaged;
         arcaneCore$baseUpgradeLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX,
                 nbt.getInteger("ArcaneUpgradeBaseLevel")));
         arcaneCore$baseCreative = nbt.getBoolean("ArcaneUpgradeBaseCreative");

@@ -142,7 +142,9 @@ public final class ThermalUpgradeSlotLogic {
             if (!isUpgrade(slots[source])) {
                 continue;
             }
-            while (destination < targetSlots && !slots[destination].isEmpty()) {
+            while (destination < targetSlots
+                    && slots[destination] != null
+                    && !slots[destination].isEmpty()) {
                 destination++;
             }
             if (destination >= targetSlots) {
