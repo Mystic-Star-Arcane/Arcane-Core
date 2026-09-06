@@ -29,6 +29,8 @@ import net.minecraft.world.World;
 public final class ThermalUpgradeMutationCoordinator {
     private static final ThreadLocal<Container> ACTIVE = new ThreadLocal<>();
     private static final Map<EntityPlayerMP, Pending> PENDING = new IdentityHashMap<>();
+    private static final Map<Container, ContainerSnapshot> CONTAINER_SNAPSHOTS =
+            new java.util.WeakHashMap<>();
 
     private ThermalUpgradeMutationCoordinator() {
     }
@@ -95,8 +97,11 @@ public final class ThermalUpgradeMutationCoordinator {
         }
         EntityPlayerMP serverPlayer = (EntityPlayerMP) player;
         Container container = serverPlayer.openContainer;
+        boolean sameTile = container != null
+                && (findAugmentable(container) == tile
+                || ThermalUpgradeContainerTracker.contains(container, tile));
         if (container == null || container == serverPlayer.inventoryContainer
-                || findAugmentable(container) != tile) {
+                || !sameTile) {
             tile.updateAugmentStatus();
             ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(tile);
             ThermalUpgradeGuiRestart.refreshTileState(tile);
@@ -107,6 +112,57 @@ public final class ThermalUpgradeMutationCoordinator {
         }
         queue(serverPlayer, container, tile, -1,
                 PlayerInventorySnapshot.take(serverPlayer));
+    }
+
+    /** Records the real augment array exposed by an open Thermal container. */
+    public static void rememberContainer(Container container, IAugmentable tile) {
+        if (container == null || tile == null) {
+            return;
+        }
+        synchronized (CONTAINER_SNAPSHOTS) {
+            CONTAINER_SNAPSHOTS.put(container, ContainerSnapshot.capture(container));
+        }
+    }
+
+    /**
+     * Detects slot mutations even when the runtime does not expose the MCP
+     * Container.slotClick name. This is called after Thermal's own container
+     * synchronization and therefore has the exact old/new slot state.
+     */
+    public static void observeContainer(Container container, IAugmentable tile) {
+        if (container == null || tile == null) {
+            return;
+        }
+        ContainerSnapshot current = ContainerSnapshot.capture(container);
+        ContainerSnapshot previous;
+        synchronized (CONTAINER_SNAPSHOTS) {
+            previous = CONTAINER_SNAPSHOTS.put(container, current);
+        }
+        if (previous == null || !previous.changed(current)) {
+            return;
+        }
+        EntityPlayerMP player = findOpenPlayer(container, tile);
+        if (player == null || isPlayerPending(player) || isTilePending(tile)) {
+            return;
+        }
+        queue(player, container, tile, previous.removedLevel(current),
+                PlayerInventorySnapshot.take(player));
+    }
+
+    private static EntityPlayerMP findOpenPlayer(Container container, IAugmentable tile) {
+        if (!(tile instanceof TileEntity)) {
+            return null;
+        }
+        World world = ((TileEntity) tile).getWorld();
+        if (world == null) {
+            return null;
+        }
+        for (EntityPlayer player : world.playerEntities) {
+            if (player instanceof EntityPlayerMP && player.openContainer == container) {
+                return (EntityPlayerMP) player;
+            }
+        }
+        return null;
     }
 
     /** Prevents a second click from being processed before the first GUI transaction reopens. */
@@ -509,6 +565,51 @@ public final class ThermalUpgradeMutationCoordinator {
 
     private static ItemStack copy(ItemStack stack) {
         return stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
+    }
+
+    private static final class ContainerSnapshot {
+        private final Map<Slot, ItemStack> slots;
+
+        private ContainerSnapshot(Map<Slot, ItemStack> slots) {
+            this.slots = slots;
+        }
+
+        private static ContainerSnapshot capture(Container container) {
+            Map<Slot, ItemStack> slots = new IdentityHashMap<>();
+            for (Slot slot : container.inventorySlots) {
+                if (slot != null && slot.getClass().getName().contains("SlotAugment")) {
+                    slots.put(slot, copy(slot.getStack()));
+                }
+            }
+            return new ContainerSnapshot(slots);
+        }
+
+        private boolean changed(ContainerSnapshot current) {
+            for (Map.Entry<Slot, ItemStack> entry : slots.entrySet()) {
+                if (!ClickSnapshot.same(entry.getValue(), current.slots.get(entry.getKey()))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private int removedLevel(ContainerSnapshot current) {
+            int result = -1;
+            for (Map.Entry<Slot, ItemStack> entry : slots.entrySet()) {
+                ItemStack before = entry.getValue();
+                ItemStack after = current.slots.get(entry.getKey());
+                if (before == null || before.isEmpty()
+                        || after != null && !after.isEmpty()
+                        || ClickSnapshot.same(before, after)) {
+                    continue;
+                }
+                int level = ThermalUpgradeSlotLogic.getUpgradeLevel(before);
+                if (level >= 0) {
+                    result = result < 0 ? level : Math.min(result, level);
+                }
+            }
+            return result;
+        }
     }
 
     private static final class PlayerInventorySnapshot {

@@ -124,21 +124,14 @@ public abstract class ThermalUpgradeSlotMixin {
     }
 
     @Inject(method = "decrStackSize", at = @At("RETURN"), remap = false)
-    private void arcaneCore$requestRestartAfterRemoval(int amount,
-                                                        CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (ThermalUpgradeMutationCoordinator.isSlotClickActive()) {
-            return;
-        }
-        ItemStack removed = callbackInfo.getReturnValue();
-        if (removed != null && ThermalUpgradeSlotLogic.isUpgrade(removed)
-                && arcaneCore$myTile != null) {
-            ThermalUpgradeGuiRestart.requestGuiRestartAfterRemoval(
-                    arcaneCore$myTile, ThermalUpgradeSlotLogic.getUpgradeLevel(removed));
-        }
+    private void arcaneCore$observeRemoval(int amount,
+                                            CallbackInfoReturnable<ItemStack> callbackInfo) {
+        // ThermalUpgradeMutationCoordinator observes the complete container
+        // state after the click; do not schedule a second legacy restart here.
     }
 
     @Inject(method = "onSlotChanged", at = @At("RETURN"), remap = false)
-    private void arcaneCore$requestRestartAfterChange(CallbackInfo callbackInfo) {
+    private void arcaneCore$refreshAfterChange(CallbackInfo callbackInfo) {
         if (ThermalUpgradeMutationCoordinator.isSlotClickActive()) {
             return;
         }
@@ -146,7 +139,6 @@ public abstract class ThermalUpgradeSlotMixin {
         if (ThermalUpgradeSlotLogic.isUpgrade(current)
                 || ThermalUpgradeSlotLogic.isUpgrade(arcaneCore$lastStack)) {
             ThermalUpgradeGuiRestart.refreshTileState(arcaneCore$myTile);
-            ThermalUpgradeGuiRestart.requestGuiRestart(arcaneCore$myTile);
         }
         arcaneCore$lastStack = current.copy();
     }

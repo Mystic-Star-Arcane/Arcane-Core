@@ -1,6 +1,6 @@
 package com.arcanecore.mixin;
 
-import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
+import com.arcanecore.thermal.ThermalUpgradeMutationCoordinator;
 import com.arcanecore.thermal.ThermalUpgradeContainerTracker;
 import cofh.api.core.IAugmentable;
 import cofh.core.block.TileCore;
@@ -32,16 +32,19 @@ public abstract class ThermalUpgradeContainerMixin {
         if (baseTile instanceof IAugmentable) {
             ThermalUpgradeContainerTracker.registerContainer(
                     (Container) (Object) this, (IAugmentable) baseTile);
+            ThermalUpgradeMutationCoordinator.rememberContainer(
+                    (Container) (Object) this, (IAugmentable) baseTile);
         }
     }
 
     @Inject(method = "detectAndSendChanges", at = @At("RETURN"), remap = false)
     private void arcaneCore$restartAfterAugmentChange(CallbackInfo callbackInfo) {
         if (baseTile instanceof IAugmentable) {
+            IAugmentable tile = (IAugmentable) baseTile;
             ThermalUpgradeContainerTracker.registerContainer(
-                    (Container) (Object) this, (IAugmentable) baseTile);
+                    (Container) (Object) this, tile);
+            ThermalUpgradeMutationCoordinator.observeContainer(
+                    (Container) (Object) this, tile);
         }
-        ThermalUpgradeGuiRestart.processContainer(
-                (ContainerTileAugmentable) (Object) this, baseTile);
     }
 }
