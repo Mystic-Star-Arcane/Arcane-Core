@@ -31,16 +31,11 @@ public abstract class ThermalUpgradeContainerMixin {
      * array before Thermal calculates its slot count; never edit the
      * container's player-inventory slots.
      */
-    @Inject(method = "<init>(Lnet/minecraft/entity/player/InventoryPlayer;Lnet/minecraft/tileentity/TileEntity;ZZ)V",
-            at = @At("HEAD"), remap = false)
-    private void arcaneCore$prepareClientAugmentSlots(InventoryPlayer inventory,
-                                                       TileEntity tile,
-                                                       boolean hasAugmentSlots,
-                                                       boolean hasPlayerInventory,
-                                                       CallbackInfo callbackInfo) {
-        if (tile instanceof IAugmentable) {
+    @Inject(method = "addAugmentSlots", at = @At("HEAD"), remap = false)
+    private void arcaneCore$prepareClientAugmentSlots(CallbackInfo callbackInfo) {
+        if (baseTile instanceof IAugmentable) {
             ThermalUpgradeGuiRestart.prepareClientAugmentSlots(
-                    (IAugmentable) tile);
+                    (IAugmentable) baseTile);
         }
     }
 
