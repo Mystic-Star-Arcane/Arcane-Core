@@ -47,6 +47,28 @@ public final class ThermalUpgradeGuiRestart {
     private ThermalUpgradeGuiRestart() {
     }
 
+    /**
+     * The server closes and recreates the Thermal container during a
+     * downgrade. On the client the tile packet can arrive before the new
+     * container constructor, while the old augment array is still cached.
+     * Normalize that client array before ContainerTileAugmentable builds its
+     * SlotAugment and player-inventory slot list; otherwise the client creates
+     * phantom high-index augment slots and shifts the visible inventory.
+     */
+    public static void prepareClientAugmentSlots(IAugmentable tile) {
+        if (!(tile instanceof TileEntity)
+                || ((TileEntity) tile).getWorld() == null
+                || !((TileEntity) tile).getWorld().isRemote) {
+            return;
+        }
+        normalizeAugmentSlotsForTransition(tile);
+        TileEntity tileEntity = (TileEntity) tile;
+        tileEntity.getWorld().markBlockRangeForRenderUpdate(
+                tileEntity.getPos().getX(), tileEntity.getPos().getY(),
+                tileEntity.getPos().getZ(), tileEntity.getPos().getX(),
+                tileEntity.getPos().getY(), tileEntity.getPos().getZ());
+    }
+
     public static void requestGuiRestart(IAugmentable tile) {
         if (ThermalUpgradeMutationCoordinator.isTilePending(tile)) {
             return;

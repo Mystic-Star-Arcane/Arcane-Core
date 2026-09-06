@@ -2,6 +2,7 @@ package com.arcanecore.mixin;
 
 import com.arcanecore.thermal.ThermalUpgradeMutationCoordinator;
 import com.arcanecore.thermal.ThermalUpgradeContainerTracker;
+import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import cofh.api.core.IAugmentable;
 import cofh.core.block.TileCore;
 import cofh.core.gui.container.ContainerTileAugmentable;
@@ -21,6 +22,19 @@ public abstract class ThermalUpgradeContainerMixin {
     @Shadow(remap = false)
     @Final
     protected TileCore baseTile;
+
+    @Inject(method = "<init>(Lnet/minecraft/entity/player/InventoryPlayer;Lnet/minecraft/tileentity/TileEntity;ZZ)V",
+            at = @At("HEAD"), remap = false)
+    private void arcaneCore$prepareClientAugmentSlots(InventoryPlayer inventory,
+                                                       TileEntity tile,
+                                                       boolean hasAugmentSlots,
+                                                       boolean hasPlayerInventory,
+                                                       CallbackInfo callbackInfo) {
+        if (tile instanceof IAugmentable) {
+            ThermalUpgradeGuiRestart.prepareClientAugmentSlots(
+                    (IAugmentable) tile);
+        }
+    }
 
     @Inject(method = "<init>(Lnet/minecraft/entity/player/InventoryPlayer;Lnet/minecraft/tileentity/TileEntity;ZZ)V",
             at = @At("RETURN"), remap = false)
