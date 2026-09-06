@@ -4,7 +4,10 @@ import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import com.arcanecore.thermal.ThermalUpgradeContainerTracker;
 import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
 import com.arcanecore.thermal.ThermalUpgradeMutationCoordinator;
+import com.arcanecore.thermal.IArcaneUpgradeState;
 import cofh.api.core.IAugmentable;
+import cofh.api.tileentity.IUpgradeable;
+import cofh.core.block.TileAugmentableSecure;
 import cofh.core.gui.slot.SlotAugment;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Slot;
@@ -36,6 +39,27 @@ public abstract class ThermalUpgradeSlotMixin {
         arcaneCore$slotIndex = slotIndex;
         arcaneCore$lastStack = arcaneCore$currentStack().copy();
         ThermalUpgradeContainerTracker.register((Slot) (Object) this, tile);
+    }
+
+    /**
+     * Capture the machine level before SlotAugment writes the first Thermal
+     * upgrade into the array.  A conversion kit can jump several levels, so
+     * inferring the base after the write would lose the real pre-upgrade tier.
+     */
+    @Inject(method = "putStack", at = @At("HEAD"), remap = false)
+    private void arcaneCore$captureBaseBeforeUpgradeWrite(ItemStack stack,
+                                                            CallbackInfo callbackInfo) {
+        if (arcaneCore$myTile == null
+                || !(arcaneCore$myTile instanceof IArcaneUpgradeState)
+                || !(arcaneCore$myTile instanceof IUpgradeable)
+                || !(arcaneCore$myTile instanceof TileAugmentableSecure)
+                || !ThermalUpgradeSlotLogic.isUpgrade(stack)) {
+            return;
+        }
+        IArcaneUpgradeState state = (IArcaneUpgradeState) arcaneCore$myTile;
+        state.arcaneCore$initializeUpgradeState(
+                ((IUpgradeable) arcaneCore$myTile).getLevel(),
+                ((TileAugmentableSecure) arcaneCore$myTile).isCreative);
     }
 
     @Unique
@@ -120,6 +144,24 @@ public abstract class ThermalUpgradeSlotMixin {
                                                     CallbackInfoReturnable<ItemStack> callbackInfo) {
         if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
+        }
+    }
+
+    /**
+     * Observe a removal before SlotAugment invokes updateAugmentStatus().
+     * That update may already lower the machine level, which otherwise makes
+     * it impossible to identify the first removed kit and cascade-remove all
+     * dependent higher tiers reliably.
+     */
+    @Inject(method = "onSlotChanged", at = @At("HEAD"), remap = false)
+    private void arcaneCore$observeRemovalBeforeThermalRecalculation(
+            CallbackInfo callbackInfo) {
+        ItemStack current = arcaneCore$currentStack();
+        if (ThermalUpgradeSlotLogic.isUpgrade(arcaneCore$lastStack)
+                && (current == null || current.isEmpty())) {
+            ThermalUpgradeMutationCoordinator.observeSlotMutation(
+                    arcaneCore$myTile,
+                    ThermalUpgradeSlotLogic.getUpgradeLevel(arcaneCore$lastStack));
         }
     }
 
