@@ -5,10 +5,13 @@ import cofh.core.block.TileAugmentableSecure;
 import cofh.core.block.TileCore;
 import cofh.core.gui.container.ContainerTileAugmentable;
 import cofh.api.tileentity.IUpgradeable;
+import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
@@ -231,12 +234,32 @@ public final class ThermalUpgradeGuiRestart {
         }
         core.markChunkDirty();
         core.callBlockUpdate();
-        world.notifyBlockUpdate(core.getPos(), world.getBlockState(core.getPos()),
-                world.getBlockState(core.getPos()), 3);
+        IBlockState state = world.getBlockState(core.getPos());
+        world.notifyBlockUpdate(core.getPos(), state, state, 3);
         world.markBlockRangeForRenderUpdate(
                 core.getPos().getX(), core.getPos().getY(), core.getPos().getZ(),
                 core.getPos().getX(), core.getPos().getY(), core.getPos().getZ());
         core.sendTilePacket(Side.CLIENT);
+        sendImmediateTileUpdate(core, world);
+    }
+
+    /** Sends the final level NBT directly to nearby clients before reopening the GUI. */
+    private static void sendImmediateTileUpdate(TileCore core, World world) {
+        NBTTagCompound tag = new NBTTagCompound();
+        core.writeToNBT(tag);
+        SPacketUpdateTileEntity packet = new SPacketUpdateTileEntity(
+                core.getPos(), 0, tag);
+        for (EntityPlayer player : world.playerEntities) {
+            if (!(player instanceof EntityPlayerMP)) {
+                continue;
+            }
+            double dx = player.posX - (core.getPos().getX() + 0.5D);
+            double dy = player.posY - (core.getPos().getY() + 0.5D);
+            double dz = player.posZ - (core.getPos().getZ() + 0.5D);
+            if (dx * dx + dy * dy + dz * dz <= 4096.0D) {
+                ((EntityPlayerMP) player).connection.sendPacket(packet);
+            }
+        }
     }
 
     /** Shrinks the backing array after the old GUI has been closed. */

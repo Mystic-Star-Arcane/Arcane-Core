@@ -37,6 +37,14 @@ public abstract class ThermalUpgradeContainerMixin {
         }
     }
 
+    @Inject(method = "detectAndSendChanges", at = @At("HEAD"), remap = false)
+    private void arcaneCore$rememberBeforeChanges(CallbackInfo callbackInfo) {
+        if (baseTile instanceof IAugmentable) {
+            ThermalUpgradeMutationCoordinator.rememberContainer(
+                    (Container) (Object) this, (IAugmentable) baseTile);
+        }
+    }
+
     @Inject(method = "detectAndSendChanges", at = @At("RETURN"), remap = false)
     private void arcaneCore$restartAfterAugmentChange(CallbackInfo callbackInfo) {
         if (baseTile instanceof IAugmentable) {

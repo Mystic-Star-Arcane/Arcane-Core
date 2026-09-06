@@ -44,14 +44,24 @@ public final class ThermalUpgradeSlotLogic {
             return true;
         }
         boolean baseCreative = ((TileAugmentableSecure) tile).isCreative;
-        synchronized (PENDING_BASE_STATES) {
-            PENDING_BASE_STATES.put(tile, new PendingBaseState(currentLevel, baseCreative));
+        boolean initializedDirectly = false;
+        if (tile instanceof IArcaneUpgradeState) {
+            ((IArcaneUpgradeState) tile).arcaneCore$initializeUpgradeState(
+                    currentLevel, baseCreative);
+            initializedDirectly = true;
+        } else {
+            synchronized (PENDING_BASE_STATES) {
+                PENDING_BASE_STATES.put(tile,
+                        new PendingBaseState(currentLevel, baseCreative));
+            }
         }
         if (setMachineLevel(tile, targetLevel)) {
             return true;
         }
-        synchronized (PENDING_BASE_STATES) {
-            PENDING_BASE_STATES.remove(tile);
+        if (!initializedDirectly) {
+            synchronized (PENDING_BASE_STATES) {
+                PENDING_BASE_STATES.remove(tile);
+            }
         }
         return false;
     }

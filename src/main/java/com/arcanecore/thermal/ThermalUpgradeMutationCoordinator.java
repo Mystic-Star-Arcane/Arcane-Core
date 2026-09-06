@@ -149,6 +149,29 @@ public final class ThermalUpgradeMutationCoordinator {
                 PlayerInventorySnapshot.take(player));
     }
 
+    /**
+     * Fallback for SlotAugment implementations which do not invoke the
+     * container synchronization hook for a removal. The slot callback runs
+     * after the stack has been removed, so the same safe close/reopen
+     * transaction can be used without relying on an obfuscated slotClick name.
+     */
+    public static void observeSlotMutation(IAugmentable tile, int removedLevel) {
+        if (!(tile instanceof TileEntity)) {
+            return;
+        }
+        World world = ((TileEntity) tile).getWorld();
+        if (world == null || world.isRemote) {
+            return;
+        }
+        EntityPlayerMP player = findOpenPlayer(tile);
+        if (player == null || player.openContainer == player.inventoryContainer
+                || isPlayerPending(player)) {
+            return;
+        }
+        queue(player, player.openContainer, tile, removedLevel,
+                PlayerInventorySnapshot.take(player));
+    }
+
     private static EntityPlayerMP findOpenPlayer(Container container, IAugmentable tile) {
         if (!(tile instanceof TileEntity)) {
             return null;
@@ -159,6 +182,29 @@ public final class ThermalUpgradeMutationCoordinator {
         }
         for (EntityPlayer player : world.playerEntities) {
             if (player instanceof EntityPlayerMP && player.openContainer == container) {
+                return (EntityPlayerMP) player;
+            }
+        }
+        return null;
+    }
+
+    private static EntityPlayerMP findOpenPlayer(IAugmentable tile) {
+        if (!(tile instanceof TileEntity)) {
+            return null;
+        }
+        World world = ((TileEntity) tile).getWorld();
+        if (world == null) {
+            return null;
+        }
+        for (EntityPlayer player : world.playerEntities) {
+            if (!(player instanceof EntityPlayerMP)
+                    || player.openContainer == null
+                    || player.openContainer == player.inventoryContainer) {
+                continue;
+            }
+            Container container = player.openContainer;
+            if (findAugmentable(container) == tile
+                    || ThermalUpgradeContainerTracker.contains(container, tile)) {
                 return (EntityPlayerMP) player;
             }
         }

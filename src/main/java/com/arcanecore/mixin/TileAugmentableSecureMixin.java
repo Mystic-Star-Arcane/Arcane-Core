@@ -4,6 +4,7 @@ import com.arcanecore.thermal.ParallelAugmentLogic;
 import com.arcanecore.thermal.ReceptionCoilLogic;
 import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
 import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
+import com.arcanecore.thermal.IArcaneUpgradeState;
 import cofh.api.core.IAugmentable;
 import cofh.core.block.TileAugmentableSecure;
 import cofh.core.init.CoreProps;
@@ -25,7 +26,7 @@ import java.util.Arrays;
 
 /** Validates custom augments and makes Thermal upgrade items live in the original augment slots. */
 @Mixin(value = TileAugmentableSecure.class, remap = false)
-public abstract class TileAugmentableSecureMixin {
+public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState {
     @Shadow(remap = false)
     protected ItemStack[] augments;
 
@@ -61,6 +62,21 @@ public abstract class TileAugmentableSecureMixin {
 
     @Unique
     private boolean arcaneCore$baseCreative;
+
+    /**
+     * Establishes the pre-upgrade level before a right-click installation
+     * changes the Thermal tile level. Without this, an early update callback
+     * can record the already-upgraded level as the base and make a later
+     * removal unable to downgrade the machine.
+     */
+    @Override
+    @Unique
+    public void arcaneCore$initializeUpgradeState(int baseLevel, boolean creative) {
+        arcaneCore$upgradeLevelManaged = true;
+        arcaneCore$baseUpgradeLevel = Math.max(0,
+                Math.min(CoreProps.LEVEL_MAX, baseLevel));
+        arcaneCore$baseCreative = creative;
+    }
 
     @Inject(
             method = "isValidAugment(Lnet/minecraft/item/ItemStack;)Z",
