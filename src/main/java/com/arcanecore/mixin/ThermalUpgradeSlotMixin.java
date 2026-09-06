@@ -1,8 +1,8 @@
 package com.arcanecore.mixin;
 
-import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import com.arcanecore.thermal.ThermalUpgradeContainerTracker;
 import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
+import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import com.arcanecore.thermal.ThermalUpgradeMutationCoordinator;
 import com.arcanecore.thermal.IArcaneUpgradeState;
 import cofh.api.core.IAugmentable;
@@ -38,7 +38,6 @@ public abstract class ThermalUpgradeSlotMixin {
         arcaneCore$myTile = tile;
         arcaneCore$slotIndex = slotIndex;
         arcaneCore$lastStack = arcaneCore$currentStack().copy();
-        ThermalUpgradeGuiRestart.prepareClientAugmentSlots(arcaneCore$myTile);
         ThermalUpgradeContainerTracker.register((Slot) (Object) this, tile);
     }
 
