@@ -17,6 +17,7 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -427,8 +428,10 @@ public final class ThermalUpgradeMutationCoordinator {
         // simulated break/place refresh before constructing the replacement
         // Thermal container, so both the client model and the real augment
         // slot array are rebuilt from the downgraded level.
-        simulateBreakAndPlaceRefresh(pending.tile, player);
-        openGui(pending.tile, player);
+        IAugmentable reopenedTile = pending.removedLevel >= 0
+                ? simulateBreakAndPlaceRefresh(pending.tile, player)
+                : pending.tile;
+        openGui(reopenedTile == null ? pending.tile : reopenedTile, player);
         restoreCursorAndSync(pending);
         completePending(pending);
     }
@@ -467,40 +470,61 @@ public final class ThermalUpgradeMutationCoordinator {
                 pos.getX(), pos.getY(), pos.getZ());
     }
 
-    private static void simulateBreakAndPlaceRefresh(IAugmentable tile,
-                                                    EntityPlayerMP player) {
+    private static IAugmentable simulateBreakAndPlaceRefresh(IAugmentable tile,
+                                                              EntityPlayerMP player) {
         if (!(tile instanceof TileEntity)) {
-            return;
+            return tile;
         }
-        TileEntity tileEntity = (TileEntity) tile;
-        World world = tileEntity.getWorld();
-        BlockPos pos = tileEntity.getPos();
+        TileEntity oldTile = (TileEntity) tile;
+        World world = oldTile.getWorld();
+        BlockPos pos = oldTile.getPos();
         if (world == null || pos == null || world.isRemote) {
-            return;
+            return tile;
         }
 
-        // This is the safe equivalent of breaking and placing the same
-        // machine: re-submit the exact block state, invalidate the old block
-        // render/container state, and send fresh block + tile packets. The
-        // TileEntity/NBT itself is preserved, so the machine contents and
-        // upgrades are not destroyed by the refresh.
-        IBlockState state = world.getBlockState(pos);
-        world.setBlockState(pos, state, 3);
-        world.notifyBlockUpdate(pos, state, state, 3);
+        IBlockState oldState = world.getBlockState(pos);
+        NBTTagCompound tileData = new NBTTagCompound();
+        oldTile.writeToNBT(tileData);
+
+        // Match the Crescent Hammer lifecycle: remove the block first, then
+        // place the same block state back at the same position. We keep the
+        // serialized TileEntity data so inventories, energy, and upgrades
+        // survive the simulated dismantle/place operation.
+        world.setBlockToAir(pos);
+        world.setBlockState(pos, oldState, 3);
+        TileEntity newTile = world.getTileEntity(pos);
+        if (newTile == null) {
+            newTile = oldTile;
+            newTile.setWorld(world);
+            newTile.setPos(pos);
+            world.setTileEntity(pos, newTile);
+        }
+        newTile.setWorld(world);
+        newTile.setPos(pos);
+        newTile.readFromNBT(tileData);
+        world.setTileEntity(pos, newTile);
+
+        if (newTile instanceof IAugmentable) {
+            ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(
+                    (IAugmentable) newTile);
+        }
+        world.notifyBlockUpdate(pos, oldState, oldState, 3);
         world.markBlockRangeForRenderUpdate(
                 pos.getX(), pos.getY(), pos.getZ(),
                 pos.getX(), pos.getY(), pos.getZ());
-        world.updateComparatorOutputLevel(pos, state.getBlock());
-        tileEntity.markDirty();
-        if (tileEntity instanceof TileCore) {
-            TileCore core = (TileCore) tileEntity;
+        world.updateComparatorOutputLevel(pos, oldState.getBlock());
+        newTile.markDirty();
+        if (newTile instanceof TileCore) {
+            TileCore core = (TileCore) newTile;
             core.callBlockUpdate();
             core.sendTilePacket(net.minecraftforge.fml.relauncher.Side.CLIENT);
         }
-        if (player.connection != null) {
+        if (player != null && player.connection != null) {
             player.connection.sendPacket(
                     new net.minecraft.network.play.server.SPacketBlockChange(world, pos));
         }
+        return newTile instanceof IAugmentable
+                ? (IAugmentable) newTile : tile;
     }
 
     private static boolean openGui(Object tile, EntityPlayer player) {
