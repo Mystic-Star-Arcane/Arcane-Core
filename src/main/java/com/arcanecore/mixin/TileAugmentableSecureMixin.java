@@ -235,7 +235,11 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
     @Inject(method = "setLevel(I)Z", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$resizeAugmentSlotsSafely(int requestedLevel,
                                                       CallbackInfoReturnable<Boolean> callbackInfo) {
-        boolean exactResize = ThermalUpgradeGuiRestart.isExactResizeRequested();
+        TileEntity tileEntity = (TileEntity) (Object) this;
+        boolean clientStateSync = tileEntity.getWorld() != null
+                && tileEntity.getWorld().isRemote;
+        boolean exactResize = ThermalUpgradeGuiRestart.isExactResizeRequested()
+                || clientStateSync;
         if (!arcaneCore$upgradeLevelManaged && !exactResize) {
             return;
         }
@@ -247,7 +251,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         // slots until the GUI closes, and its original getStack() indexes the
         // array directly. The logical slot count is still controlled by the
         // machine level when a new container is created.
-        int backingSlots = ThermalUpgradeGuiRestart.isExactResizeRequested()
+        int backingSlots = exactResize
                 ? targetSlots : Math.max(targetSlots, oldAugments.length);
         if (exactResize) {
             ThermalUpgradeSlotLogic.compactUpgradeItemsForSlots(oldAugments, targetSlots);
@@ -318,8 +322,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
     private void arcaneCore$refreshClientModelAfterTilePacket(PacketBase payload,
                                                                 CallbackInfo callbackInfo) {
         TileEntity tile = (TileEntity) (Object) this;
-        if (tile.getWorld() == null || !tile.getWorld().isRemote
-                || arcaneCore$levelBeforeTilePacket == level) {
+        if (tile.getWorld() == null || !tile.getWorld().isRemote) {
             return;
         }
         ((TileCore) (Object) this).callBlockUpdate();

@@ -151,6 +151,24 @@ public final class ThermalUpgradeMutationCoordinator {
     }
 
     /**
+     * Server-tick fallback for runtimes where Container.slotClick or
+     * detectAndSendChanges is not exposed under the name used by the Mixin
+     * environment. The open Thermal container is sampled once per player
+     * tick, so both installation and removal use the same transition path.
+     */
+    public static void observePlayer(EntityPlayerMP player) {
+        if (player == null || player.world == null || player.world.isRemote
+                || player.openContainer == null
+                || player.openContainer == player.inventoryContainer) {
+            return;
+        }
+        Object candidate = findAugmentable(player.openContainer);
+        if (candidate instanceof IAugmentable) {
+            observeContainer(player.openContainer, (IAugmentable) candidate);
+        }
+    }
+
+    /**
      * Fallback for SlotAugment implementations which do not invoke the
      * container synchronization hook for a removal. The slot callback runs
      * after the stack has been removed, so the same safe close/reopen

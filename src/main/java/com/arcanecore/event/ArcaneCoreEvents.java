@@ -4,6 +4,7 @@ import com.arcanecore.ArcaneCore;
 import com.arcanecore.item.ItemAutoScribingTools;
 import com.arcanecore.research.AutomaticScribingAction;
 import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
+import com.arcanecore.thermal.ThermalUpgradeMutationCoordinator;
 import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -52,6 +53,7 @@ public final class ArcaneCoreEvents {
             return;
         }
         if (event.player instanceof EntityPlayerMP) {
+            ThermalUpgradeMutationCoordinator.observePlayer((EntityPlayerMP) event.player);
             ThermalUpgradeGuiRestart.processPendingForPlayer((EntityPlayerMP) event.player);
         }
         int rechargeTicks = event.player.getEntityData().getInteger(RECHARGE_TICKS_KEY) + 1;
