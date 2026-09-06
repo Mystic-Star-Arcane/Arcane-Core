@@ -353,7 +353,6 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
                 if (oldAugments[i] != null && !oldAugments[i].isEmpty()) {
                     ThermalUpgradeSlotLogic.returnStackToPlayerOrDrop(
                             (TileEntity) (Object) this, oldAugments[i]);
-                    nextAugments[i] = ItemStack.EMPTY;
                 }
             }
         }
