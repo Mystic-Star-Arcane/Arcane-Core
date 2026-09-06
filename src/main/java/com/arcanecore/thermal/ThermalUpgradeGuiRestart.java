@@ -240,7 +240,6 @@ public final class ThermalUpgradeGuiRestart {
                 core.getPos().getX(), core.getPos().getY(), core.getPos().getZ(),
                 core.getPos().getX(), core.getPos().getY(), core.getPos().getZ());
         core.sendTilePacket(Side.CLIENT);
-        sendImmediateTileUpdate(core, world);
     }
 
     /** Sends the final level NBT directly to nearby clients before reopening the GUI. */
