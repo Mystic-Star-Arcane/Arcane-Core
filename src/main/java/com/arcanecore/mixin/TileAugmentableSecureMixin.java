@@ -216,10 +216,14 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
             return;
         }
 
-        int targetLevel = ThermalUpgradeSlotLogic.getEffectiveLevel(augments, arcaneCore$baseUpgradeLevel);
-        ThermalUpgradeSlotLogic.removeInvalidIncrementalUpgrades(
-                (IAugmentable) (Object) this, targetLevel);
-        targetLevel = ThermalUpgradeSlotLogic.getEffectiveLevel(augments, arcaneCore$baseUpgradeLevel);
+        // Do not evict dependent kits from here. SlotAugment calls this method
+        // while Container.slotClick is still moving the cursor stack. Returning
+        // items to the player at this point changes the inventory order before
+        // the mutation coordinator can snapshot it. The coordinator performs
+        // this cleanup after the old GUI has been closed, inside its return
+        // transaction.
+        int targetLevel = ThermalUpgradeSlotLogic.getEffectiveLevel(
+                augments, arcaneCore$baseUpgradeLevel);
         if (targetLevel != level) {
             setLevel(targetLevel);
         }

@@ -382,9 +382,11 @@ public final class ThermalUpgradeSlotLogic {
             removeHigherLevelUpgrades(tile, removedLevel);
         }
         tile.updateAugmentStatus();
-        // updateAugmentStatus can remove invalid incremental kits and change
-        // the level during the same call. Re-evaluate once more so the final
-        // level is based only on the kits that are still present.
+        // Remove any dependent incremental kit only after the old GUI has been
+        // closed. The caller owns the return transaction, so this cannot
+        // reorder the player's existing inventory while slotClick is active.
+        removeInvalidIncrementalUpgrades(tile,
+                ((IUpgradeable) tile).getLevel());
         tile.updateAugmentStatus();
         if (tile instanceof TileEntity) {
             ((TileEntity) tile).markDirty();

@@ -332,12 +332,12 @@ public final class ThermalUpgradeMutationCoordinator {
 
         ThermalUpgradeSlotLogic.beginReturnTransaction(player);
         try {
-            if (pending.removedLevel >= 0) {
-                ThermalUpgradeSlotLogic.reconcileAfterMutation(
-                        pending.tile, pending.removedLevel);
-            } else {
-                pending.tile.updateAugmentStatus();
-            }
+            // All mutations, including installations detected by the
+            // fallback observers, use the same final-state reconciliation.
+            // This also removes invalid dependent kits after the old
+            // container has closed and the inventory snapshot is restored.
+            ThermalUpgradeSlotLogic.reconcileAfterMutation(
+                    pending.tile, pending.removedLevel);
             // This is the only point at which the real backing array is resized.
             // Keep the deterministic return transaction active because exact
             // shrinking can also evict an item from an old high-index slot.
