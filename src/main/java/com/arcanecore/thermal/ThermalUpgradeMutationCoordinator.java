@@ -284,10 +284,37 @@ public final class ThermalUpgradeMutationCoordinator {
             inventoryBefore = PRE_CLICK_INVENTORIES.get(container);
         }
         if (inventoryBefore == null) {
+            inventoryBefore = getObservedInventoryBefore(player, container, tile);
+        }
+        if (inventoryBefore == null) {
+            synchronized (CONTAINER_SNAPSHOTS) {
+                ContainerSnapshot snapshot = CONTAINER_SNAPSHOTS.get(container);
+                if (snapshot != null) {
+                    inventoryBefore = snapshot.inventoryBefore;
+                }
+            }
+        }
+        if (inventoryBefore == null) {
+            // This is only a last-resort fallback for a container that was
+            // created before the observer saw it. Normal slot clicks have a
+            // precise PRE_CLICK snapshot; keeping this fallback preserves the
+            // existing non-GUI removal path without inventing a new order.
             inventoryBefore = inventoryAfter;
         }
         queue(player, container, tile, removedLevel, inventoryAfter,
                 inventoryBefore, true);
+    }
+
+    private static PlayerInventorySnapshot getObservedInventoryBefore(
+            EntityPlayerMP player, Container container, IAugmentable tile) {
+        synchronized (PLAYER_OBSERVATIONS) {
+            PlayerObservation observation = PLAYER_OBSERVATIONS.get(player);
+            if (observation != null && observation.container == container
+                    && observation.tile == tile) {
+                return observation.inventoryBefore;
+            }
+        }
+        return null;
     }
 
     private static EntityPlayerMP findOpenPlayer(Container container, IAugmentable tile) {
@@ -660,6 +687,11 @@ public final class ThermalUpgradeMutationCoordinator {
         // placement stack. This guarantees that setBlockState() creates a
         // fresh TileEntity instead of reopening the old nine-slot instance.
         world.setBlockToAir(pos);
+        // The dismantle API may return successfully while retaining the old
+        // TileEntity when it is used as an internal refresh. Remove both the
+        // block and its tile explicitly so the following placement creates a
+        // new backing augment array for the downgraded level.
+        world.removeTileEntity(pos);
         world.setBlockState(pos, oldState, 3);
         TileEntity newTile = world.getTileEntity(pos);
         if (newTile == null) {
