@@ -16,6 +16,7 @@ import net.minecraft.tileentity.TileEntity;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 
+import java.lang.reflect.Field;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -45,6 +46,117 @@ public final class ThermalUpgradeGuiRestart {
     }
 
     private ThermalUpgradeGuiRestart() {
+    }
+
+    /**
+     * Fixes the client-only stale augment array before Thermal constructs a
+     * replacement container. The old array can remain at nine entries after
+     * a server-side 9 -> 6 downgrade because it was kept alive for the old
+     * screen. Resizing the TileEntity itself lets Thermal create the normal
+     * six augment slots; the player's inventory slot list is never edited.
+     */
+    public static void prepareClientAugmentSlots(IAugmentable tile) {
+        if (!(tile instanceof TileEntity)
+                || ((TileEntity) tile).getWorld() == null
+                || !((TileEntity) tile).getWorld().isRemote
+                || !(tile instanceof IUpgradeable)) {
+            return;
+        }
+        ItemStack[] current = tile.getAugmentSlots();
+        int target = Math.max(0, ThermalUpgradeSlotLogic.getLogicalSlotCount(tile));
+        if (current == null || current.length == target) {
+            return;
+        }
+
+        ItemStack[] resized = new ItemStack[target];
+        for (int i = 0; i < target; i++) {
+            resized[i] = i < current.length && current[i] != null
+                    && !current[i].isEmpty() ? current[i].copy() : ItemStack.EMPTY;
+        }
+        Field augmentField = findClientAugmentArrayField(tile, current);
+        if (augmentField == null) {
+            return;
+        }
+        try {
+            augmentField.set(tile, resized);
+            resizeClientAugmentStatus(tile, target);
+        } catch (Throwable ignored) {
+            // A legacy CoFH field layout must not prevent the GUI from opening.
+        }
+    }
+
+    private static Field findClientAugmentArrayField(IAugmentable tile,
+                                                      ItemStack[] current) {
+        Field namedFallback = null;
+        Field typeFallback = null;
+        for (Class<?> type = tile.getClass(); type != null; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (field.getType() != ItemStack[].class) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    if (field.get(tile) == current) {
+                        return field;
+                    }
+                    String name = field.getName().toLowerCase();
+                    if (name.contains("augment")) {
+                        namedFallback = field;
+                    } else if (typeFallback == null) {
+                        typeFallback = field;
+                    }
+                } catch (Throwable ignored) {
+                    // Try the next superclass field.
+                }
+            }
+        }
+        return namedFallback == null ? typeFallback : namedFallback;
+    }
+
+    private static void resizeClientAugmentStatus(IAugmentable tile, int target) {
+        Field namedFallback = null;
+        Field typeFallback = null;
+        for (Class<?> type = tile.getClass(); type != null; type = type.getSuperclass()) {
+            for (Field field : type.getDeclaredFields()) {
+                if (field.getType() != boolean[].class) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    String name = field.getName().toLowerCase();
+                    if (name.contains("augment") || name.contains("status")) {
+                        namedFallback = field;
+                    } else if (typeFallback == null) {
+                        typeFallback = field;
+                    }
+                } catch (Throwable ignored) {
+                    // Try the next superclass field.
+                }
+            }
+        }
+        Field statusField = namedFallback == null ? typeFallback : namedFallback;
+        if (statusField == null) {
+            return;
+        }
+        boolean[] current;
+        try {
+            current = (boolean[]) statusField.get(tile);
+        } catch (IllegalAccessException ignored) {
+            return;
+        }
+        if (current != null && current.length == target) {
+            return;
+        }
+        boolean[] resized = new boolean[target];
+        if (current != null) {
+            System.arraycopy(current, 0, resized, 0,
+                    Math.min(current.length, resized.length));
+        }
+        try {
+            statusField.set(tile, resized);
+        } catch (IllegalAccessException ignored) {
+            // Keep the client GUI usable if a legacy field is inaccessible.
+        }
     }
 
     public static void requestGuiRestart(IAugmentable tile) {
