@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 import cofh.api.core.IAugmentable;
+import cofh.core.block.TileCore;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -421,11 +422,14 @@ public final class ThermalUpgradeMutationCoordinator {
             completePending(pending);
             return;
         }
-        if (openGui(pending.tile, player)) {
-            restoreCursorAndSync(pending);
-        } else {
-            restoreCursorAndSync(pending);
-        }
+
+        // The old GUI is closed at this point. Re-submit the block state as a
+        // simulated break/place refresh before constructing the replacement
+        // Thermal container, so both the client model and the real augment
+        // slot array are rebuilt from the downgraded level.
+        simulateBreakAndPlaceRefresh(pending.tile, player);
+        openGui(pending.tile, player);
+        restoreCursorAndSync(pending);
         completePending(pending);
     }
 
@@ -463,6 +467,42 @@ public final class ThermalUpgradeMutationCoordinator {
                 pos.getX(), pos.getY(), pos.getZ());
     }
 
+    private static void simulateBreakAndPlaceRefresh(IAugmentable tile,
+                                                    EntityPlayerMP player) {
+        if (!(tile instanceof TileEntity)) {
+            return;
+        }
+        TileEntity tileEntity = (TileEntity) tile;
+        World world = tileEntity.getWorld();
+        BlockPos pos = tileEntity.getPos();
+        if (world == null || pos == null || world.isRemote) {
+            return;
+        }
+
+        // This is the safe equivalent of breaking and placing the same
+        // machine: re-submit the exact block state, invalidate the old block
+        // render/container state, and send fresh block + tile packets. The
+        // TileEntity/NBT itself is preserved, so the machine contents and
+        // upgrades are not destroyed by the refresh.
+        IBlockState state = world.getBlockState(pos);
+        world.setBlockState(pos, state, 3);
+        world.notifyBlockUpdate(pos, state, state, 3);
+        world.markBlockRangeForRenderUpdate(
+                pos.getX(), pos.getY(), pos.getZ(),
+                pos.getX(), pos.getY(), pos.getZ());
+        world.updateComparatorOutputLevel(pos, state.getBlock());
+        tileEntity.markDirty();
+        if (tileEntity instanceof TileCore) {
+            TileCore core = (TileCore) tileEntity;
+            core.callBlockUpdate();
+            core.sendTilePacket(net.minecraftforge.fml.relauncher.Side.CLIENT);
+        }
+        if (player.connection != null) {
+            player.connection.sendPacket(
+                    new net.minecraft.network.play.server.SPacketBlockChange(world, pos));
+        }
+    }
+
     private static boolean openGui(Object tile, EntityPlayer player) {
         for (Method method : allMethods(tile.getClass())) {
             if (!method.getName().equals("openGui") || Modifier.isStatic(method.getModifiers())) {
@@ -477,10 +517,45 @@ public final class ThermalUpgradeMutationCoordinator {
                 method.invoke(tile, player);
                 return true;
             } catch (Throwable ignored) {
-                return false;
+                // Try the normal Thermal block activation below.
             }
         }
-        return openThermalGui(tile, player);
+        if (openThermalGui(tile, player)) {
+            return true;
+        }
+        return openViaBlockActivation(tile, player);
+    }
+
+    /** Opens the machine exactly as a player right-clicking the placed block. */
+    private static boolean openViaBlockActivation(Object tile, EntityPlayer player) {
+        if (!(tile instanceof TileEntity) || player == null) {
+            return false;
+        }
+        TileEntity tileEntity = (TileEntity) tile;
+        World world = tileEntity.getWorld();
+        BlockPos pos = tileEntity.getPos();
+        if (world == null || pos == null || world.isRemote) {
+            return false;
+        }
+        IBlockState state = world.getBlockState(pos);
+        int selected = player.inventory.currentItem;
+        ItemStack held = selected >= 0 && selected < player.inventory.mainInventory.size()
+                ? player.inventory.mainInventory.get(selected) : ItemStack.EMPTY;
+        ItemStack preserved = held == null || held.isEmpty() ? ItemStack.EMPTY : held.copy();
+        if (selected >= 0 && selected < player.inventory.mainInventory.size()) {
+            player.inventory.mainInventory.set(selected, ItemStack.EMPTY);
+        }
+        try {
+            return state.getBlock().onBlockActivated(
+                    world, pos, state, player,
+                    net.minecraft.util.EnumHand.MAIN_HAND,
+                    net.minecraft.util.EnumFacing.UP,
+                    0.5F, 0.5F, 0.5F);
+        } finally {
+            if (selected >= 0 && selected < player.inventory.mainInventory.size()) {
+                player.inventory.mainInventory.set(selected, preserved);
+            }
+        }
     }
 
     /** Reopens Thermal's machine GUI through its normal Forge GUI handler. */
