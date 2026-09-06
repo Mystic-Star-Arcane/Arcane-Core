@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import cofh.api.block.IDismantleable;
 import cofh.api.core.IAugmentable;
 import cofh.core.block.TileCore;
 import net.minecraft.block.state.IBlockState;
@@ -486,11 +487,36 @@ public final class ThermalUpgradeMutationCoordinator {
         NBTTagCompound tileData = new NBTTagCompound();
         oldTile.writeToNBT(tileData);
 
-        // Match the Crescent Hammer lifecycle: remove the block first, then
-        // place the same block state back at the same position. We keep the
-        // serialized TileEntity data so inventories, energy, and upgrades
-        // survive the simulated dismantle/place operation.
-        world.setBlockToAir(pos);
+        // Match the Crescent Hammer lifecycle through CoFH's actual API:
+        // Thermal's BlockTEBase delegates to IDismantleable, which invokes
+        // blockDismantled(), removes the block, and creates the same item
+        // stack that the wrench would hand back to the player. Use the
+        // returned stack for the placement callback, but do not spawn it or
+        // put it in the player's inventory during this internal refresh.
+        ItemStack placementStack = ItemStack.EMPTY;
+        boolean dismantled = false;
+        if (oldState.getBlock() instanceof IDismantleable) {
+            try {
+                java.util.ArrayList<ItemStack> dismantledStacks =
+                        ((IDismantleable) oldState.getBlock()).dismantleBlock(
+                                world, pos, oldState, player, true);
+                dismantled = true;
+                if (dismantledStacks != null) {
+                    for (ItemStack stack : dismantledStacks) {
+                        if (stack != null && !stack.isEmpty()) {
+                            placementStack = stack.copy();
+                            break;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+                // If a non-Thermal IDismantleable implementation refuses the
+                // internal operation, retain the previous safe removal path.
+            }
+        }
+        if (!dismantled) {
+            world.setBlockToAir(pos);
+        }
         world.setBlockState(pos, oldState, 3);
         TileEntity newTile = world.getTileEntity(pos);
         if (newTile == null) {
@@ -503,6 +529,12 @@ public final class ThermalUpgradeMutationCoordinator {
         newTile.setPos(pos);
         newTile.readFromNBT(tileData);
         world.setTileEntity(pos, newTile);
+
+        // ItemBlock placement calls this after the new TileEntity has been
+        // installed. Invoke the same block callback so ownership and other
+        // placement-time Thermal state follow the real wrench workflow.
+        oldState.getBlock().onBlockPlacedBy(world, pos, oldState, player,
+                placementStack);
 
         if (newTile instanceof IAugmentable) {
             ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(
