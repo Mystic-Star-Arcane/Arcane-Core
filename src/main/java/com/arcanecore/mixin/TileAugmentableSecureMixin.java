@@ -6,8 +6,10 @@ import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
 import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
 import com.arcanecore.thermal.IArcaneUpgradeState;
 import cofh.api.core.IAugmentable;
+import cofh.core.block.TileCore;
 import cofh.core.block.TileAugmentableSecure;
 import cofh.core.init.CoreProps;
+import cofh.core.network.PacketBase;
 import cofh.api.tileentity.IUpgradeable;
 import cofh.thermalexpansion.block.machine.TileMachineBase;
 import net.minecraft.item.ItemStack;
@@ -65,6 +67,9 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
 
     @Unique
     private byte arcaneCore$levelBeforeNbt;
+
+    @Unique
+    private byte arcaneCore$levelBeforeTilePacket;
 
     /**
      * Establishes the pre-upgrade level before a right-click installation
@@ -292,6 +297,32 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
                 || arcaneCore$levelBeforeNbt == level) {
             return;
         }
+        tile.getWorld().markBlockRangeForRenderUpdate(
+                tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ(),
+                tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ());
+    }
+
+    @Inject(method = "handleTilePacket", at = @At("HEAD"), remap = false)
+    private void arcaneCore$rememberLevelBeforeTilePacket(PacketBase payload,
+                                                            CallbackInfo callbackInfo) {
+        arcaneCore$levelBeforeTilePacket = level;
+    }
+
+    /**
+     * Thermal's normal wrench rotation calls callBlockUpdate after its tile
+     * packet. Perform that same client-side invalidation after an upgrade
+     * packet so the model bakery and block name do not remain at the old tier
+     * until the block is rotated or broken.
+     */
+    @Inject(method = "handleTilePacket", at = @At("RETURN"), remap = false)
+    private void arcaneCore$refreshClientModelAfterTilePacket(PacketBase payload,
+                                                                CallbackInfo callbackInfo) {
+        TileEntity tile = (TileEntity) (Object) this;
+        if (tile.getWorld() == null || !tile.getWorld().isRemote
+                || arcaneCore$levelBeforeTilePacket == level) {
+            return;
+        }
+        ((TileCore) (Object) this).callBlockUpdate();
         tile.getWorld().markBlockRangeForRenderUpdate(
                 tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ(),
                 tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ());
