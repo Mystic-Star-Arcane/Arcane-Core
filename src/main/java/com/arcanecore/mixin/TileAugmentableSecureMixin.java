@@ -343,7 +343,12 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         // container before shrinking the real array; shrinking the client
         // array from the tile packet races the old screen and makes the
         // vanilla/CoFH SlotAugment render an index that no longer exists.
-        boolean exactResize = ThermalUpgradeGuiRestart.isExactResizeRequested();
+        boolean clientStateSync = tileEntity.getWorld() != null
+                && tileEntity.getWorld().isRemote;
+        boolean exactResize = ThermalUpgradeGuiRestart.isExactResizeRequested()
+                || (clientStateSync
+                && !ThermalUpgradeGuiRestart.isClientContainerOpenFor(
+                (IAugmentable) (Object) this));
         if (!arcaneCore$upgradeLevelManaged && !exactResize) {
             return;
         }

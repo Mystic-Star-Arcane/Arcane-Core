@@ -296,8 +296,13 @@ public final class ThermalUpgradeMutationCoordinator {
                     previous.removedLevel = previous.removedLevel < 0
                             ? removedLevel : Math.min(previous.removedLevel, removedLevel);
                 }
-                previous.inventory = inventory;
-                if (inventoryBefore != null) {
+                if (inventory != null) {
+                    previous.inventory = inventory;
+                }
+                // The first snapshot is the only trustworthy pre-click
+                // ordering. Later observer callbacks may arrive after the
+                // slot was already removed and must never replace it.
+                if (previous.inventoryBefore == null && inventoryBefore != null) {
                     previous.inventoryBefore = inventoryBefore;
                 }
                 return;
@@ -475,7 +480,98 @@ public final class ThermalUpgradeMutationCoordinator {
                 return false;
             }
         }
-        return false;
+        return openThermalGui(tile, player);
+    }
+
+    /** Reopens Thermal's machine GUI through its normal Forge GUI handler. */
+    private static boolean openThermalGui(Object tile, EntityPlayer player) {
+        if (!(tile instanceof TileEntity) || player == null) {
+            return false;
+        }
+        try {
+            Object mod = findThermalMod();
+            Integer guiId = findThermalMachineGuiId();
+            if (mod == null || guiId == null) {
+                return false;
+            }
+            TileEntity tileEntity = (TileEntity) tile;
+            BlockPos pos = tileEntity.getPos();
+            World world = tileEntity.getWorld();
+            Method openGui = EntityPlayer.class.getMethod(
+                    "openGui", Object.class, int.class, World.class,
+                    int.class, int.class, int.class);
+            openGui.invoke(player, mod, guiId.intValue(), world,
+                    pos.getX(), pos.getY(), pos.getZ());
+            return true;
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static Object findThermalMod() {
+        try {
+            Class<?> modClass = Class.forName(
+                    "cofh.thermalexpansion.ThermalExpansion");
+            for (Class<?> type = modClass; type != null; type = type.getSuperclass()) {
+                for (Field field : type.getDeclaredFields()) {
+                    if (!Modifier.isStatic(field.getModifiers())
+                            || !modClass.isAssignableFrom(field.getType())) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    Object value = field.get(null);
+                    if (value != null) {
+                        return value;
+                    }
+                }
+            }
+
+            // Some legacy builds expose the mod only through Forge's indexed
+            // mod list instead of a public singleton field.
+            Class<?> loaderClass = Class.forName("net.minecraftforge.fml.common.Loader");
+            Object loader = loaderClass.getMethod("instance").invoke(null);
+            Object indexed = loaderClass.getMethod("getIndexedModList").invoke(loader);
+            if (indexed instanceof Map) {
+                Object container = ((Map<?, ?>) indexed).get("thermalexpansion");
+                if (container != null) {
+                    for (Method method : container.getClass().getMethods()) {
+                        if (method.getName().equals("getMod")
+                                && method.getParameterTypes().length == 0) {
+                            return method.invoke(container);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // The optional fallback is only used when Thermal is present.
+        }
+        return null;
+    }
+
+    private static Integer findThermalMachineGuiId() {
+        try {
+            Class<?> handlerClass = Class.forName(
+                    "cofh.thermalexpansion.gui.GuiHandler");
+            for (Class<?> type = handlerClass; type != null; type = type.getSuperclass()) {
+                for (Field field : type.getDeclaredFields()) {
+                    String name = field.getName().toUpperCase(java.util.Locale.ROOT);
+                    if (!Modifier.isStatic(field.getModifiers())
+                            || (!field.getType().equals(Integer.TYPE)
+                            && !field.getType().equals(Integer.class))
+                            || !name.contains("MACHINE")
+                            || !name.contains("GUI")) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    return ((Number) field.get(null)).intValue();
+                }
+            }
+            // Thermal Expansion 1.12's machine handler uses GUI id 0 when
+            // the constant is not exposed by the particular legacy build.
+            return Integer.valueOf(0);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static boolean isAugmentContainer(Container container) {

@@ -220,6 +220,79 @@ public final class ThermalUpgradeGuiRestart {
         return Boolean.TRUE.equals(EXACT_RESIZE.get());
     }
 
+    /**
+     * Returns whether the client still has an old Thermal augment container
+     * open for this tile. Tile packets can arrive before the close-window
+     * packet; shrinking the backing array in that interval crashes CoFH's
+     * SlotAugment renderer. Reflection keeps this common class safe on a
+     * dedicated server.
+     */
+    public static boolean isClientContainerOpenFor(IAugmentable tile) {
+        if (!(tile instanceof TileEntity)
+                || ((TileEntity) tile).getWorld() == null
+                || !((TileEntity) tile).getWorld().isRemote) {
+            return false;
+        }
+        try {
+            Class<?> minecraftClass = Class.forName("net.minecraft.client.Minecraft");
+            Object minecraft = minecraftClass.getMethod("getMinecraft").invoke(null);
+            Object clientPlayer = null;
+            for (String name : new String[]{"player", "field_71439_g"}) {
+                try {
+                    java.lang.reflect.Field field = minecraftClass.getDeclaredField(name);
+                    field.setAccessible(true);
+                    clientPlayer = field.get(minecraft);
+                    if (clientPlayer != null) {
+                        break;
+                    }
+                } catch (NoSuchFieldException ignored) {
+                    // Try the next MCP/notch name.
+                }
+            }
+            if (clientPlayer == null) {
+                return false;
+            }
+            java.lang.reflect.Field openField = null;
+            for (String name : new String[]{"openContainer", "field_71070_bA"}) {
+                try {
+                    openField = clientPlayer.getClass().getField(name);
+                    break;
+                } catch (NoSuchFieldException ignored) {
+                    try {
+                        openField = clientPlayer.getClass().getDeclaredField(name);
+                        openField.setAccessible(true);
+                        break;
+                    } catch (NoSuchFieldException ignoredAgain) {
+                        // Try the next MCP/notch name.
+                    }
+                }
+            }
+            if (openField == null) {
+                return true;
+            }
+            Object value = openField.get(clientPlayer);
+            if (!(value instanceof Container)
+                    || value == clientPlayer.getClass().getField("inventory").get(clientPlayer)) {
+                return false;
+            }
+            Container container = (Container) value;
+            if (ThermalUpgradeContainerTracker.contains(container, tile)) {
+                return true;
+            }
+            for (Object slot : container.inventorySlots) {
+                if (slot != null
+                        && slot.getClass().getName().contains("SlotAugment")) {
+                    return true;
+                }
+            }
+            return false;
+        } catch (Throwable ignored) {
+            // Conservatively keep the old backing array until the next
+            // container is created; this prevents the render-time crash.
+            return true;
+        }
+    }
+
     /** Sends the changed level/augment state to the client immediately. */
     /** Sends the final tile and block state after a level transition. */
     /** Sends the final tile and block state after a level transition. */
