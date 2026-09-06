@@ -72,6 +72,13 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
     @Override
     @Unique
     public void arcaneCore$initializeUpgradeState(int baseLevel, boolean creative) {
+        // The first installation establishes the real pre-upgrade level. Do
+        // not overwrite it when a later right-click raises the same machine
+        // another tier; that base is what makes a subsequent removal able to
+        // downgrade through the complete chain.
+        if (arcaneCore$upgradeLevelManaged) {
+            return;
+        }
         arcaneCore$upgradeLevelManaged = true;
         arcaneCore$baseUpgradeLevel = Math.max(0,
                 Math.min(CoreProps.LEVEL_MAX, baseLevel));
