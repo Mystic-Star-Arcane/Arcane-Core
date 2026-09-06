@@ -540,6 +540,39 @@ public final class ThermalUpgradeSlotLogic {
         return Math.max(0, Math.min(CoreProps.LEVEL_MAX, level));
     }
 
+    /**
+     * Ends a return transaction without touching the player's inventory yet.
+     * The Thermal container must be completely rebuilt first; otherwise its
+     * old slot indices can still make returned kits land in shifted inventory
+     * positions. The coordinator flushes these stacks after reopening the
+     * replacement container.
+     */
+    public static List<ItemStack> detachReturnTransaction() {
+        ReturnTransaction transaction = RETURN_TRANSACTION.get();
+        RETURN_TRANSACTION.remove();
+        List<ItemStack> result = new ArrayList<>();
+        if (transaction == null) {
+            return result;
+        }
+        for (ItemStack stack : transaction.returned) {
+            if (stack != null && !stack.isEmpty()) {
+                result.add(stack.copy());
+            }
+        }
+        return result;
+    }
+
+    /** Flushes deferred kits into fixed empty main-inventory slots. */
+    public static void flushReturnedStacks(EntityPlayer player, List<ItemStack> stacks) {
+        if (player == null || stacks == null || stacks.isEmpty()) {
+            return;
+        }
+        for (ItemStack stack : stacks) {
+            returnStackToExactInventoryOrDrop(player, stack);
+        }
+        player.inventory.markDirty();
+    }
+
     private static final class ReturnTransaction {
         private final EntityPlayer player;
         private final List<ItemStack> returned = new ArrayList<>();

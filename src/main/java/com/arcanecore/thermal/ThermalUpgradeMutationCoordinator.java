@@ -463,6 +463,7 @@ public final class ThermalUpgradeMutationCoordinator {
             player.inventory.setItemStack(ItemStack.EMPTY);
         }
 
+        List<ItemStack> returnedStacks;
         ThermalUpgradeSlotLogic.beginReturnTransaction(player);
         try {
             if (pending.quickMove && pending.quickRemoved != null
@@ -483,7 +484,7 @@ public final class ThermalUpgradeMutationCoordinator {
             // Those items must use the same fixed-slot return path.
             ThermalUpgradeGuiRestart.normalizeAugmentSlotsForTransition(pending.tile);
         } finally {
-            ThermalUpgradeSlotLogic.endReturnTransaction();
+            returnedStacks = ThermalUpgradeSlotLogic.detachReturnTransaction();
         }
         ThermalUpgradeGuiRestart.refreshTileState(pending.tile);
         if (pending.tile instanceof TileEntity) {
@@ -495,18 +496,20 @@ public final class ThermalUpgradeMutationCoordinator {
             // Reopen on the next server tick. Opening immediately from the
             // slotClick RETURN callback can race the close-window packet and
             // make the carried stack appear as a dropped/duplicated item.
-            scheduleReopen(pending);
+            scheduleReopen(pending, returnedStacks);
             return;
         }
+        restoreInventoryAndReturnedStacks(pending, returnedStacks);
         restoreCursorAndSync(pending);
         completePending(pending);
     }
 
-    private static void scheduleReopen(final Pending pending) {
+    private static void scheduleReopen(final Pending pending,
+                                       final List<ItemStack> returnedStacks) {
         Runnable task = new Runnable() {
             @Override
             public void run() {
-                reopenAfterMutation(pending);
+                reopenAfterMutation(pending, returnedStacks);
             }
         };
         try {
@@ -520,7 +523,8 @@ public final class ThermalUpgradeMutationCoordinator {
         }
     }
 
-    private static void reopenAfterMutation(Pending pending) {
+    private static void reopenAfterMutation(Pending pending,
+                                            List<ItemStack> returnedStacks) {
         EntityPlayerMP player = pending.player;
         if (player == null || !player.isEntityAlive()) {
             completePending(pending);
@@ -529,6 +533,7 @@ public final class ThermalUpgradeMutationCoordinator {
         if (player.openContainer != player.inventoryContainer) {
             // Do not close an unrelated container opened by the player while
             // the restart was waiting. Restore the cursor and finish safely.
+            restoreInventoryAndReturnedStacks(pending, returnedStacks);
             restoreCursorAndSync(pending);
             completePending(pending);
             return;
@@ -542,8 +547,27 @@ public final class ThermalUpgradeMutationCoordinator {
                 ? simulateBreakAndPlaceRefresh(pending.tile, player)
                 : pending.tile;
         openGui(reopenedTile == null ? pending.tile : reopenedTile, player);
+        // The replacement Container is now built from the final augment
+        // array. Restore the exact pre-click inventory after that boundary,
+        // then place evicted kits into genuinely empty slots.
+        restoreInventoryAndReturnedStacks(pending, returnedStacks);
         restoreCursorAndSync(pending);
         completePending(pending);
+    }
+
+    private static void restoreInventoryAndReturnedStacks(
+            Pending pending, List<ItemStack> returnedStacks) {
+        if (pending == null || pending.player == null) {
+            return;
+        }
+        if (pending.removal) {
+            PlayerInventorySnapshot baseline = getRemovalInventory(pending);
+            if (baseline != null) {
+                baseline.restoreSlots(pending.player);
+            }
+        }
+        ThermalUpgradeSlotLogic.flushReturnedStacks(
+                pending.player, returnedStacks);
     }
 
     private static void restoreCursorAndSync(Pending pending) {
