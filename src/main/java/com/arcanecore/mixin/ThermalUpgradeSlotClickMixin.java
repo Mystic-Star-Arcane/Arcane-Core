@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Observes the complete vanilla click transaction for Thermal augment GUIs. */
 @Mixin(value = Container.class, remap = false)
 public abstract class ThermalUpgradeSlotClickMixin {
-    @Inject(method = "slotClick", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"slotClick", "func_184996_a"}, at = @At("HEAD"),
+            cancellable = true, require = 0, remap = false)
     private void arcaneCore$beforeSlotClick(int slotId, int dragType, ClickType clickTypeIn,
             EntityPlayer player, CallbackInfoReturnable<ItemStack> callbackInfo) {
         if (ThermalUpgradeMutationCoordinator.isPlayerPending(player)) {
@@ -32,7 +33,8 @@ public abstract class ThermalUpgradeSlotClickMixin {
         ThermalUpgradeMutationCoordinator.remember((Container) (Object) this, player);
     }
 
-    @Inject(method = "slotClick", at = @At("RETURN"), remap = false)
+    @Inject(method = {"slotClick", "func_184996_a"}, at = @At("RETURN"),
+            require = 0, remap = false)
     private void arcaneCore$afterSlotClick(int slotId, int dragType, ClickType clickTypeIn,
             EntityPlayer player, CallbackInfoReturnable<ItemStack> callbackInfo) {
         ThermalUpgradeMutationCoordinator.after((Container) (Object) this, player);
@@ -44,7 +46,8 @@ public abstract class ThermalUpgradeSlotClickMixin {
      * as well so the original Thermal slot range cannot compact the player's
      * inventory before a downgrade transaction restores it.
      */
-    @Inject(method = "transferStackInSlot", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"transferStackInSlot", "func_82846_b"}, at = @At("HEAD"),
+            cancellable = true, require = 0, remap = false)
     private void arcaneCore$interceptThermalTransfer(EntityPlayer player, int slotId,
                                                        CallbackInfoReturnable<ItemStack> callbackInfo) {
         if (ThermalUpgradeMutationCoordinator.isPlayerPending(player)) {
