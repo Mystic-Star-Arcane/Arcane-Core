@@ -280,13 +280,20 @@ public final class ThermalUpgradeGuiRestart {
         Boolean previous = EXACT_RESIZE.get();
         EXACT_RESIZE.set(Boolean.TRUE);
         try {
-            // Recompute twice while exact resizing is active. The first pass
-            // may discard dependent upgrades and lower the level; the second
-            // pass then sizes the real backing array from that final level.
-            for (int pass = 0; pass < 2; pass++) {
+            // Recompute until the real backing array has the exact number of
+            // slots for the final level. This is intentionally checked after
+            // every pass because updateAugmentStatus may lower the level and
+            // the following setLevel call may then expose another stale
+            // backing length to the old container transition.
+            for (int pass = 0; pass < 4; pass++) {
                 tile.updateAugmentStatus();
                 ThermalUpgradeSlotLogic.setMachineLevelForGuiRestart(
                         tile, ((IUpgradeable) tile).getLevel());
+                ItemStack[] slots = tile.getAugmentSlots();
+                if (slots != null
+                        && slots.length == ThermalUpgradeSlotLogic.getLogicalSlotCount(tile)) {
+                    break;
+                }
             }
         } finally {
             if (previous == null) {

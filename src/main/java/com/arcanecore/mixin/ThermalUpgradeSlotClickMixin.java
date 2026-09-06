@@ -23,7 +23,7 @@ public abstract class ThermalUpgradeSlotClickMixin {
             return;
         }
         ThermalUpgradeMutationCoordinator.before((Container) (Object) this, player);
-        ThermalUpgradeMutationCoordinator.remember((Container) (Object) this);
+        ThermalUpgradeMutationCoordinator.remember((Container) (Object) this, player);
     }
 
     @Inject(method = "slotClick", at = @At("RETURN"), remap = false)
