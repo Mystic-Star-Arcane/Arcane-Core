@@ -47,7 +47,23 @@ public final class ThermalUpgradeGuiRestart {
     private ThermalUpgradeGuiRestart() {
     }
 
-    public static void requestGuiRestart(IAugmentable tile) {
+    /**
+     * Shrink the client backing array before Thermal creates the replacement
+     * container. Do not call updateAugmentStatus here: the container is still
+     * being constructed, and that callback can prevent the GUI from opening.
+     */
+    public static void prepareClientAugmentSlots(IAugmentable tile) {
+        if (!(tile instanceof TileEntity)
+                || ((TileEntity) tile).getWorld() == null
+                || !((TileEntity) tile).getWorld().isRemote
+                || !(tile instanceof IUpgradeable)) {
+            return;
+        }
+        ThermalUpgradeSlotLogic.setMachineLevelForGuiRestart(
+                tile, ((IUpgradeable) tile).getLevel());
+    }
+
+   public static void requestGuiRestart(IAugmentable tile) {
         if (ThermalUpgradeMutationCoordinator.isTilePending(tile)) {
             return;
         }
