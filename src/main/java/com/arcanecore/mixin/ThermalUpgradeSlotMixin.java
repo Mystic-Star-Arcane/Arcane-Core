@@ -85,15 +85,17 @@ public abstract class ThermalUpgradeSlotMixin {
 
     @Unique
     private boolean arcaneCore$isStale() {
+        ItemStack[] slots = arcaneCore$myTile == null
+                ? null : arcaneCore$myTile.getAugmentSlots();
         return arcaneCore$myTile == null
                 || arcaneCore$slotIndex < 0
-                || arcaneCore$slotIndex >= arcaneCore$myTile.getAugmentSlots().length;
+                || slots == null
+                || arcaneCore$slotIndex >= slots.length;
     }
 
     @Unique
     private boolean arcaneCore$isOutsideLogicalSlots() {
-        return arcaneCore$myTile == null
-                || arcaneCore$slotIndex < 0
+        return arcaneCore$isStale()
                 || arcaneCore$slotIndex >= ThermalUpgradeSlotLogic.getLogicalSlotCount(arcaneCore$myTile);
     }
 
@@ -112,7 +114,8 @@ public abstract class ThermalUpgradeSlotMixin {
                 && arcaneCore$myTile.isValidAugment(stack);
     }
 
-    @Inject(method = "getStack", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"getStack", "func_75211_c"}, at = @At("HEAD"),
+            cancellable = true, remap = false, require = 0)
     private void arcaneCore$guardStaleSlotRead(CallbackInfoReturnable<ItemStack> callbackInfo) {
         if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
