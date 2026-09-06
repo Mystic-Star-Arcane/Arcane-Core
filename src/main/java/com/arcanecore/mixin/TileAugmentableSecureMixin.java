@@ -99,6 +99,21 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         arcaneCore$baseLevelCaptured = true;
     }
 
+    @Unique
+    private void arcaneCore$captureBaseLevelIfNeeded() {
+        if (arcaneCore$upgradeLevelManaged || arcaneCore$baseLevelCaptured) {
+            return;
+        }
+        // This hook runs before CoFH recalculates the level for the changed
+        // slot. Capture the level that existed before the first GUI-installed
+        // kit, including a conversion kit installed on an already upgraded
+        // machine.
+        arcaneCore$baseUpgradeLevel = Math.max(0,
+                Math.min(CoreProps.LEVEL_MAX, level));
+        arcaneCore$baseCreative = isCreative;
+        arcaneCore$baseLevelCaptured = true;
+    }
+
     @Inject(
             method = "isValidAugment(Lnet/minecraft/item/ItemStack;)Z",
             at = @At("HEAD"), cancellable = true, remap = false
@@ -174,10 +189,8 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         // slot-managed upgrade system. Capture the level before CoFH's
         // original method recalculates the machine, otherwise the upgraded
         // level can be mistaken for the permanent base level on removal.
-        if (!arcaneCore$upgradeLevelManaged
-                && !ThermalUpgradeSlotLogic.hasUpgrade(slots)) {
-            arcaneCore$initializeUpgradeState(
-                    ((IUpgradeable) (Object) this).getLevel(), isCreative);
+        if (!arcaneCore$upgradeLevelManaged) {
+            arcaneCore$captureBaseLevelIfNeeded();
         }
         if (ParallelAugmentLogic.isParallel(slots[slot])) {
             callbackInfo.setReturnValue(ParallelAugmentLogic.isAllowedParallelSlot(tile, slot));
@@ -212,12 +225,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
             // Record the level while the machine still contains no custom
             // Thermal kit. A later GUI insertion must not mistake the level
             // after installation for the permanent base level.
-            if (!arcaneCore$baseLevelCaptured) {
-                arcaneCore$baseUpgradeLevel = Math.max(0,
-                        Math.min(CoreProps.LEVEL_MAX, level));
-                arcaneCore$baseCreative = isCreative;
-                arcaneCore$baseLevelCaptured = true;
-            }
+            arcaneCore$captureBaseLevelIfNeeded();
             return;
         }
         if (!arcaneCore$upgradeLevelManaged && hasThermalUpgrade) {
