@@ -37,4 +37,23 @@ public abstract class ThermalUpgradeSlotClickMixin {
             EntityPlayer player, CallbackInfoReturnable<ItemStack> callbackInfo) {
         ThermalUpgradeMutationCoordinator.after((Container) (Object) this, player);
     }
+
+    /**
+     * Some 1.12.2 callers reach shift-click through transferStackInSlot
+     * without passing through the mapped slotClick hook. Intercept that path
+     * as well so the original Thermal slot range cannot compact the player's
+     * inventory before a downgrade transaction restores it.
+     */
+    @Inject(method = "transferStackInSlot", at = @At("HEAD"), cancellable = true, remap = false)
+    private void arcaneCore$interceptThermalTransfer(EntityPlayer player, int slotId,
+                                                       CallbackInfoReturnable<ItemStack> callbackInfo) {
+        if (ThermalUpgradeMutationCoordinator.isPlayerPending(player)) {
+            callbackInfo.setReturnValue(ItemStack.EMPTY);
+            return;
+        }
+        if (ThermalUpgradeMutationCoordinator.handleShiftRemoval(
+                (Container) (Object) this, slotId, player)) {
+            callbackInfo.setReturnValue(ItemStack.EMPTY);
+        }
+    }
 }
