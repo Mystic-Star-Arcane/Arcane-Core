@@ -323,6 +323,9 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
             return;
         }
         ((TileCore) (Object) this).callBlockUpdate();
+        tile.getWorld().notifyBlockUpdate(tile.getPos(),
+                tile.getWorld().getBlockState(tile.getPos()),
+                tile.getWorld().getBlockState(tile.getPos()), 3);
         tile.getWorld().markBlockRangeForRenderUpdate(
                 tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ(),
                 tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ());
