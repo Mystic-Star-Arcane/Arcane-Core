@@ -99,6 +99,30 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         arcaneCore$baseLevelCaptured = true;
     }
 
+    @Override
+    @Unique
+    public void arcaneCore$initializeUpgradeStateFromRemoval(ItemStack removed) {
+        if (arcaneCore$upgradeLevelManaged || arcaneCore$baseLevelCaptured
+                || !ThermalUpgradeSlotLogic.isUpgrade(removed)) {
+            return;
+        }
+        IUpgradeItem item = (IUpgradeItem) removed.getItem();
+        UpgradeType type = item.getUpgradeType(removed);
+        int removedLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX,
+                item.getUpgradeLevel(removed)));
+        // For an incremental kit, the tier immediately below the removed kit
+        // is the only possible base for the remaining chain. A legacy
+        // conversion kit does not carry its original level, so base tier 0 is
+        // the safe fallback used by the slot-managed system.
+        arcaneCore$baseUpgradeLevel = type == UpgradeType.INCREMENTAL
+                ? Math.max(0, removedLevel - 1) : 0;
+        // Do not preserve a creative flag that came from the kit being
+        // removed. Normal non-creative machines retain their original flag.
+        arcaneCore$baseCreative = type == UpgradeType.CREATIVE ? false : isCreative;
+        arcaneCore$upgradeLevelManaged = true;
+        arcaneCore$baseLevelCaptured = true;
+    }
+
     @Unique
     private void arcaneCore$captureBaseLevelIfNeeded() {
         if (arcaneCore$upgradeLevelManaged || arcaneCore$baseLevelCaptured) {

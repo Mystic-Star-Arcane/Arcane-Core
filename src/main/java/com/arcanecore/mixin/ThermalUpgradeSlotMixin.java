@@ -75,6 +75,15 @@ public abstract class ThermalUpgradeSlotMixin {
     }
 
     @Unique
+    private void arcaneCore$captureLegacyBaseBeforeRemoval(ItemStack removed) {
+        if (arcaneCore$myTile instanceof IArcaneUpgradeState
+                && ThermalUpgradeSlotLogic.isUpgrade(removed)) {
+            ((IArcaneUpgradeState) arcaneCore$myTile)
+                    .arcaneCore$initializeUpgradeStateFromRemoval(removed);
+        }
+    }
+
+    @Unique
     private boolean arcaneCore$isStale() {
         return arcaneCore$myTile == null
                 || arcaneCore$slotIndex < 0
@@ -147,6 +156,13 @@ public abstract class ThermalUpgradeSlotMixin {
         }
     }
 
+    /** Capture the old stack before SlotAugment removes it from the array. */
+    @Inject(method = "decrStackSize", at = @At("HEAD"), remap = false)
+    private void arcaneCore$captureBaseBeforeDirectRemoval(
+            int amount, CallbackInfoReturnable<ItemStack> callbackInfo) {
+        arcaneCore$captureLegacyBaseBeforeRemoval(arcaneCore$currentStack());
+    }
+
     /**
      * Observe a removal before SlotAugment invokes updateAugmentStatus().
      * That update may already lower the machine level, which otherwise makes
@@ -159,6 +175,7 @@ public abstract class ThermalUpgradeSlotMixin {
         ItemStack current = arcaneCore$currentStack();
         if (ThermalUpgradeSlotLogic.isUpgrade(arcaneCore$lastStack)
                 && (current == null || current.isEmpty())) {
+            arcaneCore$captureLegacyBaseBeforeRemoval(arcaneCore$lastStack);
             ThermalUpgradeMutationCoordinator.observeSlotMutation(
                     arcaneCore$myTile,
                     ThermalUpgradeSlotLogic.getUpgradeLevel(arcaneCore$lastStack));
