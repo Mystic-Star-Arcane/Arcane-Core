@@ -22,6 +22,12 @@ public abstract class ThermalUpgradeSlotClickMixin {
             callbackInfo.setReturnValue(player.inventory.getItemStack());
             return;
         }
+        if (clickTypeIn == ClickType.QUICK_MOVE
+                && ThermalUpgradeMutationCoordinator.handleShiftRemoval(
+                (Container) (Object) this, slotId, player)) {
+            callbackInfo.setReturnValue(ItemStack.EMPTY);
+            return;
+        }
         ThermalUpgradeMutationCoordinator.before((Container) (Object) this, player);
         ThermalUpgradeMutationCoordinator.remember((Container) (Object) this, player);
     }
