@@ -32,7 +32,7 @@ public final class AstralResearchCategoryRegistration {
             "astralsorcery", "textures/items/tome_astral.png");
     private static final ResourceLocation CATEGORY_BACKGROUND = new ResourceLocation(
             "astralsorcery", "textures/gui/guiresbg.png");
-    private static final String DEFAULT_ENTRY_ICON = "astralsorcery:itemjournal";
+    private static final String DEFAULT_ENTRY_ICON = "packagedastral:constellation_focus";
     private static boolean registered;
 
     private AstralResearchCategoryRegistration() {
