@@ -51,10 +51,6 @@ public final class AstralResearchProgression {
         if (!isAstralResearch(entry)) {
             return true;
         }
-        if (AstralResearchCategoryRegistration.DISCOVERY_KEY.equals(entry.getKey())) {
-            return player != null && (isResearchComplete(player, entry.getKey())
-                    || player.getEntityData().getBoolean(DISCOVERY_FLAG));
-        }
         return player != null && ResearchManager.doesPlayerHaveRequisites(player, entry.getKey());
     }
 
