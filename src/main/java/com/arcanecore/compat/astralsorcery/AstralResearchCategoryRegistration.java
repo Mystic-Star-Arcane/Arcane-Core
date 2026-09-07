@@ -42,6 +42,7 @@ public final class AstralResearchCategoryRegistration {
         if (registered || !Loader.isModLoaded("astralsorcery")) {
             return;
         }
+        System.out.println("[Arcane Core] ASTRAL_REGISTER_BEGIN");
         try {
             if (ResearchCategories.researchCategories.containsKey(CATEGORY)) {
                 registered = true;
@@ -57,6 +58,8 @@ public final class AstralResearchCategoryRegistration {
                 }
             }
             registered = true;
+            System.out.println("[Arcane Core] ASTRAL_REGISTERED category=" + CATEGORY
+                    + " entries=" + ResearchCategories.getResearchCategory(CATEGORY).research.size());
         } catch (Throwable error) {
             System.err.println("[Arcane Core] Failed to register Astral Sorcery research: "
                     + error.getMessage());
