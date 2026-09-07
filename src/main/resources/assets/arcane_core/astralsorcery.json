@@ -9,11 +9,7 @@
         0,
         0
       ],
-      "stages": [
-        {
-          "text": ""
-        }
-      ],
+      "stages": [],
       "meta": [
         "HEX"
       ]
@@ -29,7 +25,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.WAND.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.WAND.3.text"
         }
       ],
       "parents": [
@@ -51,7 +50,16 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ALTAR1.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ALTAR1.2.text"
+        },
+        {
+          "text": "astralsorcery.journal.ALTAR1.4.text"
+        },
+        {
+          "text": "astralsorcery.journal.ALTAR1.5.text"
         }
       ],
       "parents": [
@@ -77,7 +85,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ORES.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ORES.2.text"
         }
       ],
       "parents": [
@@ -100,7 +111,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.SHRINES.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.SHRINES.2.text"
+        },
+        {
+          "text": "astralsorcery.journal.SHRINES.3.text"
         }
       ],
       "parents": [
@@ -123,7 +140,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.CPAPER.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.CPAPER.3.text"
         }
       ],
       "parents": [
@@ -146,7 +166,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.MARBLETYPES.1.text"
         }
       ],
       "parents": [
@@ -172,7 +192,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.SOOTYMARBLE.1.text"
         }
       ],
       "meta": [
@@ -189,11 +209,7 @@
         1,
         3
       ],
-      "stages": [
-        {
-          "text": ""
-        }
-      ],
+      "stages": [],
       "meta": [
         "HEX"
       ]
@@ -209,7 +225,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.WELL.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.WELL.3.text"
         }
       ],
       "parents": [
@@ -230,7 +249,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.INFUSED_WOOD.1.text"
         }
       ],
       "parents": [
@@ -251,7 +270,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.SKY_RESO.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.SKY_RESO.3.text"
         }
       ],
       "parents": [
@@ -272,7 +294,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ALTAR2.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ALTAR2.4.text"
         }
       ],
       "parents": [
@@ -298,7 +323,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.HAND_TELESCOPE.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.HAND_TELESCOPE.4.text"
         }
       ],
       "parents": [
@@ -322,7 +350,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.CRYSTAL_GROWTH.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.CRYSTAL_GROWTH.2.text"
         }
       ],
       "parents": [
@@ -344,7 +375,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ROCK_CRYSTALS.1.text"
         }
       ],
       "parents": [
@@ -365,7 +396,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.SEXTANT.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.SEXTANT.3.text"
+        },
+        {
+          "text": "astralsorcery.journal.SEXTANT.4.text"
         }
       ],
       "parents": [
@@ -386,7 +423,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.SPEC_RELAY.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.SPEC_RELAY.4.text"
         }
       ],
       "parents": [
@@ -408,7 +448,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.TOOLS.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.TOOLS.2.text"
+        },
+        {
+          "text": "astralsorcery.journal.TOOLS.3.text"
         }
       ],
       "parents": [
@@ -430,7 +476,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.GRINDSTONE.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.GRINDSTONE.3.text"
         }
       ],
       "parents": [
@@ -452,7 +501,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.NOC_POWDER.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.NOC_POWDER.3.text"
         }
       ],
       "parents": [
@@ -473,7 +525,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ILLUM_POWDER.1.text"
         }
       ],
       "parents": [
@@ -494,7 +546,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ILLUMINATOR.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ILLUMINATOR.3.text"
         }
       ],
       "parents": [
@@ -514,11 +569,7 @@
         7,
         -1
       ],
-      "stages": [
-        {
-          "text": ""
-        }
-      ],
+      "stages": [],
       "meta": [
         "HEX"
       ]
@@ -534,7 +585,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.LENS.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.LENS.3.text"
+        },
+        {
+          "text": "astralsorcery.journal.LENS.4.text"
         }
       ],
       "parents": [
@@ -556,7 +613,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.STARMETAL_ORE.1.text"
         }
       ],
       "parents": [
@@ -582,7 +639,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.TRANSMUTATION_ORES.1.text"
         }
       ],
       "meta": [
@@ -600,7 +657,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.TELESCOPE.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.TELESCOPE.3.text"
+        },
+        {
+          "text": "astralsorcery.journal.TELESCOPE.4.text"
         }
       ],
       "parents": [
@@ -621,7 +684,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.STARMETAL_RES.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.STARMETAL_RES.2.text"
         }
       ],
       "parents": [
@@ -645,7 +711,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.KNOWLEDGE_SHARE.1.text"
         }
       ],
       "parents": [
@@ -667,7 +733,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.KNOWLEDGE_FRAGMENT.1.text"
         }
       ],
       "parents": [
@@ -689,7 +755,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.QUICK_CHARGE.1.text"
         }
       ],
       "meta": [
@@ -707,7 +773,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.LINKTOOL.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.LINKTOOL.3.text"
+        },
+        {
+          "text": "astralsorcery.journal.LINKTOOL.4.text"
         }
       ],
       "parents": [
@@ -729,7 +801,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.GRAPPLE_WAND.1.text"
         }
       ],
       "parents": [
@@ -750,7 +822,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.TOOL_WANDS.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.TOOL_WANDS.3.text"
         }
       ],
       "parents": [
@@ -771,7 +846,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.RESONATOR_AREA_SIZE.1.text"
         }
       ],
       "parents": [
@@ -792,7 +867,16 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_PLAYER.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_PLAYER.2.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_PLAYER.4.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_PLAYER.6.text"
         }
       ],
       "parents": [
@@ -814,7 +898,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.SHIFT_STAR.1.text"
         }
       ],
       "parents": [
@@ -835,7 +919,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_PERKS.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_PERKS.2.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_PERKS.3.text"
         }
       ],
       "parents": [
@@ -856,7 +946,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_CRYSTAL.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_CRYSTAL.2.text"
         }
       ],
       "parents": [
@@ -877,7 +970,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_PERKS_SEAL.1.text"
         }
       ],
       "parents": [
@@ -899,7 +992,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_PERK_GEMS.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_PERK_GEMS.2.text"
         }
       ],
       "parents": [
@@ -921,7 +1017,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.RIT_PEDESTAL.1.text"
         }
       ],
       "parents": [
@@ -943,7 +1039,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.PED_ACCEL.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.PED_ACCEL.2.text"
+        },
+        {
+          "text": "astralsorcery.journal.PED_ACCEL.3.text"
         }
       ],
       "parents": [
@@ -964,7 +1066,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.CELESTIAL_GATEWAY.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.CELESTIAL_GATEWAY.3.text"
         }
       ],
       "parents": [
@@ -986,7 +1091,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ALTAR3.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ALTAR3.4.text"
         }
       ],
       "parents": [
@@ -1010,11 +1118,7 @@
         11,
         1
       ],
-      "stages": [
-        {
-          "text": ""
-        }
-      ],
+      "stages": [],
       "meta": [
         "HEX"
       ]
@@ -1030,7 +1134,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.INFUSER.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.INFUSER.3.text"
         }
       ],
       "parents": [
@@ -1051,7 +1158,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.TREEBEACON.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.TREEBEACON.3.text"
         }
       ],
       "parents": [
@@ -1072,7 +1182,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.PRISM.1.text"
         }
       ],
       "parents": [
@@ -1093,7 +1203,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.CHARGED_TOOLS.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.CHARGED_TOOLS.2.text"
         }
       ],
       "parents": [
@@ -1114,7 +1227,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ILLUMINATION_WAND.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ILLUMINATION_WAND.3.text"
         }
       ],
       "parents": [
@@ -1135,7 +1251,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.RITUAL_LINK.1.text"
         }
       ],
       "parents": [
@@ -1157,7 +1273,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ENCHANTMENT_AMULET.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ENCHANTMENT_AMULET.3.text"
         }
       ],
       "parents": [
@@ -1179,7 +1298,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.COLL_CRYSTAL.1.text"
         }
       ],
       "parents": [
@@ -1203,7 +1322,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ENHANCED_COLLECTOR.1.text"
         }
       ],
       "parents": [
@@ -1225,7 +1344,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.CEL_CRYSTAL_GROW.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.CEL_CRYSTAL_GROW.2.text"
         }
       ],
       "parents": [
@@ -1246,7 +1368,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ALTAR4.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ALTAR4.4.text"
         }
       ],
       "parents": [
@@ -1271,7 +1396,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.LENSES_EFFECTS.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.LENSES_EFFECTS.2.text"
         }
       ],
       "parents": [
@@ -1295,7 +1423,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.SPECTRAL_LENS.1.text"
         }
       ],
       "meta": [
@@ -1313,7 +1441,22 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.DRAWING_TABLE.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.DRAWING_TABLE.2.text"
+        },
+        {
+          "text": "astralsorcery.journal.DRAWING_TABLE.4.text"
+        },
+        {
+          "text": "astralsorcery.journal.DRAWING_TABLE.6.text"
+        },
+        {
+          "text": "astralsorcery.journal.DRAWING_TABLE.7.text"
+        },
+        {
+          "text": "astralsorcery.journal.DRAWING_TABLE.8.text"
         }
       ],
       "parents": [
@@ -1332,11 +1475,7 @@
         5,
         7
       ],
-      "stages": [
-        {
-          "text": ""
-        }
-      ],
+      "stages": [],
       "meta": [
         "HEX"
       ]
@@ -1352,7 +1491,10 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_WANDS.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_WANDS.2.text"
         }
       ],
       "parents": [
@@ -1373,7 +1515,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_WAND_ARMARA.1.text"
         }
       ],
       "parents": [
@@ -1394,7 +1536,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_WAND_DISCIDIA.1.text"
         }
       ],
       "parents": [
@@ -1415,7 +1557,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_WAND_AEVITAS.1.text"
         }
       ],
       "parents": [
@@ -1436,7 +1578,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_WAND_EVORSIO.1.text"
         }
       ],
       "parents": [
@@ -1457,7 +1599,16 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.C_CHALICE.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.C_CHALICE.3.text"
+        },
+        {
+          "text": "astralsorcery.journal.C_CHALICE.4.text"
+        },
+        {
+          "text": "astralsorcery.journal.C_CHALICE.5.text"
         }
       ],
       "parents": [
@@ -1478,7 +1629,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.BORE_CORE.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.BORE_CORE.2.text"
+        },
+        {
+          "text": "astralsorcery.journal.BORE_CORE.4.text"
         }
       ],
       "parents": [
@@ -1499,7 +1656,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_WAND_VICIO.1.text"
         }
       ],
       "parents": [
@@ -1520,7 +1677,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.BORE_HEAD_LIQUID.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.BORE_HEAD_LIQUID.2.text"
+        },
+        {
+          "text": "astralsorcery.journal.BORE_HEAD_LIQUID.4.text"
         }
       ],
       "parents": [
@@ -1541,7 +1704,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.BORE_HEAD_VORTEX.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.BORE_HEAD_VORTEX.3.text"
+        },
+        {
+          "text": "astralsorcery.journal.BORE_HEAD_VORTEX.4.text"
         }
       ],
       "parents": [
@@ -1562,7 +1731,7 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ENH_SHIFTING_STAR.1.text"
         }
       ],
       "parents": [
@@ -1580,11 +1749,17 @@
       "icons": [],
       "location": [
         6,
-        6
+        8
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.OBSERVATORY.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.OBSERVATORY.3.text"
+        },
+        {
+          "text": "astralsorcery.journal.OBSERVATORY.4.text"
         }
       ],
       "parents": [
@@ -1600,12 +1775,15 @@
       "category": "ASTRALSORCERY",
       "icons": [],
       "location": [
-        5,
-        5
+        7,
+        9
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_TRAIT.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_TRAIT.2.text"
         }
       ],
       "parents": [
@@ -1627,7 +1805,13 @@
       ],
       "stages": [
         {
-          "text": ""
+          "text": "astralsorcery.journal.ATT_CAPE.1.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_CAPE.3.text"
+        },
+        {
+          "text": "astralsorcery.journal.ATT_CAPE.4.text"
         }
       ],
       "parents": [

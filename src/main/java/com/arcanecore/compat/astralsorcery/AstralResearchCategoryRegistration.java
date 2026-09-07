@@ -97,10 +97,6 @@ public final class AstralResearchCategoryRegistration {
         }
         int[] location = ints(object.get("location"));
         String name = string(object, "name");
-        String text = string(object, "text");
-        if (text == null || text.isEmpty()) {
-            text = textKey(name, key);
-        }
         ResearchEntry entry = new ResearchEntry();
         entry.setKey(key);
         entry.setCategory(CATEGORY);
@@ -117,14 +113,14 @@ public final class AstralResearchCategoryRegistration {
             entry.setSiblings(siblings.toArray(new String[siblings.size()]));
         }
         entry.setMeta(meta(object.get("meta")));
-        ResearchStage[] stages = stages(object.get("stages"), text);
+        ResearchStage[] stages = stages(object.get("stages"));
         if (stages.length > 0) {
             entry.setStages(stages);
         }
         ResearchCategories.getResearchCategory(CATEGORY).research.put(key, entry);
     }
 
-    private static ResearchStage[] stages(JsonElement value, String fallback) throws Exception {
+    private static ResearchStage[] stages(JsonElement value) throws Exception {
         List<ResearchStage> result = new ArrayList<ResearchStage>();
         JsonArray array = value != null && value.isJsonArray() ? value.getAsJsonArray() : null;
         if (array != null) {
@@ -139,11 +135,6 @@ public final class AstralResearchCategoryRegistration {
                     result.add(stage);
                 }
             }
-        }
-        if (result.isEmpty() && fallback != null && !fallback.isEmpty()) {
-            ResearchStage stage = new ResearchStage();
-            stage.setText(fallback);
-            result.add(stage);
         }
         return result.toArray(new ResearchStage[result.size()]);
     }
@@ -208,6 +199,13 @@ public final class AstralResearchCategoryRegistration {
         if (name != null && name.startsWith("research.") && name.endsWith(".name")) {
             return name.substring("research.".length(), name.length() - ".name".length());
         }
+        String journalPrefix = "astralsorcery.journal.";
+        if (name != null && name.startsWith(journalPrefix) && name.endsWith(".name")) {
+            String simpleName = name.substring(journalPrefix.length(), name.length() - ".name".length());
+            if (!simpleName.startsWith("cluster.")) {
+                return simpleName.toUpperCase();
+            }
+        }
         String clusterPrefix = "astralsorcery.journal.cluster.";
         if (name != null && name.startsWith(clusterPrefix) && name.endsWith(".name")) {
             return name.substring(clusterPrefix.length(), name.length() - ".name".length()).toUpperCase();
@@ -254,13 +252,6 @@ public final class AstralResearchCategoryRegistration {
     private static String string(JsonObject object, String name) {
         JsonElement value = object.get(name);
         return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
-    }
-
-    private static String textKey(String name, String key) {
-        if (name != null && name.endsWith(".name")) {
-            return name.substring(0, name.length() - 5) + ".text";
-        }
-        return "research." + key + ".text";
     }
 
     private static List<String> strings(JsonElement value) {
