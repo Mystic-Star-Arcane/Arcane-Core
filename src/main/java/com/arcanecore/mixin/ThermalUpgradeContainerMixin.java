@@ -7,6 +7,7 @@ import cofh.api.core.IAugmentable;
 import cofh.core.block.TileCore;
 import cofh.core.gui.container.ContainerTileAugmentable;
 import cofh.core.gui.slot.SlotAugment;
+import cofh.core.util.helpers.AugmentHelper;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
@@ -18,6 +19,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.lang.reflect.Method;
@@ -46,6 +48,23 @@ public abstract class ThermalUpgradeContainerMixin {
      */
     @Shadow(remap = false)
     protected Slot[] augmentSlots;
+
+    /**
+     * ContainerCore's normal shift-click path only recognizes IAugmentItem.
+     * Thermal's machine upgrade kits implement IUpgradeItem instead, so they
+     * otherwise fall through to the machine inventory instead of entering the
+     * expanded augment tab. Keep the original mergeItemStack path and extend
+     * only this classification check; SlotAugment still performs the actual
+     * level/duplicate/prerequisite validation.
+     */
+    @Redirect(method = "performMerge",
+            at = @At(value = "INVOKE",
+                    target = "Lcofh/core/util/helpers/AugmentHelper;isAugmentItem(Lnet/minecraft/item/ItemStack;)Z"),
+            remap = false)
+    private boolean arcaneCore$includeThermalUpgradeInShiftMerge(ItemStack stack) {
+        return AugmentHelper.isAugmentItem(stack)
+                || ThermalUpgradeSlotLogic.isUpgrade(stack);
+    }
 
     @Inject(method = "addAugmentSlots", at = @At("HEAD"), cancellable = true,
             remap = false)
