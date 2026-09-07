@@ -25,7 +25,9 @@
           ]
         }
       ],
-      "parents": [],
+      "parents": [
+        "CELESTIALSCANNING"
+      ],
       "meta": [
         "HEX"
       ]
