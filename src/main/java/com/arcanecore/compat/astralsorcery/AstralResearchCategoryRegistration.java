@@ -121,22 +121,68 @@ public final class AstralResearchCategoryRegistration {
     }
 
     private static ResearchStage[] stages(JsonElement value) throws Exception {
-        List<ResearchStage> result = new ArrayList<ResearchStage>();
+        List<String> textKeys = new ArrayList<String>();
         JsonArray array = value != null && value.isJsonArray() ? value.getAsJsonArray() : null;
         if (array != null) {
             for (JsonElement element : array) {
                 if (element == null || !element.isJsonObject()) {
                     continue;
                 }
-                String text = string(element.getAsJsonObject(), "text");
-                if (text != null && !text.trim().isEmpty()) {
-                    ResearchStage stage = new ResearchStage();
-                    stage.setText(text);
-                    result.add(stage);
+                JsonObject object = element.getAsJsonObject();
+                JsonElement keysValue = object.get("textKeys");
+                if (keysValue != null && keysValue.isJsonArray()) {
+                    for (JsonElement keyValue : keysValue.getAsJsonArray()) {
+                        if (keyValue != null && keyValue.isJsonPrimitive()) {
+                            addTextKey(textKeys, keyValue.getAsString());
+                        }
+                    }
                 }
+                addTextKey(textKeys, string(object, "text"));
             }
         }
-        return result.toArray(new ResearchStage[result.size()]);
+        ResearchStage[] result = new ResearchStage[3];
+        for (int index = 0; index < result.length; index++) {
+            result[index] = new AstralResearchStage(textKeys);
+        }
+        return result;
+    }
+
+    private static void addTextKey(List<String> textKeys, String value) {
+        if (value != null && !value.trim().isEmpty() && !textKeys.contains(value)) {
+            textKeys.add(value);
+        }
+    }
+
+    /** Three identical text stages; only Thaumcraft's unlock state differs between them. */
+    private static final class AstralResearchStage extends ResearchStage {
+        private final String[] textKeys;
+
+        private AstralResearchStage(List<String> textKeys) {
+            this.textKeys = textKeys.toArray(new String[textKeys.size()]);
+            setText(this.textKeys.length > 0 ? this.textKeys[0] : "");
+        }
+
+        @Override
+        public String getTextLocalized() {
+            StringBuilder result = new StringBuilder();
+            for (String key : textKeys) {
+                ResearchStage translated = new ResearchStage();
+                translated.setText(key);
+                String page = translated.getTextLocalized();
+                if (page == null || page.isEmpty() || page.equals(key)) {
+                    continue;
+                }
+                page = page.replace("<NL>", "<BR/>");
+                if (page.trim().isEmpty()) {
+                    continue;
+                }
+                if (result.length() > 0) {
+                    result.append("<BR/>");
+                }
+                result.append(page);
+            }
+            return result.toString();
+        }
     }
 
     private static JsonObject readRoot() throws Exception {
