@@ -29,6 +29,7 @@ import thaumcraft.api.research.ResearchStage;
 /** Registers the test Astral Sorcery data in Thaumcraft's native research browser. */
 public final class AstralResearchCategoryRegistration {
     public static final String CATEGORY = "ASTRALSORCERY";
+    public static final String DISCOVERY_KEY = "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME";
     private static final String DATA_PATH = "/assets/arcane_core/astralsorcery.json";
     private static final ResourceLocation CATEGORY_ICON = new ResourceLocation(
             "astralsorcery", "textures/items/tome_astral.png");
@@ -104,7 +105,8 @@ public final class AstralResearchCategoryRegistration {
         entry.setDisplayColumn(location[0]);
         entry.setDisplayRow(location[1]);
         entry.setIcons(entryIcons(object));
-        List<String> parents = strings(object.get("parents"));
+        List<String> parents = DISCOVERY_KEY.equals(key)
+                ? new ArrayList<String>() : strings(object.get("parents"));
         if (!parents.isEmpty()) {
             entry.setParents(parents.toArray(new String[parents.size()]));
         }
@@ -140,7 +142,8 @@ public final class AstralResearchCategoryRegistration {
                 addTextKey(textKeys, string(object, "text"));
             }
         }
-        ResearchStage[] result = new ResearchStage[3];
+        int stageCount = array != null && array.size() > 0 ? array.size() : 3;
+        ResearchStage[] result = new ResearchStage[stageCount];
         for (int index = 0; index < result.length; index++) {
             result[index] = new AstralResearchStage(textKeys);
         }

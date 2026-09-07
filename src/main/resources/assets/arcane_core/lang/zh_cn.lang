@@ -8,3 +8,5 @@ item.arcane_core.augment_parallel_3.name=升级: 完美并行配方
 key.arcane_core.use_time_bottle=使用时间之瓶
 key.categories.arcane_core=奥术核心
 tc.research_category.ASTRALSORCERY=星空学
+arcane_core.astralsorcery.discovery.text=通过观察天相，发现夜空中会出现几颗异常明亮的星星，也许有一天我会用到它……
+arcane_core.astral.discovery.text=通过观察天相，发现夜空中会出现几颗异常明亮的星星，也许有一天我会用到它……”

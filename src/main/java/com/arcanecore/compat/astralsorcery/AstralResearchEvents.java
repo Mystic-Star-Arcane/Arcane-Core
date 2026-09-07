@@ -1,0 +1,50 @@
+package com.arcanecore.compat.astralsorcery;
+
+import java.lang.reflect.Field;
+
+import com.arcanecore.ArcaneCore;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.fml.common.Mod;
+import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
+
+@Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
+public final class AstralResearchEvents {
+    private AstralResearchEvents() {
+    }
+
+    @SubscribeEvent
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase == TickEvent.Phase.END) {
+            AstralResearchProgression.onPlayerTick(event.player);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        EntityPlayer player = event.getEntityPlayer();
+        AstralResearchProgression.observeThaumometer(player, player.getHeldItem(event.getHand()), event.getPos());
+    }
+
+    @SubscribeEvent
+    public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
+        EntityPlayer player = event.getEntityPlayer();
+        ItemStack scanner = player.getHeldItem(event.getHand());
+        AstralResearchProgression.observeScannerUse(player, scanner);
+    }
+
+    @SubscribeEvent
+    public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
+        ItemStack crafted = null;
+        try {
+            Field field = event.getClass().getField("crafting");
+            Object value = field.get(event);
+            if (value instanceof ItemStack) crafted = (ItemStack) value;
+        } catch (Throwable ignored) {
+        }
+        AstralResearchProgression.observeCraft(event.player, crafted);
+    }
+}

@@ -29,7 +29,8 @@
     "MekanismThreadUpgradeGuiMixin",
     "ThermalUpgradeTabAugmentMixin",
     "BotaniaSparkRendererColorMixin",
-    "BotaniverseSparkRendererColorMixin"
+    "BotaniverseSparkRendererColorMixin",
+    "AstralResearchBrowserMixin"
   ],
   "server": []
 }
