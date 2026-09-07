@@ -51,7 +51,7 @@ public final class AstralResearchCategoryRegistration {
                 registered = true;
                 return;
             }
-            ResearchCategories.registerCategory(CATEGORY, null, new AspectList(),
+            ResearchCategories.registerCategory(CATEGORY, DISCOVERY_KEY, new AspectList(),
                     CATEGORY_ICON, CATEGORY_BACKGROUND);
             JsonObject root = readRoot();
             if (root != null) {
