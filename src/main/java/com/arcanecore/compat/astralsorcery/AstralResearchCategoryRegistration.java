@@ -1,0 +1,242 @@
+package com.arcanecore.compat.astralsorcery;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.common.Loader;
+import thaumcraft.api.aspects.AspectList;
+import thaumcraft.api.research.ResearchCategories;
+import thaumcraft.api.research.ResearchEntry;
+import thaumcraft.api.research.ResearchStage;
+
+/** Registers the test Astral Sorcery data in Thaumcraft's native research browser. */
+public final class AstralResearchCategoryRegistration {
+    public static final String CATEGORY = "ASTRALSORCERY";
+    private static final String DATA_PATH = "/assets/arcane_core/astralsorcery.json";
+    private static final ResourceLocation CATEGORY_ICON = new ResourceLocation(
+            "astralsorcery", "textures/items/tome_astral.png");
+    private static final ResourceLocation CATEGORY_BACKGROUND = new ResourceLocation(
+            "astralsorcery", "textures/gui/guiresbg.png");
+    private static final String DEFAULT_ENTRY_ICON = "astralsorcery:itemjournal";
+    private static boolean registered;
+
+    private AstralResearchCategoryRegistration() {
+    }
+
+    public static void register() {
+        if (registered || !Loader.isModLoaded("astralsorcery")) {
+            return;
+        }
+        try {
+            if (ResearchCategories.researchCategories.containsKey(CATEGORY)) {
+                registered = true;
+                return;
+            }
+            ResearchCategories.registerCategory(CATEGORY, null, new AspectList(),
+                    CATEGORY_ICON, CATEGORY_BACKGROUND);
+            JsonObject root = readRoot();
+            if (root != null) {
+                JsonArray entries = root.getAsJsonArray("entries");
+                if (entries != null) {
+                    registerEntries(entries);
+                }
+            }
+            registered = true;
+        } catch (Throwable error) {
+            System.err.println("[Arcane Core] Failed to register Astral Sorcery research: "
+                    + error.getMessage());
+            error.printStackTrace();
+        }
+    }
+
+    private static void registerEntries(JsonArray entries) {
+        Map<String, JsonObject> byKey = new LinkedHashMap<String, JsonObject>();
+        for (JsonElement element : entries) {
+            if (element != null && element.isJsonObject()) {
+                JsonObject object = element.getAsJsonObject();
+                String key = string(object, "key");
+                if (key != null && !key.isEmpty()) {
+                    byKey.put(key, object);
+                }
+            }
+        }
+        for (JsonObject entry : byKey.values()) {
+            try {
+                registerEntry(entry);
+            } catch (Throwable error) {
+                System.err.println("[Arcane Core] Failed to register Astral research entry "
+                        + string(entry, "key") + ": " + error.getMessage());
+            }
+        }
+    }
+
+    private static void registerEntry(JsonObject object) throws Exception {
+        String key = string(object, "key");
+        if (key == null || key.isEmpty() || ResearchCategories.getResearch(key) != null) {
+            return;
+        }
+        int[] location = ints(object.get("location"));
+        String name = string(object, "name");
+        String text = string(object, "text");
+        if (text == null || text.isEmpty()) {
+            text = textKey(name, key);
+        }
+        ResearchEntry entry = new ResearchEntry();
+        entry.setKey(key);
+        entry.setCategory(CATEGORY);
+        entry.setName(name == null ? key : name);
+        entry.setDisplayColumn(location[0]);
+        entry.setDisplayRow(location[1]);
+        entry.setIcons(new Object[]{iconStack(object)});
+        List<String> parents = strings(object.get("parents"));
+        if (!parents.isEmpty()) {
+            entry.setParents(parents.toArray(new String[parents.size()]));
+        }
+        List<String> siblings = strings(object.get("siblings"));
+        if (!siblings.isEmpty()) {
+            entry.setSiblings(siblings.toArray(new String[siblings.size()]));
+        }
+        entry.setMeta(meta(object.get("meta")));
+        ResearchStage[] stages = stages(object.get("stages"), text);
+        if (stages.length > 0) {
+            entry.setStages(stages);
+        }
+        ResearchCategories.getResearchCategory(CATEGORY).research.put(key, entry);
+    }
+
+    private static ResearchStage[] stages(JsonElement value, String fallback) throws Exception {
+        List<ResearchStage> result = new ArrayList<ResearchStage>();
+        JsonArray array = value != null && value.isJsonArray() ? value.getAsJsonArray() : null;
+        if (array != null) {
+            for (JsonElement element : array) {
+                if (element == null || !element.isJsonObject()) {
+                    continue;
+                }
+                String text = string(element.getAsJsonObject(), "text");
+                if (text != null && !text.trim().isEmpty()) {
+                    ResearchStage stage = new ResearchStage();
+                    stage.setText(text);
+                    result.add(stage);
+                }
+            }
+        }
+        if (result.isEmpty() && fallback != null && !fallback.isEmpty()) {
+            ResearchStage stage = new ResearchStage();
+            stage.setText(fallback);
+            result.add(stage);
+        }
+        return result.toArray(new ResearchStage[result.size()]);
+    }
+
+    private static JsonObject readRoot() throws Exception {
+        InputStream stream = AstralResearchCategoryRegistration.class.getResourceAsStream(DATA_PATH);
+        if (stream == null) {
+            return null;
+        }
+        try (Reader reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            JsonElement parsed = new JsonParser().parse(reader);
+            return parsed != null && parsed.isJsonObject() ? parsed.getAsJsonObject() : null;
+        }
+    }
+
+    private static ItemStack iconStack(JsonObject object) {
+        String icon = null;
+        JsonArray icons = object.getAsJsonArray("icons");
+        if (icons != null) {
+            for (JsonElement value : icons) {
+                if (value != null && value.isJsonPrimitive()) {
+                    icon = value.getAsString();
+                    if (icon != null && !icon.trim().isEmpty()) {
+                        break;
+                    }
+                }
+            }
+        }
+        if (icon == null || icon.trim().isEmpty()) {
+            icon = DEFAULT_ENTRY_ICON;
+        }
+        String registry = icon.trim();
+        int metadata = 0;
+        String[] parts = registry.split(":");
+        if (parts.length == 1) {
+            registry = "astralsorcery:" + registry;
+        } else if (parts.length >= 3) {
+            registry = parts[0] + ":" + parts[1];
+            try {
+                metadata = Integer.parseInt(parts[2]);
+            } catch (NumberFormatException ignored) {
+                metadata = 0;
+            }
+        }
+        Item item = Item.getByNameOrId(registry);
+        if (item == null) {
+            item = Item.getByNameOrId(DEFAULT_ENTRY_ICON);
+        }
+        return item == null ? ItemStack.EMPTY : new ItemStack(item, 1, metadata);
+    }
+
+    private static String string(JsonObject object, String name) {
+        JsonElement value = object.get(name);
+        return value != null && value.isJsonPrimitive() ? value.getAsString() : null;
+    }
+
+    private static String textKey(String name, String key) {
+        if (name != null && name.endsWith(".name")) {
+            return name.substring(0, name.length() - 5) + ".text";
+        }
+        return "research." + key + ".text";
+    }
+
+    private static List<String> strings(JsonElement value) {
+        List<String> result = new ArrayList<String>();
+        if (value != null && value.isJsonArray()) {
+            for (JsonElement element : value.getAsJsonArray()) {
+                if (element != null && element.isJsonPrimitive()) {
+                    result.add(element.getAsString());
+                }
+            }
+        }
+        return result;
+    }
+
+    private static ResearchEntry.EnumResearchMeta[] meta(JsonElement value) {
+        List<ResearchEntry.EnumResearchMeta> result =
+                new ArrayList<ResearchEntry.EnumResearchMeta>();
+        if (value != null && value.isJsonArray()) {
+            for (JsonElement element : value.getAsJsonArray()) {
+                if (element == null || !element.isJsonPrimitive()) {
+                    continue;
+                }
+                try {
+                    result.add(ResearchEntry.EnumResearchMeta.valueOf(
+                            element.getAsString().toUpperCase()));
+                } catch (IllegalArgumentException ignored) {
+                    // Ignore metadata from Astral Sorcery that Thaumcraft does not have.
+                }
+            }
+        }
+        return result.toArray(new ResearchEntry.EnumResearchMeta[result.size()]);
+    }
+
+    private static int[] ints(JsonElement value) {
+        if (value != null && value.isJsonArray() && value.getAsJsonArray().size() >= 2) {
+            return new int[]{value.getAsJsonArray().get(0).getAsInt(), value.getAsJsonArray().get(1).getAsInt()};
+        }
+        return new int[]{0, 0};
+    }
+}

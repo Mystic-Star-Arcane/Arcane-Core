@@ -2,6 +2,7 @@ package com.arcanecore;
 
 import com.arcanecore.config.ArcaneCoreConfig;
 import com.arcanecore.config.AugmentDefinition;
+import com.arcanecore.compat.astralsorcery.AstralResearchCategoryRegistration;
 import com.arcanecore.item.ItemAutoScribingTools;
 import com.arcanecore.item.ItemParallelAugment;
 import com.arcanecore.item.ItemReceptionCoilAugment;
@@ -55,6 +56,7 @@ public final class ArcaneCore {
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         TimeBottleIntegration.init();
+        AstralResearchCategoryRegistration.register();
     }
 
     @Mod.EventBusSubscriber(modid = MOD_ID)
