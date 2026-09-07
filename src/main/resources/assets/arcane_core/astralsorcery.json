@@ -16,13 +16,6 @@
             "arcane_core.astral.discovery.text",
             "arcane_core.astralsorcery.discovery.text"
           ]
-        },
-        {
-          "text": "arcane_core.astral.discovery.text",
-          "textKeys": [
-            "arcane_core.astral.discovery.text",
-            "arcane_core.astralsorcery.discovery.text"
-          ]
         }
       ],
       "parents": [
