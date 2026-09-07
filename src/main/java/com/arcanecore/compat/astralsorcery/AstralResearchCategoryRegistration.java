@@ -4,6 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import hellfirepvp.astralsorcery.common.data.research.ResearchNode;
+import hellfirepvp.astralsorcery.common.data.research.ResearchProgression;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.Reader;
@@ -105,7 +107,7 @@ public final class AstralResearchCategoryRegistration {
         entry.setName(name == null ? key : name);
         entry.setDisplayColumn(location[0]);
         entry.setDisplayRow(location[1]);
-        entry.setIcons(new Object[]{iconStack(object)});
+        entry.setIcons(entryIcons(object));
         List<String> parents = strings(object.get("parents"));
         if (!parents.isEmpty()) {
             entry.setParents(parents.toArray(new String[parents.size()]));
@@ -157,7 +159,63 @@ public final class AstralResearchCategoryRegistration {
         }
     }
 
-    private static ItemStack iconStack(JsonObject object) {
+    private static Object[] entryIcons(JsonObject object) {
+        List<ItemStack> astralIcons = astralResearchIcons(object);
+        if (!astralIcons.isEmpty()) {
+            return astralIcons.toArray(new Object[astralIcons.size()]);
+        }
+        return new Object[]{configuredIconStack(object)};
+    }
+
+    /** Resolves the same item icon(s) that Astral Sorcery's journal uses for this node. */
+    private static List<ItemStack> astralResearchIcons(JsonObject object) {
+        List<ItemStack> result = new ArrayList<ItemStack>();
+        String nodeName = astralResearchName(object);
+        if (nodeName == null) {
+            return result;
+        }
+        try {
+            ResearchNode node = ResearchProgression.findNode(nodeName);
+            if (node == null || node.getRenderType() != ResearchNode.RenderType.ITEMSTACK) {
+                return result;
+            }
+            for (int index = 0; index < 64; index++) {
+                ItemStack stack = node.getRenderItemStack(index * 40L);
+                if (stack == null || stack.isEmpty()) {
+                    break;
+                }
+                boolean alreadySeen = false;
+                for (ItemStack known : result) {
+                    if (ItemStack.areItemStacksEqual(known, stack)) {
+                        alreadySeen = true;
+                        break;
+                    }
+                }
+                if (alreadySeen) {
+                    break;
+                }
+                result.add(stack.copy());
+            }
+        } catch (Throwable error) {
+            System.err.println("[Arcane Core] Failed to resolve Astral journal icon for "
+                    + nodeName + ": " + error.getMessage());
+        }
+        return result;
+    }
+
+    private static String astralResearchName(JsonObject object) {
+        String name = string(object, "name");
+        if (name != null && name.startsWith("research.") && name.endsWith(".name")) {
+            return name.substring("research.".length(), name.length() - ".name".length());
+        }
+        String clusterPrefix = "astralsorcery.journal.cluster.";
+        if (name != null && name.startsWith(clusterPrefix) && name.endsWith(".name")) {
+            return name.substring(clusterPrefix.length(), name.length() - ".name".length()).toUpperCase();
+        }
+        return null;
+    }
+
+    private static ItemStack configuredIconStack(JsonObject object) {
         String icon = null;
         JsonArray icons = object.getAsJsonArray("icons");
         if (icons != null) {
