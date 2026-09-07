@@ -43,6 +43,9 @@ def nae2Jar = file('libs/nae2-1.6.5.jar')
 def ae2UelJar = file('libs/ae2-uel-v0.56.7.jar')
 def baublesExJar = file('libs/BaublesEX-1.12.2-2.3.7.jar')
 def randomThingsJar = file('libs/RandomThings-MC1.12.2-4.2.7.4.jar')
+def thaumicConciliumJar = file('libs/thaumicconcilium-1.2.3.jar')
+def thaumicJeiJar = file('libs/ThaumicJEI-1.12.2-1.7.0.jar')
+def jeiJar = file('libs/jei_1.12.2-4.16.1.1013.jar')
 def mixin = 'zone.rong:mixinbooter:11.13'
 
 minecraft {
@@ -66,7 +69,8 @@ dependencies {
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
     compile files(thaumcraftJar, thermalFoundationJar, thermalExpansionJar,
             cofhCoreJar, thaumicAdditionsJar, botaniaExoflameApiJar, botaniaJar, botaniverseJar, botaniaApplieJar, betterBuildersWandsFixJar,
-            caveBiomesApiJar, simpleVoidWorldJar, nae2Jar, ae2UelJar, baublesExJar, randomThingsJar)
+            caveBiomesApiJar, simpleVoidWorldJar, nae2Jar, ae2UelJar, baublesExJar, randomThingsJar,
+            thaumicConciliumJar, thaumicJeiJar, jeiJar)
 
     // MixinBooter provides the Mixin runtime; do not compile or bundle a separate Mixin jar.
     implementation(mixin) {
