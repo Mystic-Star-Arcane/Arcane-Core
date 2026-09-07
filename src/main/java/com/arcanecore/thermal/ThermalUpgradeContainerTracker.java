@@ -46,4 +46,29 @@ public final class ThermalUpgradeContainerTracker {
         }
         return false;
     }
+
+    /**
+     * Resolves the machine represented by a Thermal augment container on the
+     * client.  The stable-container mixin registers the container before
+     * Thermal constructs its TabAugment, so the tab can hide the reserved
+     * slots without changing their network indices.
+     */
+    public static IAugmentable getTile(Container container) {
+        if (container == null || container.inventorySlots == null) {
+            return null;
+        }
+        IAugmentable tile = CONTAINERS.get(container);
+        if (tile != null) {
+            return tile;
+        }
+        synchronized (SLOTS) {
+            for (Slot slot : container.inventorySlots) {
+                tile = SLOTS.get(slot);
+                if (tile != null) {
+                    return tile;
+                }
+            }
+        }
+        return null;
+    }
 }

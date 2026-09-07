@@ -27,6 +27,7 @@
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin",
+    "ThermalUpgradeTabAugmentMixin",
     "BotaniaSparkRendererColorMixin",
     "BotaniverseSparkRendererColorMixin"
   ],

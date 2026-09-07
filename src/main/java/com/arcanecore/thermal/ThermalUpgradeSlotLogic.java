@@ -460,12 +460,38 @@ public final class ThermalUpgradeSlotLogic {
         if (remaining.isEmpty()) {
             return;
         }
+
+        // Reuse the normal player-inventory stacking semantics while keeping
+        // every existing slot at its original index.  The old implementation
+        // only looked for empty slots, so a returned kit created a second
+        // stack instead of joining an identical kit already in the inventory.
+        int inventoryLimit = player.inventory.getInventoryStackLimit();
+        for (int i = 0; i < player.inventory.mainInventory.size()
+                && !remaining.isEmpty(); i++) {
+            ItemStack existing = player.inventory.mainInventory.get(i);
+            if (existing == null || existing.isEmpty()
+                    || existing.getItem() != remaining.getItem()
+                    || existing.getItemDamage() != remaining.getItemDamage()
+                    || !ItemStack.areItemStackTagsEqual(existing, remaining)) {
+                continue;
+            }
+            int maxStack = Math.min(inventoryLimit, existing.getMaxStackSize());
+            int space = maxStack - existing.getCount();
+            if (space <= 0) {
+                continue;
+            }
+            int amount = Math.min(space, remaining.getCount());
+            existing.grow(amount);
+            remaining.shrink(amount);
+        }
+
         for (int i = 0; i < player.inventory.mainInventory.size(); i++) {
             ItemStack existing = player.inventory.mainInventory.get(i);
             if (existing != null && !existing.isEmpty()) {
                 continue;
             }
-            int amount = Math.min(remaining.getCount(), remaining.getMaxStackSize());
+            int amount = Math.min(remaining.getCount(),
+                    Math.min(inventoryLimit, remaining.getMaxStackSize()));
             ItemStack placed = remaining.copy();
             placed.setCount(amount);
             player.inventory.mainInventory.set(i, placed);
