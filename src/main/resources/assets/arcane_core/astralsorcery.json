@@ -1,0 +1,954 @@
+{
+  "entries": [
+    {
+      "key": "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME",
+      "name": "astralsorcery.journal.cluster.discovery.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        0,
+        0
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "meta": [
+        "HEX"
+      ]
+    },
+    {
+      "key": "RESEARCHWANDNAME",
+      "name": "research.WAND.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        -1,
+        1
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME"
+      ],
+      "meta": [
+        "REVERSE"
+      ]
+    },
+    {
+      "key": "RESEARCHALTAR1NAME",
+      "name": "research.ALTAR1.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        -3,
+        1
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME"
+      ],
+      "siblings": [
+        "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
+      ],
+      "meta": [
+        "SPIKY"
+      ]
+    },
+    {
+      "key": "RESEARCHORESNAME",
+      "name": "research.ORES.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        2,
+        -2
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME"
+      ],
+      "meta": [
+        "REVERSE",
+        "ROUND"
+      ]
+    },
+    {
+      "key": "RESEARCHSHRINESNAME",
+      "name": "research.SHRINES.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        -1,
+        -1
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME"
+      ],
+      "meta": [
+        "REVERSE",
+        "ROUND"
+      ]
+    },
+    {
+      "key": "RESEARCHCPAPERNAME",
+      "name": "research.CPAPER.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        -1,
+        -2
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME"
+      ],
+      "meta": [
+        "REVERSE",
+        "ROUND"
+      ]
+    },
+    {
+      "key": "RESEARCHMARBLETYPESNAME",
+      "name": "research.MARBLETYPES.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        -1,
+        -3
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME"
+      ],
+      "siblings": [
+        "RESEARCHSOOTYMARBLENAME"
+      ],
+      "meta": [
+        "REVERSE",
+        "ROUND"
+      ]
+    },
+    {
+      "key": "RESEARCHSOOTYMARBLENAME",
+      "name": "research.SOOTYMARBLE.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        -2,
+        -3
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "meta": [
+        "ROUND"
+      ]
+    },
+    {
+      "key": "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME",
+      "name": "astralsorcery.journal.cluster.basic_craft.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        1,
+        3
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "meta": [
+        "HEX"
+      ]
+    },
+    {
+      "key": "RESEARCHWELLNAME",
+      "name": "research.WELL.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        5,
+        5
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHINFUSED_WOODNAME",
+      "name": "research.INFUSED_WOOD.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        6,
+        3
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHWELLNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHSKY_RESONAME",
+      "name": "research.SKY_RESO.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        7,
+        3
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHWELLNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHALTAR2NAME",
+      "name": "research.ALTAR2.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        4,
+        1
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHORESNAME",
+        "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
+      ],
+      "siblings": [
+        "ASTRALSORCERYJOURNALCLUSTERATTUNEMENTNAME"
+      ],
+      "meta": [
+        "SPIKY"
+      ]
+    },
+    {
+      "key": "RESEARCHHAND_TELESCOPENAME",
+      "name": "research.HAND_TELESCOPE.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        -1,
+        4
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
+      ],
+      "siblings": [
+        "RESEARCHTELESCOPENAME"
+      ]
+    },
+    {
+      "key": "RESEARCHCRYSTAL_GROWTHNAME",
+      "name": "research.CRYSTAL_GROWTH.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        5,
+        2
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHORESNAME",
+        "RESEARCHWELLNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHROCK_CRYSTALSNAME",
+      "name": "research.ROCK_CRYSTALS.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        1,
+        0
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHORESNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHSEXTANTNAME",
+      "name": "research.SEXTANT.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        0,
+        2
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHSPEC_RELAYNAME",
+      "name": "research.SPEC_RELAY.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        0,
+        6
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
+      ],
+      "meta": [
+        "REVERSE"
+      ]
+    },
+    {
+      "key": "RESEARCHTOOLSNAME",
+      "name": "research.TOOLS.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        2,
+        1
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHROCK_CRYSTALSNAME",
+        "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHGRINDSTONENAME",
+      "name": "research.GRINDSTONE.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        3,
+        1
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHROCK_CRYSTALSNAME",
+        "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHNOC_POWDERNAME",
+      "name": "research.NOC_POWDER.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        3,
+        4
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHILLUM_POWDERNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHILLUM_POWDERNAME",
+      "name": "research.ILLUM_POWDER.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        2,
+        4
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHILLUMINATORNAME",
+      "name": "research.ILLUMINATOR.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        3,
+        5
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHILLUM_POWDERNAME"
+      ],
+      "meta": [
+        "REVERSE"
+      ]
+    },
+    {
+      "key": "ASTRALSORCERYJOURNALCLUSTERATTUNEMENTNAME",
+      "name": "astralsorcery.journal.cluster.attunement.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        6,
+        -1
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "meta": [
+        "HEX"
+      ]
+    },
+    {
+      "key": "RESEARCHLENSNAME",
+      "name": "research.LENS.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        5,
+        -3
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERATTUNEMENTNAME"
+      ],
+      "meta": [
+        "REVERSE"
+      ]
+    },
+    {
+      "key": "RESEARCHSTARMETAL_ORENAME",
+      "name": "research.STARMETAL_ORE.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        8,
+        -4
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHLINKTOOLNAME",
+        "RESEARCHLENSNAME"
+      ],
+      "siblings": [
+        "RESEARCHTRANSMUTATION_ORESNAME"
+      ],
+      "meta": [
+        "REVERSE"
+      ]
+    },
+    {
+      "key": "RESEARCHTRANSMUTATION_ORESNAME",
+      "name": "research.TRANSMUTATION_ORES.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        8,
+        -5
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ]
+    },
+    {
+      "key": "RESEARCHTELESCOPENAME",
+      "name": "research.TELESCOPE.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        6,
+        0
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERATTUNEMENTNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHSTARMETAL_RESNAME",
+      "name": "research.STARMETAL_RES.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        10,
+        -3
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHSTARMETAL_ORENAME"
+      ],
+      "siblings": [
+        "RESEARCHQUICK_CHARGENAME"
+      ]
+    },
+    {
+      "key": "RESEARCHKNOWLEDGE_SHARENAME",
+      "name": "research.KNOWLEDGE_SHARE.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        9,
+        -3
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHSTARMETAL_RESNAME"
+      ],
+      "meta": [
+        "HIDDEN",
+        "SPIKY"
+      ]
+    },
+    {
+      "key": "RESEARCHKNOWLEDGE_FRAGMENTNAME",
+      "name": "research.KNOWLEDGE_FRAGMENT.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        4,
+        -3
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHLENSNAME"
+      ],
+      "meta": [
+        "ROUND"
+      ]
+    },
+    {
+      "key": "RESEARCHQUICK_CHARGENAME",
+      "name": "research.QUICK_CHARGE.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        11,
+        -5
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ]
+    },
+    {
+      "key": "RESEARCHLINKTOOLNAME",
+      "name": "research.LINKTOOL.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        8,
+        -2
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERATTUNEMENTNAME"
+      ],
+      "meta": [
+        "REVERSE"
+      ]
+    },
+    {
+      "key": "RESEARCHGRAPPLE_WANDNAME",
+      "name": "research.GRAPPLE_WAND.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        10,
+        -6
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHQUICK_CHARGENAME"
+      ]
+    },
+    {
+      "key": "RESEARCHTOOL_WANDSNAME",
+      "name": "research.TOOL_WANDS.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        12,
+        -6
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHQUICK_CHARGENAME"
+      ]
+    },
+    {
+      "key": "RESEARCHRESONATOR_AREA_SIZENAME",
+      "name": "research.RESONATOR_AREA_SIZE.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        12,
+        -4
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHSTARMETAL_RESNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHATT_PLAYERNAME",
+      "name": "research.ATT_PLAYER.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        11,
+        -7
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHQUICK_CHARGENAME"
+      ],
+      "meta": [
+        "SPIKY"
+      ]
+    },
+    {
+      "key": "RESEARCHSHIFT_STARNAME",
+      "name": "research.SHIFT_STAR.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        9,
+        -8
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHATT_PLAYERNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHATT_PERKSNAME",
+      "name": "research.ATT_PERKS.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        10,
+        -9
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHATT_PLAYERNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHATT_CRYSTALNAME",
+      "name": "research.ATT_CRYSTAL.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        13,
+        -8
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHATT_PLAYERNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHATT_PERKS_SEALNAME",
+      "name": "research.ATT_PERKS_SEAL.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        11,
+        -10
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHATT_PERKSNAME"
+      ],
+      "meta": [
+        "REVERSE"
+      ]
+    },
+    {
+      "key": "RESEARCHATT_PERK_GEMSNAME",
+      "name": "research.ATT_PERK_GEMS.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        9,
+        -10
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHATT_PERKSNAME"
+      ],
+      "meta": [
+        "REVERSE"
+      ]
+    },
+    {
+      "key": "RESEARCHRIT_PEDESTALNAME",
+      "name": "research.RIT_PEDESTAL.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        12,
+        -9
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHATT_CRYSTALNAME"
+      ],
+      "meta": [
+        "SPIKY"
+      ]
+    },
+    {
+      "key": "RESEARCHPED_ACCELNAME",
+      "name": "research.PED_ACCEL.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        12,
+        -10
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHRIT_PEDESTALNAME"
+      ]
+    },
+    {
+      "key": "RESEARCHCELESTIAL_GATEWAYNAME",
+      "name": "research.CELESTIAL_GATEWAY.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        13,
+        -2
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHSTARMETAL_RESNAME"
+      ],
+      "meta": [
+        "REVERSE"
+      ]
+    },
+    {
+      "key": "RESEARCHALTAR3NAME",
+      "name": "research.ALTAR3.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        11,
+        -1
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "RESEARCHSTARMETAL_RESNAME"
+      ],
+      "siblings": [
+        "ASTRALSORCERYJOURNALCLUSTERCONSTELLATIONNAME"
+      ],
+      "meta": [
+        "REVERSE",
+        "SPIKY"
+      ]
+    },
+    {
+      "key": "ASTRALSORCERYJOURNALCLUSTERCONSTELLATIONNAME",
+      "name": "astralsorcery.journal.cluster.constellation.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        10,
+        1
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "meta": [
+        "HEX"
+      ]
+    },
+    {
+      "key": "RESEARCHINFUSERNAME",
+      "name": "research.INFUSER.name",
+      "category": "ASTRALSORCERY",
+      "icons": [],
+      "location": [
+        11,
+        2
+      ],
+      "stages": [
+        {
+          "text": ""
+        }
+      ],
+      "parents": [
+        "ASTRALSORCERYJOURNALCLUSTERCONSTELLATIONNAME"
+      ]
+    }
+  ]
+}
