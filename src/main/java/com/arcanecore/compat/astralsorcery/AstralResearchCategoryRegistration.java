@@ -163,6 +163,8 @@ if (!clean.isEmpty() && !clean.startsWith("!")
                 String[] parentKeys = visibleParents.toArray(new String[visibleParents.size()]);
                 result[0].setResearch(parentKeys);
                 result[1].setResearch(parentKeys);
+                result[0].setResearchIcon(new String[parentKeys.length]);
+                result[1].setResearchIcon(new String[parentKeys.length]);
             }
         }
         applyRequirements(key, result[0]);
