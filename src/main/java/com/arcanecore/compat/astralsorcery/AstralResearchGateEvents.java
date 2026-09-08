@@ -38,7 +38,7 @@ public final class AstralResearchGateEvents {
                 && held.getItem() instanceof ItemBlock;
         // ItemBlock use is placement. Research must not make a block impossible
         // to place; only interaction with an already placed Astral block is gated.
-        if (!placingBlock && !held.isEmpty()
+        if (!placingBlock
                 && (AstralResearchGate.isResearchLocked(player, held)
                 || AstralResearchGate.isResearchLocked(player, event.getWorld(), event.getPos()))) {
             event.setCanceled(true);
