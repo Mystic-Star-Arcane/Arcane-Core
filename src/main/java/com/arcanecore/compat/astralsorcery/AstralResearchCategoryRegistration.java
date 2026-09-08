@@ -109,8 +109,10 @@ public final class AstralResearchCategoryRegistration {
                 JsonObject object = element.getAsJsonObject();
                 String key = string(object, "key");
                 if (key == null || key.isEmpty()
+                        || DISCOVERY_KEY.equals(key)
                         || "RESEARCHWANDNAME".equals(key)
                         || "RESEARCHALTAR1NAME".equals(key)
+                        || "RESEARCHCPAPERNAME".equals(key)
                         || ResearchCategories.getResearch(craftRequirementKey(key)) != null) {
                     continue;
                 }
@@ -140,48 +142,49 @@ public final class AstralResearchCategoryRegistration {
                 JsonObject object = element.getAsJsonObject();
                 String key = string(object, "key");
                 if (key == null || key.isEmpty()) continue;
-                try {
-                    ResearchEntry entry = ResearchCategories.getResearch(key);
-                    if (entry == null) continue;
-                    int[] location = ints(object.get("location"));
-                    entry.setCategory(CATEGORY);
-                    entry.setName(string(object, "name") == null ? key : string(object, "name"));
-                    entry.setDisplayColumn(location[0]);
-                    entry.setDisplayRow(location[1]);
-                    Object[] icons = entryIcons(object);
-                    if (icons.length == 0) {
-                        ItemStack fallback = defaultEntryIconStack();
-                        if (fallback != null && !fallback.isEmpty()) icons = new Object[]{fallback.copy()};
-                    }
-                    entry.setIcons(icons);
-                    List<String> parents = strings(object.get("parents"));
-                    if (DISCOVERY_KEY.equals(key)) {
-                        parents = new ArrayList<String>();
-                        parents.add("CELESTIALSCANNING");
-                    }
-                    entry.setParents(parents.toArray(new String[parents.size()]));
-                    List<String> siblings = strings(object.get("siblings"));
-                    entry.setSiblings(siblings.toArray(new String[siblings.size()]));
-                    entry.setMeta(meta(object.get("meta")));
-                    ItemStack craftIcon = DISCOVERY_KEY.equals(key) ? ItemStack.EMPTY : craftRequirementIcon(object);
-                    ResearchStage[] refreshedStages = stages(object.get("stages"), key, parents, craftIcon);
-                    if (refreshedStages.length > 0) entry.setStages(refreshedStages);
-                    if (DISCOVERY_KEY.equals(key)) {
-                        ResearchStage[] discoveryStages = entry.getStages();
-                        if (discoveryStages != null) {
-                            for (ResearchStage discoveryStage : discoveryStages) {
-                                if (discoveryStage == null) continue;
-                                discoveryStage.setResearch(new String[0]);
-                                discoveryStage.setResearchIcon(new String[0]);
-                            }
-                            if (discoveryStages.length > 0 && discoveryStages[0] != null) {
-                                discoveryStages[0].setResearch(new String[]{"CELESTIALSCANNING"});
-                                discoveryStages[0].setResearchIcon(new String[]{""});
-                            }
+                ResearchEntry entry = ResearchCategories.getResearch(key);
+                if (entry == null) continue;
+                int[] location = ints(object.get("location"));
+                entry.setCategory(CATEGORY);
+                entry.setName(string(object, "name") == null ? key : string(object, "name"));
+                entry.setDisplayColumn(location[0]);
+                entry.setDisplayRow(location[1]);
+                entry.setMeta(meta(object.get("meta")));
+                Object[] icons = entryIcons(object);
+                if (icons.length == 0) {
+                    ItemStack fallback = defaultEntryIconStack();
+                    if (fallback != null && !fallback.isEmpty()) icons = new Object[]{fallback.copy()};
+                }
+                entry.setIcons(icons);
+                List<String> parents = strings(object.get("parents"));
+                if (DISCOVERY_KEY.equals(key)) {
+                    parents = new ArrayList<String>();
+                    parents.add("CELESTIALSCANNING");
+                }
+                entry.setParents(parents.toArray(new String[parents.size()]));
+                List<String> siblings = strings(object.get("siblings"));
+                entry.setSiblings(siblings.toArray(new String[siblings.size()]));
+                ItemStack craftIcon = (DISCOVERY_KEY.equals(key) || "RESEARCHCPAPERNAME".equals(key))
+                        ? ItemStack.EMPTY : craftRequirementIcon(object);
+                ResearchStage[] refreshedStages = stages(object.get("stages"), key, parents, craftIcon);
+                if (refreshedStages.length > 0) entry.setStages(refreshedStages);
+                if (DISCOVERY_KEY.equals(key)) clearDiscoveryRequirements(entry);
+                if ("RESEARCHCPAPERNAME".equals(key)) clearCraftRequirement(entry, craftRequirementKey(key));
+                if (DISCOVERY_KEY.equals(key)) {
+                    ResearchStage[] discoveryStages = entry.getStages();
+                    if (discoveryStages != null) {
+                        for (ResearchStage stage : discoveryStages) {
+                            if (stage == null) continue;
+                            stage.setResearch(new String[0]);
+                            stage.setResearchIcon(new String[0]);
+                            stage.setCraft(new Object[0]);
+                            stage.setCraftReference(new int[0]);
+                        }
+                        if (discoveryStages.length > 0 && discoveryStages[0] != null) {
+                            discoveryStages[0].setResearch(new String[]{"CELESTIALSCANNING"});
+                            discoveryStages[0].setResearchIcon(new String[]{""});
                         }
                     }
-                } catch (Throwable entryError) {
-                    System.err.println("[Arcane Core] Failed to repair Astral research entry " + key + ": " + entryError.getMessage());
                 }
             }
             registerScanRequirements();
@@ -225,7 +228,8 @@ public final class AstralResearchCategoryRegistration {
         entry.setDisplayColumn(location[0]);
         entry.setDisplayRow(location[1]);
         entry.setIcons(entryIcons(object));
-        ItemStack craftIcon = craftRequirementIcon(object);
+        ItemStack craftIcon = (DISCOVERY_KEY.equals(key) || "RESEARCHCPAPERNAME".equals(key))
+                    ? ItemStack.EMPTY : craftRequirementIcon(object);
         List<String> parents = strings(object.get("parents"));
         if (DISCOVERY_KEY.equals(key)) {
             parents = new ArrayList<String>();
@@ -243,8 +247,11 @@ public final class AstralResearchCategoryRegistration {
         if (stages.length > 0) {
             entry.setStages(stages);
         }
+        if (DISCOVERY_KEY.equals(key)) clearDiscoveryRequirements(entry);
+        if ("RESEARCHCPAPERNAME".equals(key)) clearCraftRequirement(entry, craftRequirementKey(key));
         ResearchCategories.getResearchCategory(CATEGORY).research.put(key, entry);
         if (craftIcon != null && !craftIcon.isEmpty()
+                && !"RESEARCHCPAPERNAME".equals(key)
                 && !"RESEARCHWANDNAME".equals(key)
                 && !"RESEARCHALTAR1NAME".equals(key)) {
             registerCraftRequirement(craftRequirementKey(key), craftIcon);
@@ -273,13 +280,14 @@ public final class AstralResearchCategoryRegistration {
             }
         }
 
-        ResearchStage[] result = new ResearchStage[3];
+        ResearchStage[] result = new ResearchStage[2];
         for (int index = 0; index < result.length; index++) {
             result[index] = new AstralResearchStage(textKeys);
         }
         List<String> requirementKeys = researchRequirementKeys(key, parents);
         if (craftIcon != null && !craftIcon.isEmpty()
                 && !DISCOVERY_KEY.equals(key)
+                && !"RESEARCHCPAPERNAME".equals(key)
                 && !"RESEARCHWANDNAME".equals(key)
                 && !"RESEARCHALTAR1NAME".equals(key)) {
             addResearchRequirement(requirementKeys, craftRequirementKey(key));
@@ -466,7 +474,7 @@ public final class AstralResearchCategoryRegistration {
         marker.setDisplayRow(0);
         marker.setMeta(new ResearchEntry.EnumResearchMeta[]{ResearchEntry.EnumResearchMeta.HIDDEN});
         marker.setIcons(new Object[]{icon.copy()});
-        ResearchStage[] stages = new ResearchStage[3];
+        ResearchStage[] stages = new ResearchStage[2];
         for (int index = 0; index < stages.length; index++) {
             stages[index] = new AstralResearchStage(new ArrayList<String>());
         }
@@ -514,6 +522,41 @@ public final class AstralResearchCategoryRegistration {
         return ItemStack.EMPTY;
     }
 
+    private static void clearDiscoveryRequirements(ResearchEntry entry) {
+        if (entry == null || entry.getStages() == null) return;
+        ResearchStage[] stages = entry.getStages();
+        for (ResearchStage stage : stages) {
+            if (stage == null) continue;
+            stage.setResearch(new String[0]);
+            stage.setResearchIcon(new String[0]);
+            stage.setCraft(new Object[0]);
+            stage.setCraftReference(new int[0]);
+        }
+        if (stages.length > 0 && stages[0] != null) {
+            stages[0].setResearch(new String[]{"CELESTIALSCANNING"});
+            stages[0].setResearchIcon(new String[]{""});
+        }
+    }
+
+    private static void clearCraftRequirement(ResearchEntry entry, String requirementKey) {
+        if (entry == null || requirementKey == null || entry.getStages() == null) return;
+        for (ResearchStage stage : entry.getStages()) {
+            if (stage == null || stage.getResearch() == null) continue;
+            String[] research = stage.getResearch();
+            String[] icons = stage.getResearchIcon();
+            List<String> keptResearch = new ArrayList<String>();
+            List<String> keptIcons = new ArrayList<String>();
+            for (int index = 0; index < research.length; index++) {
+                if (requirementKey.equals(research[index])) continue;
+                keptResearch.add(research[index]);
+                keptIcons.add(icons != null && index < icons.length && icons[index] != null
+                        ? icons[index] : "");
+            }
+            stage.setResearch(keptResearch.toArray(new String[keptResearch.size()]));
+            stage.setResearchIcon(keptIcons.toArray(new String[keptIcons.size()]));
+        }
+    }
+
     private static void registerScanRequirements() {
         registerScanRequirement(SCAN_SHRINE_KEY, "arcane_core.astral.scan.shrine",
                 "astralsorcery:blockcollectorcrystal");
@@ -552,7 +595,7 @@ public final class AstralResearchCategoryRegistration {
         entry.setDisplayRow(0);
         entry.setMeta(new ResearchEntry.EnumResearchMeta[]{ResearchEntry.EnumResearchMeta.HIDDEN});
         entry.setIcons(new Object[]{((ItemStack) icons[0]).copy()});
-        ResearchStage[] stages = new ResearchStage[3];
+        ResearchStage[] stages = new ResearchStage[2];
         for (int index = 0; index < stages.length; index++) {
             stages[index] = new AstralResearchStage(new ArrayList<String>());
         }

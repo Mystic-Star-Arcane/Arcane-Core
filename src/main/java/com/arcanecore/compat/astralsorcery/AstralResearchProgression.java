@@ -49,19 +49,23 @@ public final class AstralResearchProgression {
     }
 
     public static boolean canOpen(EntityPlayer player, ResearchEntry entry) {
-        if (!isAstralResearch(entry)) {
-            return true;
-        }
-        if (player == null) {
-            return false;
-        }
-        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
-        return knowledge.isResearchKnown(entry.getKey())
-                || hasParentRequisites(player, entry.getKey());
+        if (entry == null) return false;
+        if (!isAstralResearch(entry)) return true;
+        if (isAuxiliaryRequirement(entry.getKey())) return false;
+        return player != null && hasParentRequisites(player, entry.getKey());
     }
 
     public static boolean shouldRenderIcon(EntityPlayer player, ResearchEntry entry) {
-        return !isAstralResearch(entry) || (player != null && hasParentRequisites(player, entry.getKey()));
+        if (entry == null) return false;
+        if (!isAstralResearch(entry)) return true;
+        if (isAuxiliaryRequirement(entry.getKey())) return false;
+        return player != null && hasParentRequisites(player, entry.getKey());
+    }
+
+    private static boolean isAuxiliaryRequirement(String key) {
+        return key != null
+                && (key.startsWith("ARCANECORE_ASTRAL_SCAN_")
+                || key.startsWith("ARCANECORE_ASTRAL_CRAFT_"));
     }
 
     public static void onPlayerTick(EntityPlayer player) {
@@ -311,7 +315,7 @@ public final class AstralResearchProgression {
         knowledge.addResearch(key);
         knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
         int completedStage = entry != null && entry.getStages() != null
-                ? entry.getStages().length + 1 : 4;
+                ? entry.getStages().length : 2;
         knowledge.setResearchStage(key, completedStage);
         syncKnowledge(player);
     }
