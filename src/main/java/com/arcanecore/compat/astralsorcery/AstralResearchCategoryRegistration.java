@@ -271,8 +271,14 @@ public final class AstralResearchCategoryRegistration {
         entry.setKey(key);
         entry.setCategory(CATEGORY);
         entry.setName(name);
-        entry.setDisplayColumn(-100);
-        entry.setDisplayRow(-100);
+        // These entries exist only so the native research page can render the
+        // requirement icons and track the custom scan/craft actions.  Keeping
+        // them at an extreme off-map coordinate changes the browser's map
+        // bounds and compresses the actual Astral research tree into a clump.
+        // Hide them and keep them at the root coordinate instead.
+        entry.setDisplayColumn(0);
+        entry.setDisplayRow(0);
+        entry.setMeta(new ResearchEntry.EnumResearchMeta[]{ResearchEntry.EnumResearchMeta.HIDDEN});
         entry.setIcons(new Object[]{((ItemStack) icons[0]).copy()});
         ResearchStage[] stages = new ResearchStage[3];
         for (int index = 0; index < stages.length; index++) {
