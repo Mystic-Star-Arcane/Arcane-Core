@@ -128,37 +128,65 @@ public final class AstralResearchCategoryRegistration {
         }
     }
 
-    /** Repairs entries if the category was created before all compatibility data was ready. */
+    /** Repairs all imported entries after AstralSorcery has registered the category. */
     private static void repairResearchEntries() {
         try {
             JsonObject root = readRoot();
             JsonArray entries = root == null ? null : root.getAsJsonArray("entries");
-            if (entries == null) {
-                return;
-            }
+            if (entries == null) return;
+            registerEntries(entries);
             for (JsonElement element : entries) {
-                if (element == null || !element.isJsonObject()) {
-                    continue;
-                }
+                if (element == null || !element.isJsonObject()) continue;
                 JsonObject object = element.getAsJsonObject();
                 String key = string(object, "key");
-                ResearchEntry entry = ResearchCategories.getResearch(key);
-                if (entry == null) {
-                    continue;
-                }
-                entry.setIcons(entryIcons(object));
-                if (DISCOVERY_KEY.equals(key)) {
-                    entry.setParents(new String[]{"CELESTIALSCANNING"});
-                    ResearchStage[] stages = entry.getStages();
-                    if (stages != null && stages.length > 0 && stages[0] != null) {
-                        stages[0].setResearch(new String[]{"CELESTIALSCANNING"});
-                        stages[0].setResearchIcon(new String[]{""});
+                if (key == null || key.isEmpty()) continue;
+                try {
+                    ResearchEntry entry = ResearchCategories.getResearch(key);
+                    if (entry == null) continue;
+                    int[] location = ints(object.get("location"));
+                    entry.setCategory(CATEGORY);
+                    entry.setName(string(object, "name") == null ? key : string(object, "name"));
+                    entry.setDisplayColumn(location[0]);
+                    entry.setDisplayRow(location[1]);
+                    Object[] icons = entryIcons(object);
+                    if (icons.length == 0) {
+                        ItemStack fallback = defaultEntryIconStack();
+                        if (fallback != null && !fallback.isEmpty()) icons = new Object[]{fallback.copy()};
                     }
+                    entry.setIcons(icons);
+                    List<String> parents = strings(object.get("parents"));
+                    if (DISCOVERY_KEY.equals(key)) {
+                        parents = new ArrayList<String>();
+                        parents.add("CELESTIALSCANNING");
+                    }
+                    entry.setParents(parents.toArray(new String[parents.size()]));
+                    List<String> siblings = strings(object.get("siblings"));
+                    entry.setSiblings(siblings.toArray(new String[siblings.size()]));
+                    entry.setMeta(meta(object.get("meta")));
+                    ItemStack craftIcon = craftRequirementIcon(object);
+                    ResearchStage[] refreshedStages = stages(object.get("stages"), key, parents, craftIcon);
+                    if (refreshedStages.length > 0) entry.setStages(refreshedStages);
+                    if (DISCOVERY_KEY.equals(key)) {
+                        ResearchStage[] discoveryStages = entry.getStages();
+                        if (discoveryStages != null) {
+                            for (ResearchStage discoveryStage : discoveryStages) {
+                                if (discoveryStage == null) continue;
+                                discoveryStage.setResearch(new String[0]);
+                                discoveryStage.setResearchIcon(new String[0]);
+                            }
+                            if (discoveryStages.length > 0 && discoveryStages[0] != null) {
+                                discoveryStages[0].setResearch(new String[]{"CELESTIALSCANNING"});
+                                discoveryStages[0].setResearchIcon(new String[]{""});
+                            }
+                        }
+                    }
+                } catch (Throwable entryError) {
+                    System.err.println("[Arcane Core] Failed to repair Astral research entry " + key + ": " + entryError.getMessage());
                 }
             }
+            registerScanRequirements();
         } catch (Throwable error) {
-            System.err.println("[Arcane Core] Failed to repair Astral research entries: "
-                    + error.getMessage());
+            System.err.println("[Arcane Core] Failed to repair Astral research entries: " + error.getMessage());
         }
     }
 
@@ -732,8 +760,15 @@ public final class AstralResearchCategoryRegistration {
                     continue;
                 }
                 try {
+                    String metaName = element.getAsString();
+                    // Astral Sorcery's HIDDEN flag means hidden in its own journal.
+                    // Thaumcraft's HIDDEN flag removes the tile from this browser,
+                    // which made most imported Astral research appear blank.
+                    if ("HIDDEN".equalsIgnoreCase(metaName)) {
+                        continue;
+                    }
                     result.add(ResearchEntry.EnumResearchMeta.valueOf(
-                            element.getAsString().toUpperCase()));
+                            metaName.toUpperCase()));
                 } catch (IllegalArgumentException ignored) {
                     // Ignore metadata from Astral Sorcery that Thaumcraft does not have.
                 }
@@ -757,5 +792,11 @@ public final class AstralResearchCategoryRegistration {
             }
         }
         return new int[]{0, 0};
+    }
+
+
+    /** Re-applies the imported Astral entries after AstralSorcery has finished registering them. */
+    public static void repairExistingAstralResearch() {
+        repairResearchEntries();
     }
 }

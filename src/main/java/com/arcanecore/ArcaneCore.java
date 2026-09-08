@@ -58,6 +58,7 @@ public final class ArcaneCore {
     public void postInit(FMLPostInitializationEvent event) {
         TimeBottleIntegration.init();
         AstralResearchCategoryRegistration.register();
+        com.arcanecore.compat.astralsorcery.AstralResearchCategoryRegistration.repairExistingAstralResearch();
     }
 
     @Mod.EventHandler
