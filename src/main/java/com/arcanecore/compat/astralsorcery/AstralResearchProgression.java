@@ -552,8 +552,7 @@ public final class AstralResearchProgression {
             return true;
         }
         net.minecraft.util.ResourceLocation id = item.getRegistryName();
-        if (id != null && "astralsorcery".equals(id.getNamespace())
-                && "itemconstellationpaper".equals(id.getPath())) {
+        if (id != null && "astralsorcery:itemconstellationpaper".equals(id.toString())) {
             return true;
         }
         String unlocalized = item.getUnlocalizedName();
