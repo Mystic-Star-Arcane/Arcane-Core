@@ -34,6 +34,27 @@ public final class AstralResearchCraftProgression {
     private AstralResearchCraftProgression() {
     }
 
+    /**
+     * Checks a live Astral altar task before it is allowed to finish. The
+     * existing task reflection is also used by the progression observer, so
+     * this works for addon altar recipes without listing their classes.
+     */
+    public static boolean isAltarCraftingLocked(Object task) {
+        if (task == null) {
+            return false;
+        }
+        try {
+            EntityPlayer player = findPlayer(task, 0,
+                    Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
+            ItemStack output = findOutputStack(task, 0, false,
+                    Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
+            return player != null && output != null && !output.isEmpty()
+                    && AstralResearchGate.isResearchLocked(player, output);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     /** Returns Astronomy research entries whose registered icon matches an output stack. */
     public static java.util.Set<String> researchKeysForStack(ItemStack target) {
         java.util.Set<String> result = new java.util.LinkedHashSet<>();

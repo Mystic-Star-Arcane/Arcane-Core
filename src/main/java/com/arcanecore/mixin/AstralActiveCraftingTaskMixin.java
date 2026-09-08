@@ -23,4 +23,12 @@ public abstract class AstralActiveCraftingTaskMixin {
             arcaneCore$craftNotificationSent = true;
         }
     }
+
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true, require = 0)
+    private void arcaneCore$holdLockedAltarCraft(TileAltar altar,
+            CallbackInfoReturnable<Boolean> callback) {
+        if (AstralResearchCraftProgression.isAltarCraftingLocked((Object) (Object) this)) {
+            callback.setReturnValue(false);
+        }
+    }
 }

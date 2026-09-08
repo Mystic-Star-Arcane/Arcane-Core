@@ -2,6 +2,7 @@ package com.arcanecore.compat.astralsorcery;
 
 import com.arcanecore.ArcaneCore;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemBlock;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
@@ -33,10 +34,12 @@ public final class AstralResearchGateEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         EntityPlayer player = event.getEntityPlayer();
         ItemStack held = player.getHeldItem(event.getHand());
-        // Only gate the item/block the player is actually trying to use or place.
-        // Do not gate the block being looked at: that would cancel empty-hand
-        // interaction and every ordinary block placement on an Astral block.
-        if (AstralResearchGate.isResearchLocked(player, held)) {
+        boolean placingBlock = held != null && !held.isEmpty()
+                && held.getItem() instanceof ItemBlock;
+        // ItemBlock use is placement. Research must not make a block impossible
+        // to place; only interaction with an already placed Astral block is gated.
+        if (!placingBlock && (AstralResearchGate.isResearchLocked(player, held)
+                || AstralResearchGate.isResearchLocked(player, event.getWorld(), event.getPos()))) {
             event.setCanceled(true);
             tellLocked(player);
         }
@@ -45,7 +48,11 @@ public final class AstralResearchGateEvents {
     @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         EntityPlayer player = event.getEntityPlayer();
-        if (AstralResearchGate.isResearchLocked(player, player.getHeldItem(event.getHand()))) {
+        ItemStack held = player.getHeldItem(event.getHand());
+        // RightClickItem is also fired when an ItemBlock is placed into air.
+        // Let placement through; gate only actual Astral item use.
+        if (!(held.getItem() instanceof ItemBlock)
+                && AstralResearchGate.isResearchLocked(player, held)) {
             event.setCanceled(true);
             tellLocked(player);
         }
