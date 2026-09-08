@@ -154,17 +154,6 @@ public final class AstralResearchProgression {
         // hook below; do not treat the scanner's own stack as the paper target.
     }
 
-    public static void observeEntityInteract(EntityPlayer player, net.minecraft.entity.Entity target) {
-        if (player == null || target == null || !isScannerHeld(player)) {
-            return;
-        }
-        if (target instanceof net.minecraft.entity.item.EntityItem
-                && isConstellationPaper(((net.minecraft.entity.item.EntityItem) target).getItem())) {
-            setFlag(player, PAPER_FLAG);
-            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
-        }
-    }
-
     /** Called after Thaumcraft accepts an actual scan target. */
     public static void observeScannedObject(EntityPlayer player, Object object) {
         if (player == null || !isScannerHeld(player) || object == null) {

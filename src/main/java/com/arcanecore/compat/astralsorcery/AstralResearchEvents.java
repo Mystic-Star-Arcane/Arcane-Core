@@ -32,12 +32,6 @@ public final class AstralResearchEvents {
     }
 
     @SubscribeEvent
-    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
-        AstralResearchProgression.observeEntityInteract(event.getEntityPlayer(), event.getTarget());
-    }
-
-
-    @SubscribeEvent
     public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
         ItemStack crafted = null;
         try {
