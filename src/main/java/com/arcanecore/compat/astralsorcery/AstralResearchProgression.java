@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
@@ -67,7 +68,10 @@ public final class AstralResearchProgression {
             return;
         }
 
+        normalizeBinaryDiscovery(player);
+
         if (!isResearchComplete(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)
+                && ResearchManager.doesPlayerHaveRequisites(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)
                 && isObservingNightSky(player)) {
             setFlag(player, DISCOVERY_FLAG);
             ResearchManager.completeResearch(player, AstralResearchCategoryRegistration.DISCOVERY_KEY, true);
@@ -141,6 +145,23 @@ public final class AstralResearchProgression {
         if (isConstellationPaper(player.getHeldItemMainhand())
                 || isConstellationPaper(player.getHeldItemOffhand())) {
             setFlag(player, PAPER_FLAG);
+        }
+    }
+
+    /**
+     * Thaumcraft internally uses stage 1 as an in-progress marker even for a
+     * one-stage entry. Discovery is intentionally binary, so discard that
+     * transient marker and keep only 0 (locked) or 2 (complete).
+     */
+    private static void normalizeBinaryDiscovery(EntityPlayer player) {
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        String key = AstralResearchCategoryRegistration.DISCOVERY_KEY;
+        if (knowledge.isResearchComplete(key) || knowledge.getResearchStage(key) != 1) {
+            return;
+        }
+        knowledge.setResearchStage(key, 0);
+        if (player instanceof EntityPlayerMP) {
+            knowledge.sync((EntityPlayerMP) player);
         }
     }
 
