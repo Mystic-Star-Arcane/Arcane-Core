@@ -24,15 +24,8 @@ public abstract class AstralResearchPageMixin {
         if (key != null && key.startsWith("research.")) {
             String internal = key.substring("research.".length());
             if (internal.endsWith(".name")) internal = internal.substring(0, internal.length() - 5);
-            if (internal.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)) {
-                ItemStack icon = AstralResearchCategoryRegistration.craftRequirementIcon(internal);
-                if (icon != null && !icon.isEmpty()) {
-                    return I18n.translateToLocalFormatted(
-                            "arcane_core.astral.craft_requirement", icon.getDisplayName());
-                }
-            }
-            String localized = AstralResearchCategoryRegistration.localizedRequirementKey(internal);
-            if (localized != null) return I18n.translateToLocal(localized);
+            String localized = AstralResearchCategoryRegistration.localizedRequirementText(internal);
+            if (localized != null) return localized;
         }
         return I18n.translateToLocal(key);
     }
@@ -51,11 +44,8 @@ public abstract class AstralResearchPageMixin {
         if (entry != null) {
             String key = entry.getKey();
             if (key != null && key.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)) {
-                ItemStack icon = AstralResearchCategoryRegistration.craftRequirementIcon(key);
-                if (icon != null && !icon.isEmpty()) {
-                    return I18n.translateToLocalFormatted(
-                            "arcane_core.astral.craft_requirement", icon.getDisplayName());
-                }
+                String localized = AstralResearchCategoryRegistration.localizedRequirementText(key);
+                if (localized != null) return localized;
             }
             return entry.getLocalizedName();
         }

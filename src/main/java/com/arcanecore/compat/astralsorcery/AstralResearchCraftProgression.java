@@ -25,6 +25,7 @@ import thaumcraft.api.research.ResearchCategory;
 import thaumcraft.api.research.ResearchEntry;
 import thaumcraft.api.research.ResearchStage;
 import thaumcraft.common.lib.research.ResearchManager;
+import net.minecraft.item.Item;
 
 /** Handles craft-based Astral research prerequisites without inventory submission. */
 public final class AstralResearchCraftProgression {
@@ -48,12 +49,27 @@ public final class AstralResearchCraftProgression {
         }
         for (String requirement : requirements) {
             if (requirement != null
-                    && requirement.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)
-                    && !isComplete(player, requirement)) {
-                return false;
+                    && requirement.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)) {
+                if (AstralResearchCategoryRegistration.isInventoryRequirement(requirement)) {
+                    if (!hasInventoryRequirement(player, requirement)) {
+                        return false;
+                    }
+                } else if (!isComplete(player, requirement)) {
+                    return false;
+                }
             }
         }
         return true;
+    }
+
+    public static void updateInventoryRequirements(EntityPlayer player) {
+        if (player == null || player.world == null || player.world.isRemote) {
+            return;
+        }
+        String requirement = AstralResearchCategoryRegistration.CRYSTAL_PROPERTY_REQUIREMENT_KEY;
+        if (hasInventoryRequirement(player, requirement) && !isComplete(player, requirement)) {
+            complete(player, requirement);
+        }
     }
 
     public static void onCrafted(EntityPlayer player, ItemStack crafted) {
@@ -70,6 +86,7 @@ public final class AstralResearchCraftProgression {
             String key = marker.getKey();
             if (key == null
                     || !key.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)
+                    || AstralResearchCategoryRegistration.isInventoryRequirement(key)
                     || !matches(marker, crafted)) {
                 continue;
             }
@@ -534,6 +551,29 @@ public final class AstralResearchCraftProgression {
         for (Object icon : icons) {
             if (icon instanceof ItemStack
                     && ItemStack.areItemsEqual((ItemStack) icon, crafted)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasInventoryRequirement(EntityPlayer player, String requirement) {
+        ItemStack expected = AstralResearchCategoryRegistration.craftRequirementIcon(requirement);
+        if (player == null || expected == null || expected.isEmpty()) {
+            return false;
+        }
+        for (ItemStack actual : player.inventory.mainInventory) {
+            if (actual != null && !actual.isEmpty() && ItemStack.areItemsEqual(expected, actual)) {
+                return true;
+            }
+        }
+        for (ItemStack actual : player.inventory.offHandInventory) {
+            if (actual != null && !actual.isEmpty() && ItemStack.areItemsEqual(expected, actual)) {
+                return true;
+            }
+        }
+        for (ItemStack actual : player.inventory.armorInventory) {
+            if (actual != null && !actual.isEmpty() && ItemStack.areItemsEqual(expected, actual)) {
                 return true;
             }
         }

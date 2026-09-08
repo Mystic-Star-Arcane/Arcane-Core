@@ -18,3 +18,4 @@ arcane_core.astral.scan.custom_sand_ore=扫描星辉砂矿石
 arcane_core.astral.scan.resonating_wand=合成共振星杖
 arcane_core.astral.scan.altar=合成星辉合成台
 arcane_core.astral.craft_requirement=Craft %s
+arcane_core.astral.inventory_requirement=Have %s in inventory

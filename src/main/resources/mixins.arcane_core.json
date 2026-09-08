@@ -25,6 +25,7 @@
     "ThermalUpgradeContainerMixin",
       "ThermalUpgradeSlotClickMixin",
       "AstralResearchPageMixin",
+      "AstralResearchEntryMixin",
       "ThaumcraftScanningManagerMixin",
       "AstralActiveCraftingTaskMixin"
   ],

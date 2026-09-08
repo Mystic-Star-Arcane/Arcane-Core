@@ -38,6 +38,9 @@ public final class AstralResearchCategoryRegistration {
     public static final String CRAFT_WAND_KEY = "ARCANECORE_ASTRAL_CRAFT_RESONATING_WAND";
     public static final String CRAFT_ALTAR_KEY = "ARCANECORE_ASTRAL_CRAFT_ALTAR";
     public static final String CRAFT_REQUIREMENT_PREFIX = "ARCANECORE_ASTRAL_CRAFT_";
+    public static final String CRYSTAL_PROPERTY_RESEARCH_KEY = "RESEARCHROCK_CRYSTALSNAME";
+    public static final String CRYSTAL_PROPERTY_REQUIREMENT_KEY =
+            CRAFT_REQUIREMENT_PREFIX + CRYSTAL_PROPERTY_RESEARCH_KEY;
     private static final String DATA_PATH = "/assets/arcane_core/astralsorcery.json";
     private static final ResourceLocation CATEGORY_ICON = new ResourceLocation(
             "astralsorcery", "textures/items/tome_astral.png");
@@ -113,6 +116,7 @@ public final class AstralResearchCategoryRegistration {
                         || "RESEARCHWANDNAME".equals(key)
                         || "RESEARCHALTAR1NAME".equals(key)
                         || "RESEARCHCPAPERNAME".equals(key)
+                        || "RESEARCHSHRINESNAME".equals(key)
                         || ResearchCategories.getResearch(craftRequirementKey(key)) != null) {
                     continue;
                 }
@@ -164,12 +168,19 @@ public final class AstralResearchCategoryRegistration {
                 entry.setParents(parents.toArray(new String[parents.size()]));
                 List<String> siblings = strings(object.get("siblings"));
                 entry.setSiblings(siblings.toArray(new String[siblings.size()]));
-                ItemStack craftIcon = (DISCOVERY_KEY.equals(key) || "RESEARCHCPAPERNAME".equals(key))
+                ItemStack craftIcon = (DISCOVERY_KEY.equals(key)
+                        || "RESEARCHCPAPERNAME".equals(key)
+                        || "RESEARCHSHRINESNAME".equals(key))
                         ? ItemStack.EMPTY : craftRequirementIcon(object);
                 ResearchStage[] refreshedStages = stages(object.get("stages"), key, parents, craftIcon);
                 if (refreshedStages.length > 0) entry.setStages(refreshedStages);
                 if (DISCOVERY_KEY.equals(key)) clearDiscoveryRequirements(entry);
                 if ("RESEARCHCPAPERNAME".equals(key)) clearCraftRequirement(entry, craftRequirementKey(key));
+                if ("RESEARCHSHRINESNAME".equals(key)) {
+                    ResearchCategories.getResearchCategory(CATEGORY).research.remove(
+                            craftRequirementKey(key));
+                    clearCraftRequirement(entry, craftRequirementKey(key));
+                }
                 if (DISCOVERY_KEY.equals(key)) {
                     ResearchStage[] discoveryStages = entry.getStages();
                     if (discoveryStages != null) {
@@ -228,7 +239,9 @@ public final class AstralResearchCategoryRegistration {
         entry.setDisplayColumn(location[0]);
         entry.setDisplayRow(location[1]);
         entry.setIcons(entryIcons(object));
-        ItemStack craftIcon = (DISCOVERY_KEY.equals(key) || "RESEARCHCPAPERNAME".equals(key))
+        ItemStack craftIcon = (DISCOVERY_KEY.equals(key)
+                    || "RESEARCHCPAPERNAME".equals(key)
+                    || "RESEARCHSHRINESNAME".equals(key))
                     ? ItemStack.EMPTY : craftRequirementIcon(object);
         List<String> parents = strings(object.get("parents"));
         if (DISCOVERY_KEY.equals(key)) {
@@ -253,7 +266,8 @@ public final class AstralResearchCategoryRegistration {
         if (craftIcon != null && !craftIcon.isEmpty()
                 && !"RESEARCHCPAPERNAME".equals(key)
                 && !"RESEARCHWANDNAME".equals(key)
-                && !"RESEARCHALTAR1NAME".equals(key)) {
+                && !"RESEARCHALTAR1NAME".equals(key)
+                && !"RESEARCHSHRINESNAME".equals(key)) {
             registerCraftRequirement(craftRequirementKey(key), craftIcon);
         }
     }
@@ -289,7 +303,8 @@ public final class AstralResearchCategoryRegistration {
                 && !DISCOVERY_KEY.equals(key)
                 && !"RESEARCHCPAPERNAME".equals(key)
                 && !"RESEARCHWANDNAME".equals(key)
-                && !"RESEARCHALTAR1NAME".equals(key)) {
+                && !"RESEARCHALTAR1NAME".equals(key)
+                && !"RESEARCHSHRINESNAME".equals(key)) {
             addResearchRequirement(requirementKeys, craftRequirementKey(key));
         }
         if (!requirementKeys.isEmpty()) {
@@ -418,10 +433,31 @@ public final class AstralResearchCategoryRegistration {
         if (SCAN_SAND_ORE_KEY.equals(researchKey)) return "arcane_core.astral.scan.custom_sand_ore";
         if (CRAFT_WAND_KEY.equals(researchKey)) return "arcane_core.astral.scan.resonating_wand";
         if (CRAFT_ALTAR_KEY.equals(researchKey)) return "arcane_core.astral.scan.altar";
+        if (isInventoryRequirement(researchKey)) return "arcane_core.astral.inventory_requirement";
         if (researchKey != null && researchKey.startsWith(CRAFT_REQUIREMENT_PREFIX)) {
             return "arcane_core.astral.craft_requirement";
         }
         return null;
+    }
+
+    public static boolean isInventoryRequirement(String researchKey) {
+        return CRYSTAL_PROPERTY_REQUIREMENT_KEY.equals(researchKey);
+    }
+
+    public static String localizedRequirementText(String researchKey) {
+        String localizedKey = localizedRequirementKey(researchKey);
+        if (localizedKey == null) {
+            return null;
+        }
+        if (isInventoryRequirement(researchKey)
+                || (researchKey != null && researchKey.startsWith(CRAFT_REQUIREMENT_PREFIX))) {
+            ItemStack icon = craftRequirementIcon(researchKey);
+            if (icon != null && !icon.isEmpty()) {
+                return net.minecraft.util.text.translation.I18n.translateToLocalFormatted(
+                        localizedKey, icon.getDisplayName());
+            }
+        }
+        return net.minecraft.util.text.translation.I18n.translateToLocal(localizedKey);
     }
 
     private static String craftRequirementKey(String researchKey) {
@@ -429,6 +465,12 @@ public final class AstralResearchCategoryRegistration {
     }
 
     private static ItemStack craftRequirementIcon(JsonObject object) {
+        if (CRYSTAL_PROPERTY_RESEARCH_KEY.equals(string(object, "key"))) {
+            Item item = Item.getByNameOrId("astralsorcery:itemrockcrystalsimple");
+            if (item != null) {
+                return new ItemStack(item, 1, 0);
+            }
+        }
         List<ItemStack> icons = astralResearchIcons(object);
         for (ItemStack icon : icons) {
             if (icon != null && !icon.isEmpty()) {
@@ -469,7 +511,9 @@ public final class AstralResearchCategoryRegistration {
         ResearchEntry marker = new ResearchEntry();
         marker.setKey(key);
         marker.setCategory(CATEGORY);
-        marker.setName("arcane_core.astral.craft_requirement");
+        marker.setName(isInventoryRequirement(key)
+                ? "arcane_core.astral.inventory_requirement"
+                : "arcane_core.astral.craft_requirement");
         marker.setDisplayColumn(0);
         marker.setDisplayRow(0);
         marker.setMeta(new ResearchEntry.EnumResearchMeta[]{ResearchEntry.EnumResearchMeta.HIDDEN});

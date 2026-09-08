@@ -88,6 +88,7 @@ public final class AstralResearchProgression {
         }
 
         AstralResearchCategoryRegistration.ensureLateCraftRequirements();
+        AstralResearchCraftProgression.updateInventoryRequirements(player);
         normalizeBinaryDiscovery(player);
         completeScanRequirementsFromFlags(player);
 
