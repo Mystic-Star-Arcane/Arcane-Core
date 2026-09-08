@@ -11,12 +11,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Observes the exact tick in which an Astral altar task reaches completion. */
 @Mixin(value = ActiveCraftingTask.class, remap = false)
 public abstract class AstralActiveCraftingTaskMixin {
+    @org.spongepowered.asm.mixin.Unique
+    private boolean arcaneCore$craftNotificationSent;
+
     @Inject(method = "tick", at = @At("TAIL"), require = 1, remap = false)
     private void arcaneCore$observeCompletedTask(TileAltar altar,
                                                    CallbackInfoReturnable<Boolean> callbackInfo) {
-        if (callbackInfo.getReturnValueZ()
-                && AstralResearchCraftProgression.isTaskFinished(this)) {
-            AstralResearchCraftProgression.onAltarCrafted(altar, this);
+        if (!arcaneCore$craftNotificationSent && callbackInfo.getReturnValueZ()
+                && AstralResearchCraftProgression.isTaskFinished(this)
+                && AstralResearchCraftProgression.onAltarCrafted(altar, this)) {
+            arcaneCore$craftNotificationSent = true;
         }
     }
 }

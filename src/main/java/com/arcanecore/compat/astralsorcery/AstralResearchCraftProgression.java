@@ -126,12 +126,12 @@ public final class AstralResearchCraftProgression {
     }
 
     /** Called when the altar's active task is replaced or cleared. */
-    public static void onAltarCrafted(Object altar, Object task) {
+    public static boolean onAltarCrafted(Object altar, Object task) {
         if (task == null) {
-            return;
+            return false;
         }
         if (!isTaskFinished(task)) {
-            return;
+            return false;
         }
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
         EntityPlayer player = invokeCraftingPlayer(task);
@@ -161,7 +161,9 @@ public final class AstralResearchCraftProgression {
                 && output != null && !output.isEmpty()) {
             AstralResearchProgression.observeCraft(player, output);
             onCrafted(player, output);
+            return true;
         }
+        return false;
     }
 
     public static boolean isTaskFinished(Object task) {
