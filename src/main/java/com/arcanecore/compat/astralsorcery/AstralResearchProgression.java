@@ -68,13 +68,9 @@ public final class AstralResearchProgression {
             return;
         }
 
-        normalizeBinaryDiscovery(player);
-
         if (!isResearchComplete(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)
-                && ResearchManager.doesPlayerHaveRequisites(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)
-                && isObservingNightSky(player)) {
-            setFlag(player, DISCOVERY_FLAG);
-            ResearchManager.completeResearch(player, AstralResearchCategoryRegistration.DISCOVERY_KEY, true);
+                && ResearchManager.doesPlayerHaveRequisites(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)) {
+            unlockDiscovery(player);
         }
 
         if (!hasFlag(player, SHRINES_FLAG)
@@ -149,17 +145,15 @@ public final class AstralResearchProgression {
     }
 
     /**
-     * Thaumcraft internally uses stage 1 as an in-progress marker even for a
-     * one-stage entry. Discovery is intentionally binary, so discard that
-     * transient marker and keep only 0 (locked) or 2 (complete).
+     * Matches Thaumic Augmentation's base research: once the prerequisite is
+     * known, mark this text-bearing entry as fully researched immediately.
      */
-    private static void normalizeBinaryDiscovery(EntityPlayer player) {
-        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+    private static void unlockDiscovery(EntityPlayer player) {
         String key = AstralResearchCategoryRegistration.DISCOVERY_KEY;
-        if (knowledge.isResearchComplete(key) || knowledge.getResearchStage(key) != 1) {
-            return;
-        }
-        knowledge.setResearchStage(key, 0);
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        knowledge.addResearch(key);
+        knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
+        knowledge.setResearchStage(key, 2);
         if (player instanceof EntityPlayerMP) {
             knowledge.sync((EntityPlayerMP) player);
         }
