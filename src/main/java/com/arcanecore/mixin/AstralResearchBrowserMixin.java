@@ -42,6 +42,9 @@ public abstract class AstralResearchBrowserMixin {
     @Shadow(remap = false)
     private EntityPlayer player;
 
+    @Shadow(remap = false)
+    private java.util.LinkedList<ResearchEntry> research;
+
     private EntityPlayer arcaneCore$clientPlayer() {
         EntityPlayer clientPlayer = Minecraft.getMinecraft().player;
         return clientPlayer == null ? player : clientPlayer;
@@ -223,28 +226,17 @@ public abstract class AstralResearchBrowserMixin {
             int locX,
             int locY,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
-        try {
-            java.lang.reflect.Field field = thaumcraft.client.gui.GuiResearchBrowser.class
-                    .getDeclaredField("research");
-            field.setAccessible(true);
-            Object value = field.get(this);
-            if (!(value instanceof java.util.List)) {
-                return;
+        if (research == null) {
+            return;
+        }
+        java.util.Iterator<ResearchEntry> iterator = research.iterator();
+        while (iterator.hasNext()) {
+            ResearchEntry entry = iterator.next();
+            if (AstralResearchProgression.isAstralResearch(entry)
+                    && !AstralResearchProgression.shouldRenderIcon(
+                    arcaneCore$clientPlayer(), entry)) {
+                iterator.remove();
             }
-            java.util.Iterator<?> iterator = ((java.util.List<?>) value).iterator();
-            while (iterator.hasNext()) {
-                Object valueEntry = iterator.next();
-                if (valueEntry instanceof ResearchEntry) {
-                    ResearchEntry entry = (ResearchEntry) valueEntry;
-                    if (AstralResearchProgression.isAstralResearch(entry)
-                            && !AstralResearchProgression.shouldRenderIcon(
-                            arcaneCore$clientPlayer(), entry)) {
-                        iterator.remove();
-                    }
-                }
-            }
-        } catch (Throwable ignored) {
-            // Keep vanilla rendering alive if a target mapping changes.
         }
     }
 
