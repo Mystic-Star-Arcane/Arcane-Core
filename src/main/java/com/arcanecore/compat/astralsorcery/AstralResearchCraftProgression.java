@@ -34,6 +34,25 @@ public final class AstralResearchCraftProgression {
     private AstralResearchCraftProgression() {
     }
 
+    /** Returns Astronomy research entries whose registered icon matches an output stack. */
+    public static java.util.Set<String> researchKeysForStack(ItemStack target) {
+        java.util.Set<String> result = new java.util.LinkedHashSet<>();
+        if (target == null || target.isEmpty()) {
+            return result;
+        }
+        ResearchCategory category = ResearchCategories.getResearchCategory(
+                AstralResearchCategoryRegistration.CATEGORY);
+        if (category == null || category.research == null) {
+            return result;
+        }
+        for (ResearchEntry marker : category.research.values()) {
+            if (marker != null && !marker.getKey().isEmpty() && matches(marker, target)) {
+                result.add(marker.getKey());
+            }
+        }
+        return result;
+    }
+
     public static boolean areRequirementsComplete(EntityPlayer player, ResearchEntry entry) {
         if (player == null || entry == null
                 || !AstralResearchCategoryRegistration.CATEGORY.equals(entry.getCategory())) {

@@ -51,22 +51,9 @@ public final class AstralResearchGate {
     };
 
     static {
-        addExplicit("astralsorcery:itemconstellationpaper",
-                "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME",
-                "ASTRALSORCERYJOURNALCLUSTERCONSTELLATIONNAME",
-                "RESEARCHCONSTELLATIONNAME",
-                "RESEARCHCONSTELLATIONSNAME",
-                "CELESTIALSCANNING");
-        addExplicit("astralsorcery:itemwand",
-                "RESEARCHATT_WANDSNAME",
-                "RESEARCHATT_WAND_VICIONAME",
-                "RESEARCHWANDNAME");
-        addExplicit("astralsorcery:blockaltar",
-                "RESEARCHALTAR_NAME",
-                "RESEARCHALTARNAME",
-                "RESEARCHALTAR",
-                "RESEARCHC_ALTARNAME",
-                "RESEARCHC_ALTAR_NAME");
+        addExplicit("astralsorcery:itemconstellationpaper", "RESEARCHCPAPERNAME");
+        addExplicit("astralsorcery:itemwand", "RESEARCHWANDNAME");
+        addExplicit("astralsorcery:blockaltar", "RESEARCHALTAR1NAME");
         addParent("ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME", "CELESTIALSCANNING");
     }
 
@@ -109,6 +96,9 @@ public final class AstralResearchGate {
             return;
         }
         ensureInitialized();
+        if (isConstellationPaper(stack)) {
+            AstralResearchProgression.observeScannedObject(player, stack);
+        }
         for (String key : resolveResearchKeys(stack)) {
             if (prerequisitesComplete(player, key)) {
                 completeResearch(player, key);
@@ -132,12 +122,18 @@ public final class AstralResearchGate {
 
     private static Set<String> resolveResearchKeys(ItemStack stack) {
         ensureInitialized();
-        return resolveResearchKeys(registryId(stack));
+        Set<String> result = new LinkedHashSet<>(resolveResearchKeys(registryId(stack)));
+        try {
+            result.addAll(AstralResearchCraftProgression.researchKeysForStack(stack));
+        } catch (Throwable ignored) {
+            // Research registration can be unavailable during early startup.
+        }
+        return result;
     }
 
     private static Set<String> resolveResearchKeys(Block block) {
         ensureInitialized();
-        return resolveResearchKeys(registryId(block));
+        return resolveResearchKeys(new ItemStack(block, 1, 0));
     }
 
     private static Set<String> resolveResearchKeys(String id) {
@@ -194,6 +190,11 @@ public final class AstralResearchGate {
     }
 
     private static Boolean queryResearchComplete(EntityPlayer player, String key) {
+        try {
+            return AstralResearchProgression.isResearchComplete(player, key);
+        } catch (Throwable ignored) {
+            // Keep the reflection fallback for compatibility with old saves.
+        }
         String[] preferred = {
                 "isResearchComplete", "isComplete", "isResearchUnlocked",
                 "isUnlocked", "hasResearch", "isResearchKnown"
@@ -222,6 +223,12 @@ public final class AstralResearchGate {
     }
 
     private static void completeResearch(EntityPlayer player, String key) {
+        try {
+            AstralResearchProgression.completeResearchForGate(player, key);
+            return;
+        } catch (Throwable ignored) {
+            // Keep the reflection fallback for compatibility.
+        }
         String[] preferred = {
                 "completeResearch", "unlockResearch", "grantResearch",
                 "setResearchComplete", "finishResearch", "discoverResearch",
@@ -329,21 +336,36 @@ public final class AstralResearchGate {
         }
         JsonObject object = element.getAsJsonObject();
         String key = stringValue(object.get("key"));
+        if (key == null) {
+            key = stringValue(object.get("researchKey"));
+        }
         if (key != null) {
-            JsonElement parents = object.get("parents");
-            if (parents != null && parents.isJsonArray()) {
-                for (JsonElement parent : parents.getAsJsonArray()) {
-                    String parentKey = stringValue(parent);
-                    if (parentKey != null) {
-                        addParent(key, parentKey);
-                    }
-                }
-            }
+            collectParents(object.get("parents"), key);
+            collectParents(object.get("parent"), key);
             collectRegistryIds(object.get("icons"), key);
+            collectRegistryIds(object.get("icon"), key);
+            collectRegistryIds(object.get("output"), key);
+            collectRegistryIds(object.get("result"), key);
         }
         for (JsonElement child : object.entrySet().stream()
                 .map(Map.Entry::getValue).collect(java.util.stream.Collectors.toList())) {
             parseResearchJson(child);
+        }
+    }
+
+    private static void collectParents(JsonElement element, String key) {
+        if (element == null || element.isJsonNull()) {
+            return;
+        }
+        if (element.isJsonArray()) {
+            for (JsonElement child : element.getAsJsonArray()) {
+                collectParents(child, key);
+            }
+            return;
+        }
+        String parent = stringValue(element);
+        if (parent != null && !parent.isEmpty()) {
+            addParent(key, parent);
         }
     }
 

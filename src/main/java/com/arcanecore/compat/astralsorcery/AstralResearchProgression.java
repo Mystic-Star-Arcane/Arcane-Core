@@ -347,6 +347,10 @@ public final class AstralResearchProgression {
         return true;
     }
 
+    public static void completeResearchForGate(EntityPlayer player, String key) {
+        completeResearchDirect(player, key);
+    }
+
     private static void completeResearchDirect(EntityPlayer player, String key) {
         if (player == null || player.world == null || player.world.isRemote || key == null) {
             return;
@@ -430,7 +434,7 @@ public final class AstralResearchProgression {
         return key;
     }
 
-    private static boolean isResearchComplete(EntityPlayer player, String key) {
+    public static boolean isResearchComplete(EntityPlayer player, String key) {
         return ThaumcraftCapabilities.getKnowledge(player).isResearchComplete(key);
     }
 

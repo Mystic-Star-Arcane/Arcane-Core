@@ -13,7 +13,7 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 /** Forge event bridge for Astral objects that are not handled by a Mixin. */
 @Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class AstralResearchGateEvents {
-    private AstralResearchGateEvents() {
+    public AstralResearchGateEvents() {
     }
 
     @SubscribeEvent
