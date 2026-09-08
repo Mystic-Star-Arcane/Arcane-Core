@@ -149,7 +149,6 @@ public final class AstralResearchCategoryRegistration {
                 addTextKey(textKeys, string(object, "text"));
             }
         }
-        addTextKey(textKeys, requirementTextKey(key));
 
         ResearchStage[] result = new ResearchStage[3];
         for (int index = 0; index < result.length; index++) {
@@ -281,18 +280,6 @@ public final class AstralResearchCategoryRegistration {
         }
         entry.setStages(stages);
         ResearchCategories.getResearchCategory(CATEGORY).research.put(key, entry);
-    }
-
-    private static String requirementTextKey(String key) {
-        if ("ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME".equals(key)) return "arcane_core.astral.requirement.discovery";
-        if ("RESEARCHSHRINESNAME".equals(key)) return "arcane_core.astral.requirement.shrines";
-        if ("RESEARCHCPAPERNAME".equals(key)) return "arcane_core.astral.requirement.constellation_paper";
-        if ("RESEARCHMARBLETYPESNAME".equals(key)) return "arcane_core.astral.requirement.marble";
-        if ("RESEARCHSOOTYMARBLENAME".equals(key)) return "arcane_core.astral.requirement.sooty_marble";
-        if ("RESEARCHORESNAME".equals(key)) return "arcane_core.astral.requirement.ores";
-        if ("RESEARCHWANDNAME".equals(key)) return "arcane_core.astral.requirement.wand";
-        if ("RESEARCHALTAR1NAME".equals(key)) return "arcane_core.astral.requirement.altar";
-        return null;
     }
 
     private static void applyRequirements(String key, ResearchStage stage) {
@@ -487,7 +474,16 @@ public final class AstralResearchCategoryRegistration {
         if (value != null && value.isJsonArray() && value.getAsJsonArray().size() >= 2) {
             return new int[]{value.getAsJsonArray().get(0).getAsInt(), value.getAsJsonArray().get(1).getAsInt()};
         }
+        if (value != null && value.isJsonObject()) {
+            JsonObject object = value.getAsJsonObject();
+            JsonElement x = object.has("x") ? object.get("x")
+                    : (object.has("column") ? object.get("column") : object.get("posX"));
+            JsonElement y = object.has("y") ? object.get("y")
+                    : (object.has("row") ? object.get("row") : object.get("posY"));
+            if (x != null && y != null && x.isJsonPrimitive() && y.isJsonPrimitive()) {
+                return new int[]{x.getAsInt(), y.getAsInt()};
+            }
+        }
         return new int[]{0, 0};
     }
 }
-
