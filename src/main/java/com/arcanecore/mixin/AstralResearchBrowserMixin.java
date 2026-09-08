@@ -195,4 +195,80 @@ public abstract class AstralResearchBrowserMixin {
             currentHighlight = null;
         }
     }
+
+    @org.spongepowered.asm.mixin.injection.Inject(
+            method = "func_73866_w_",
+            at = @org.spongepowered.asm.mixin.injection.At("HEAD"),
+            require = 0,
+            remap = false
+    )
+    private void arcaneCore$selectBasicsOnOpen(
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
+        arcaneCore$defaultCategoryInitialized = true;
+        if (thaumcraft.api.research.ResearchCategories.getResearchCategory("BASICS") != null) {
+            selectedCategory = "BASICS";
+        }
+    }
+
+    @org.spongepowered.asm.mixin.injection.Inject(
+            method = "genResearchBackgroundZoomable",
+            at = @org.spongepowered.asm.mixin.injection.At("HEAD"),
+            require = 0,
+            remap = false
+    )
+    private void arcaneCore$filterHiddenResearchList(
+            int mouseX,
+            int mouseY,
+            float partialTicks,
+            int locX,
+            int locY,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
+        try {
+            java.lang.reflect.Field field = thaumcraft.client.gui.GuiResearchBrowser.class
+                    .getDeclaredField("research");
+            field.setAccessible(true);
+            Object value = field.get(this);
+            if (!(value instanceof java.util.List)) {
+                return;
+            }
+            java.util.Iterator<?> iterator = ((java.util.List<?>) value).iterator();
+            while (iterator.hasNext()) {
+                Object valueEntry = iterator.next();
+                if (valueEntry instanceof ResearchEntry) {
+                    ResearchEntry entry = (ResearchEntry) valueEntry;
+                    if (AstralResearchProgression.isAstralResearch(entry)
+                            && !AstralResearchProgression.shouldRenderIcon(
+                            arcaneCore$clientPlayer(), entry)) {
+                        iterator.remove();
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Keep vanilla rendering alive if a target mapping changes.
+        }
+    }
+
+    @org.spongepowered.asm.mixin.injection.Redirect(
+            method = "func_73864_a",
+            at = @org.spongepowered.asm.mixin.injection.At(
+                    value = "INVOKE",
+                    target = "Lthaumcraft/api/capabilities/ThaumcraftCapabilities;knowsResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;)Z",
+                    remap = false
+            ),
+            require = 0,
+            remap = false
+    )
+    private boolean arcaneCore$knowsAstralResearch(
+            EntityPlayer targetPlayer,
+            String key) {
+        ResearchEntry entry = thaumcraft.api.research.ResearchCategories.getResearch(key);
+        if (AstralResearchProgression.isAstralResearch(entry) && targetPlayer != null) {
+            thaumcraft.api.capabilities.IPlayerKnowledge knowledge =
+                    thaumcraft.api.capabilities.ThaumcraftCapabilities.getKnowledge(targetPlayer);
+            if (knowledge.isResearchKnown(key) || knowledge.isResearchComplete(key)) {
+                return true;
+            }
+        }
+        return thaumcraft.api.capabilities.ThaumcraftCapabilities.knowsResearch(targetPlayer, key);
+    }
 }
