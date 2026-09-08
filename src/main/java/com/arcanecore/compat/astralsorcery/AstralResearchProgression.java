@@ -171,20 +171,37 @@ public final class AstralResearchProgression {
 
     /** Called after Thaumcraft accepts an actual scan target. */
     public static void observeScannedObject(EntityPlayer player, Object object) {
-        if (player == null || !isScannerHeld(player) || object == null) {
+        if (player == null || player.world == null || player.world.isRemote
+                || !isScannerHeld(player) || object == null) {
             return;
         }
-        if (object instanceof BlockPos) {
-            observeScannedBlock(player, (BlockPos) object);
+
+        if (object instanceof net.minecraft.util.math.BlockPos) {
+            net.minecraft.util.math.BlockPos target =
+                    (net.minecraft.util.math.BlockPos) object;
+            ResourceLocation block = player.world.getBlockState(target).getBlock().getRegistryName();
+            if (isBlock(block, "astralsorcery", "blockmarble")) {
+                setFlag(player, MARBLE_FLAG);
+                completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_MARBLE_KEY);
+            }
+            if (isBlock(block, "astralsorcery", "blockcustomore")) {
+                setFlag(player, ORE_FLAG);
+                completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_ORE_KEY);
+            }
+            if (isBlock(block, "astralsorcery", "blockcustomsandore")) {
+                setFlag(player, SAND_ORE_FLAG);
+                completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_SAND_ORE_KEY);
+            }
             return;
         }
-        ItemStack scanned = null;
-        if (object instanceof ItemStack) {
-            scanned = (ItemStack) object;
-        } else if (object instanceof net.minecraft.entity.item.EntityItem) {
+
+        ItemStack scanned = ItemStack.EMPTY;
+        if (object instanceof net.minecraft.entity.item.EntityItem) {
             scanned = ((net.minecraft.entity.item.EntityItem) object).getItem();
+        } else if (object instanceof ItemStack) {
+            scanned = (ItemStack) object;
         } else if (object instanceof net.minecraft.item.Item) {
-            scanned = new ItemStack((net.minecraft.item.Item) object);
+            scanned = new ItemStack((net.minecraft.item.Item) object, 1, 0);
         }
         if (isConstellationPaper(scanned)) {
             setFlag(player, PAPER_FLAG);
