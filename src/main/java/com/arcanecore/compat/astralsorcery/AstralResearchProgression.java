@@ -49,9 +49,6 @@ public final class AstralResearchProgression {
     }
 
     public static boolean canOpen(EntityPlayer player, ResearchEntry entry) {
-        if (!AstralResearchCraftProgression.areRequirementsComplete(player, entry)) {
-            return false;
-        }
         if (!isAstralResearch(entry)) {
             return true;
         }
@@ -371,6 +368,12 @@ public final class AstralResearchProgression {
         String key = rawKey.trim();
         if (key.startsWith("~")) {
             key = key.substring(1);
+        }
+        if (key.startsWith("research.")) {
+            key = key.substring("research.".length());
+        }
+        if (key.endsWith(".name")) {
+            key = key.substring(0, key.length() - ".name".length());
         }
         int separator = key.indexOf('@');
         if (separator >= 0) {

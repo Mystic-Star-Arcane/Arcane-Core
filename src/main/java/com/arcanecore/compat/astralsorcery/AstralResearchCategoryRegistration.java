@@ -163,6 +163,10 @@ public final class AstralResearchCategoryRegistration {
         entry.setIcons(entryIcons(object));
         ItemStack craftIcon = craftRequirementIcon(object);
         List<String> parents = strings(object.get("parents"));
+        if (DISCOVERY_KEY.equals(key)) {
+            parents = new ArrayList<String>();
+            parents.add("CELESTIALSCANNING");
+        }
         if (!parents.isEmpty()) {
             entry.setParents(parents.toArray(new String[parents.size()]));
         }
@@ -269,6 +273,10 @@ public final class AstralResearchCategoryRegistration {
 
     private static List<String> researchRequirementKeys(String key, List<String> parents) {
         List<String> result = new ArrayList<String>();
+        if (DISCOVERY_KEY.equals(key)) {
+            addResearchRequirement(result, "CELESTIALSCANNING");
+            return result;
+        }
         if (parents != null) {
             for (String parent : parents) {
                 String clean = cleanResearchKey(parent);
@@ -493,6 +501,12 @@ public final class AstralResearchCategoryRegistration {
         if (key.startsWith("~")) {
             key = key.substring(1);
         }
+        if (key.startsWith("research.")) {
+            key = key.substring("research.".length());
+        }
+        if (key.endsWith(".name")) {
+            key = key.substring(0, key.length() - ".name".length());
+        }
         int separator = key.indexOf('@');
         if (separator >= 0) {
             key = key.substring(0, separator);
@@ -513,17 +527,24 @@ public final class AstralResearchCategoryRegistration {
 
     private static Object[] entryIcons(JsonObject object) {
         if (DISCOVERY_KEY.equals(string(object, "key"))) {
-            Item item = Item.getByNameOrId(DEFAULT_ENTRY_ICON);
-            if (item != null) {
-                return new Object[]{new ItemStack(item, 1, 0)};
-            }
-            return new Object[0];
+            ItemStack fallback = defaultEntryIconStack();
+            return fallback.isEmpty() ? new Object[0] : new Object[]{fallback};
         }
         List<ItemStack> astralIcons = astralResearchIcons(object);
         if (!astralIcons.isEmpty()) {
             return astralIcons.toArray(new Object[astralIcons.size()]);
         }
-        return new Object[]{configuredIconStack(object)};
+        ItemStack configured = configuredIconStack(object);
+        if (!configured.isEmpty()) {
+            return new Object[]{configured};
+        }
+        ItemStack fallback = defaultEntryIconStack();
+        return fallback.isEmpty() ? new Object[0] : new Object[]{fallback};
+    }
+
+    private static ItemStack defaultEntryIconStack() {
+        Item item = Item.getByNameOrId(DEFAULT_ENTRY_ICON);
+        return item == null ? ItemStack.EMPTY : new ItemStack(item, 1, 0);
     }
 
     /** Resolves the same item icon(s) that Astral Sorcery's journal uses for this node. */
@@ -544,7 +565,7 @@ public final class AstralResearchCategoryRegistration {
             for (int index = 0; index < 64; index++) {
                 ItemStack stack = node.getRenderItemStack(index * 40L);
                 if (stack == null || stack.isEmpty()) {
-                    break;
+                    continue;
                 }
                 boolean alreadySeen = false;
                 for (ItemStack known : result) {
