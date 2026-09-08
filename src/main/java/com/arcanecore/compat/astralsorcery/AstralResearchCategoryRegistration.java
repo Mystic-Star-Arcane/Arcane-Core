@@ -183,6 +183,7 @@ if (!clean.isEmpty() && !clean.startsWith("!")
         private AstralResearchStage(List<String> textKeys) {
             this.textKeys = textKeys.toArray(new String[textKeys.size()]);
             setText(this.textKeys.length > 0 ? this.textKeys[0] : "");
+            setResearchIcon(new String[0]);
         }
 
         @Override
@@ -241,6 +242,7 @@ if (!clean.isEmpty() && !clean.startsWith("!")
             stage.setCraft(itemRequirements("astralsorcery:blockaltar"));
         } else if ("RESEARCHSOOTYMARBLENAME".equals(key)) {
             stage.setResearch(new String[]{"RESEARCHMARBLETYPESNAME"});
+            stage.setResearchIcon(new String[]{"astralsorcery:blockmarble"});
         }
     }
 
