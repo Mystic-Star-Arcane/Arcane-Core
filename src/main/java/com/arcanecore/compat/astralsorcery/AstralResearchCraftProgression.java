@@ -40,17 +40,22 @@ public final class AstralResearchCraftProgression {
      * this works for addon altar recipes without listing their classes.
      */
     public static boolean isAltarCraftingLocked(Object task) {
-        if (task == null) {
+        if (!(task instanceof hellfirepvp.astralsorcery.common.crafting.altar.ActiveCraftingTask)) {
             return false;
         }
         try {
-            EntityPlayer player = findPlayer(task, 0,
+            hellfirepvp.astralsorcery.common.crafting.altar.ActiveCraftingTask active =
+                    (hellfirepvp.astralsorcery.common.crafting.altar.ActiveCraftingTask) task;
+            EntityPlayer player = active.tryGetCraftingPlayerServer();
+            if (player == null) {
+                return false;
+            }
+            ItemStack output = findOutputStack(active.getRecipeToCraft(), 0, true,
                     Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
-            ItemStack output = findOutputStack(task, 0, false,
-                    Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
-            return player != null && output != null && !output.isEmpty()
+            return output != null && !output.isEmpty()
                     && AstralResearchGate.isResearchLocked(player, output);
         } catch (Throwable ignored) {
+            // A malformed/addon recipe must not stop the altar tick loop.
             return false;
         }
     }
