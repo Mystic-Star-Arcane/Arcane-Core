@@ -23,7 +23,7 @@ public abstract class AstralResearchBrowserMixin {
 
 
     @org.spongepowered.asm.mixin.Unique
-    private boolean arcaneCore$defaultCategoryInitialized;
+    private static boolean arcaneCore$defaultCategoryInitialized;
 
     @org.spongepowered.asm.mixin.injection.Inject(
             method = "updateResearch",
@@ -32,8 +32,8 @@ public abstract class AstralResearchBrowserMixin {
             org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
         if (!arcaneCore$defaultCategoryInitialized
                 && thaumcraft.api.research.ResearchCategories.getResearchCategory("BASICS") != null) {
-            arcaneCore$defaultCategoryInitialized = true;
             selectedCategory = "BASICS";
+            arcaneCore$defaultCategoryInitialized = true;
         }
     }
     @Shadow(remap = false)
@@ -264,3 +264,4 @@ public abstract class AstralResearchBrowserMixin {
         return thaumcraft.api.capabilities.ThaumcraftCapabilities.knowsResearch(targetPlayer, key);
     }
 }
+
