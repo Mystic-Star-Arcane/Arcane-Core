@@ -542,9 +542,6 @@
       "parents": [
         "ASTRALSORCERYJOURNALCLUSTERBASIC_CRAFTNAME"
       ],
-      "siblings": [
-        "RESEARCHTELESCOPENAME"
-      ],
       "meta": [
         "HIDDEN"
       ]
@@ -1091,7 +1088,8 @@
         }
       ],
       "parents": [
-        "ASTRALSORCERYJOURNALCLUSTERATTUNEMENTNAME"
+        "ASTRALSORCERYJOURNALCLUSTERATTUNEMENTNAME",
+        "RESEARCHHAND_TELESCOPENAME"
       ],
       "meta": [
         "HIDDEN"
@@ -2137,9 +2135,6 @@
       "parents": [
         "RESEARCHINFUSERNAME"
       ],
-      "siblings": [
-        "RESEARCHENHANCED_COLLECTORNAME"
-      ],
       "meta": [
         "HIDDEN"
       ]
@@ -2174,7 +2169,8 @@
         }
       ],
       "parents": [
-        "RESEARCHCEL_CRYSTAL_GROWNAME"
+        "RESEARCHCEL_CRYSTAL_GROWNAME",
+        "RESEARCHCOLL_CRYSTALNAME"
       ],
       "meta": [
         "HIDDEN",

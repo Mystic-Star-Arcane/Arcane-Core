@@ -41,6 +41,9 @@ public final class AstralResearchCategoryRegistration {
     public static final String CRYSTAL_PROPERTY_RESEARCH_KEY = "RESEARCHROCK_CRYSTALSNAME";
     public static final String CRYSTAL_PROPERTY_REQUIREMENT_KEY =
             CRAFT_REQUIREMENT_PREFIX + CRYSTAL_PROPERTY_RESEARCH_KEY;
+    public static final String STAR_METAL_ORE_RESEARCH_KEY = "RESEARCHSTARMETAL_ORENAME";
+    public static final String STAR_METAL_ORE_REQUIREMENT_KEY =
+            CRAFT_REQUIREMENT_PREFIX + STAR_METAL_ORE_RESEARCH_KEY;
     private static final String DATA_PATH = "/assets/arcane_core/astralsorcery.json";
     private static final ResourceLocation CATEGORY_ICON = new ResourceLocation(
             "astralsorcery", "textures/items/tome_astral.png");
@@ -441,7 +444,8 @@ public final class AstralResearchCategoryRegistration {
     }
 
     public static boolean isInventoryRequirement(String researchKey) {
-        return CRYSTAL_PROPERTY_REQUIREMENT_KEY.equals(researchKey);
+        return CRYSTAL_PROPERTY_REQUIREMENT_KEY.equals(researchKey)
+                || STAR_METAL_ORE_REQUIREMENT_KEY.equals(researchKey);
     }
 
     public static String localizedRequirementText(String researchKey) {
@@ -465,6 +469,13 @@ public final class AstralResearchCategoryRegistration {
     }
 
     private static ItemStack craftRequirementIcon(JsonObject object) {
+        if (STAR_METAL_ORE_RESEARCH_KEY.equals(string(object, "key"))) {
+            Item item = Item.getByNameOrId("astralsorcery:itemstarmetal");
+            if (item != null) {
+                return new ItemStack(item, 1, 0);
+            }
+        }
+
         if (CRYSTAL_PROPERTY_RESEARCH_KEY.equals(string(object, "key"))) {
             Item item = Item.getByNameOrId("astralsorcery:itemrockcrystalsimple");
             if (item != null) {

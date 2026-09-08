@@ -66,9 +66,14 @@ public final class AstralResearchCraftProgression {
         if (player == null || player.world == null || player.world.isRemote) {
             return;
         }
-        String requirement = AstralResearchCategoryRegistration.CRYSTAL_PROPERTY_REQUIREMENT_KEY;
-        if (hasInventoryRequirement(player, requirement) && !isComplete(player, requirement)) {
-            complete(player, requirement);
+        String[] requirements = {
+                AstralResearchCategoryRegistration.CRYSTAL_PROPERTY_REQUIREMENT_KEY,
+                AstralResearchCategoryRegistration.STAR_METAL_ORE_REQUIREMENT_KEY
+        };
+        for (String requirement : requirements) {
+            if (hasInventoryRequirement(player, requirement) && !isComplete(player, requirement)) {
+                complete(player, requirement);
+            }
         }
     }
 
@@ -544,14 +549,25 @@ public final class AstralResearchCraftProgression {
     }
 
     private static boolean matches(ResearchEntry marker, ItemStack crafted) {
+        if (marker == null || crafted == null || crafted.isEmpty()) {
+            return false;
+        }
         Object[] icons = marker.getIcons();
         if (icons == null) {
             return false;
         }
         for (Object icon : icons) {
-            if (icon instanceof ItemStack
-                    && ItemStack.areItemsEqual((ItemStack) icon, crafted)) {
-                return true;
+            if (icon instanceof ItemStack) {
+                ItemStack expected = (ItemStack) icon;
+                if (expected.getItem() == crafted.getItem()
+                        && expected.getItem().getRegistryName() != null
+                        && "astralsorcery:itemcoloredlens".equals(
+                        expected.getItem().getRegistryName().toString())) {
+                    return true;
+                }
+                if (ItemStack.areItemsEqual(expected, crafted)) {
+                    return true;
+                }
             }
         }
         return false;
