@@ -49,6 +49,9 @@ public final class AstralResearchProgression {
     }
 
     public static boolean canOpen(EntityPlayer player, ResearchEntry entry) {
+        if (!AstralResearchCraftProgression.areRequirementsComplete(player, entry)) {
+            return false;
+        }
         if (!isAstralResearch(entry)) {
             return true;
         }
@@ -366,7 +369,7 @@ public final class AstralResearchProgression {
 
     private static boolean isConstellationPaper(ItemStack stack) {
         return stack != null && !stack.isEmpty()
-                && isItem(stack.getItem().getRegistryName(), "astralsorcery", "itemconstellationpaper");
+                && arcaneCore$isConstellationPaper(stack);
     }
 
     private static boolean isBlock(ResourceLocation id, String namespace, String path) {
@@ -537,5 +540,26 @@ public final class AstralResearchProgression {
         String label = String.valueOf(value).toUpperCase();
         return label.contains("MOUNTAIN") || label.contains("ANCIENT");
     }
-}
 
+    private static boolean arcaneCore$isConstellationPaper(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || stack.getItem() == null) {
+            return false;
+        }
+        net.minecraft.item.Item item = stack.getItem();
+        net.minecraft.item.Item registered = net.minecraft.item.Item.getByNameOrId(
+                "astralsorcery:itemconstellationpaper");
+        if (registered != null && item == registered) {
+            return true;
+        }
+        net.minecraft.util.ResourceLocation id = item.getRegistryName();
+        if (id != null && "astralsorcery".equals(id.getNamespace())
+                && "itemconstellationpaper".equals(id.getPath())) {
+            return true;
+        }
+        String unlocalized = item.getUnlocalizedName();
+        return unlocalized != null
+                && unlocalized.toLowerCase().replace("_", "")
+                        .contains("constellationpaper");
+    }
+
+}

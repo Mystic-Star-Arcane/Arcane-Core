@@ -70,4 +70,12 @@ public final class AstralResearchEvents {
             AstralResearchProgression.completeActionResearch(player, key);
         }
     }
+
+    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
+    public static void arcaneCore$onItemCrafted(
+            net.minecraftforge.fml.common.gameevent.PlayerEvent.ItemCraftedEvent event) {
+        if (event != null && event.player != null && event.crafting != null) {
+            AstralResearchCraftProgression.onCrafted(event.player, event.crafting);
+        }
+    }
 }

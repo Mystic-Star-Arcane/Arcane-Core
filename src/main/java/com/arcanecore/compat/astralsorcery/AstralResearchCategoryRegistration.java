@@ -37,6 +37,7 @@ public final class AstralResearchCategoryRegistration {
     public static final String SCAN_SAND_ORE_KEY = "ARCANECORE_ASTRAL_SCAN_CUSTOM_SAND_ORE";
     public static final String CRAFT_WAND_KEY = "ARCANECORE_ASTRAL_CRAFT_RESONATING_WAND";
     public static final String CRAFT_ALTAR_KEY = "ARCANECORE_ASTRAL_CRAFT_ALTAR";
+    public static final String CRAFT_REQUIREMENT_PREFIX = "ARCANECORE_ASTRAL_CRAFT_";
     private static final String DATA_PATH = "/assets/arcane_core/astralsorcery.json";
     private static final ResourceLocation CATEGORY_ICON = new ResourceLocation(
             "astralsorcery", "textures/items/tome_astral.png");
@@ -113,6 +114,7 @@ public final class AstralResearchCategoryRegistration {
         entry.setDisplayColumn(location[0]);
         entry.setDisplayRow(location[1]);
         entry.setIcons(entryIcons(object));
+        ItemStack craftIcon = craftRequirementIcon(object);
         List<String> parents = strings(object.get("parents"));
         if (!parents.isEmpty()) {
             entry.setParents(parents.toArray(new String[parents.size()]));
@@ -122,14 +124,20 @@ public final class AstralResearchCategoryRegistration {
             entry.setSiblings(siblings.toArray(new String[siblings.size()]));
         }
         entry.setMeta(meta(object.get("meta")));
-        ResearchStage[] stages = stages(object.get("stages"), key, parents);
+        ResearchStage[] stages = stages(object.get("stages"), key, parents, craftIcon);
         if (stages.length > 0) {
             entry.setStages(stages);
         }
         ResearchCategories.getResearchCategory(CATEGORY).research.put(key, entry);
+        if (craftIcon != null && !craftIcon.isEmpty()
+                && !"RESEARCHWANDNAME".equals(key)
+                && !"RESEARCHALTAR1NAME".equals(key)) {
+            registerCraftRequirement(craftRequirementKey(key), craftIcon);
+        }
     }
 
-    private static ResearchStage[] stages(JsonElement value, String key, List<String> parents) throws Exception {
+    private static ResearchStage[] stages(JsonElement value, String key, List<String> parents,
+                                          ItemStack craftIcon) throws Exception {
         List<String> textKeys = new ArrayList<String>();
         JsonArray array = value != null && value.isJsonArray() ? value.getAsJsonArray() : null;
         if (array != null) {
@@ -155,12 +163,15 @@ public final class AstralResearchCategoryRegistration {
             result[index] = new AstralResearchStage(textKeys);
         }
         List<String> requirementKeys = researchRequirementKeys(key, parents);
+        if (craftIcon != null && !craftIcon.isEmpty()
+                && !"RESEARCHWANDNAME".equals(key)
+                && !"RESEARCHALTAR1NAME".equals(key)) {
+            addResearchRequirement(requirementKeys, craftRequirementKey(key));
+        }
         if (!requirementKeys.isEmpty()) {
             String[] researchKeys = requirementKeys.toArray(new String[requirementKeys.size()]);
             result[0].setResearch(researchKeys);
             result[0].setResearchIcon(new String[researchKeys.length]);
-            result[1].setResearch(researchKeys);
-            result[1].setResearchIcon(new String[researchKeys.length]);
         }
         return result;
     }
@@ -242,6 +253,61 @@ public final class AstralResearchCategoryRegistration {
         }
     }
 
+    private static String craftRequirementKey(String researchKey) {
+        return CRAFT_REQUIREMENT_PREFIX + researchKey;
+    }
+
+    private static ItemStack craftRequirementIcon(JsonObject object) {
+        List<ItemStack> icons = astralResearchIcons(object);
+        for (ItemStack icon : icons) {
+            if (icon != null && !icon.isEmpty() && hasCraftingRecipe(icon)) {
+                return icon.copy();
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean hasCraftingRecipe(ItemStack target) {
+        try {
+            for (net.minecraft.util.ResourceLocation id
+                    : net.minecraft.item.crafting.CraftingManager.REGISTRY.getKeys()) {
+                net.minecraft.item.crafting.IRecipe recipe =
+                        net.minecraft.item.crafting.CraftingManager.REGISTRY.getObject(id);
+                if (recipe == null) {
+                    continue;
+                }
+                ItemStack output = recipe.getRecipeOutput();
+                if (output != null && !output.isEmpty()
+                        && ItemStack.areItemsEqual(output, target)) {
+                    return true;
+                }
+            }
+        } catch (Throwable ignored) {
+            // A missing or late recipe registry simply means no craft marker.
+        }
+        return false;
+    }
+
+    private static void registerCraftRequirement(String key, ItemStack icon) {
+        if (ResearchCategories.getResearch(key) != null || icon == null || icon.isEmpty()) {
+            return;
+        }
+        ResearchEntry marker = new ResearchEntry();
+        marker.setKey(key);
+        marker.setCategory(CATEGORY);
+        marker.setName("research." + key + ".name");
+        marker.setDisplayColumn(0);
+        marker.setDisplayRow(0);
+        marker.setMeta(new ResearchEntry.EnumResearchMeta[]{ResearchEntry.EnumResearchMeta.HIDDEN});
+        marker.setIcons(new Object[]{icon.copy()});
+        ResearchStage[] stages = new ResearchStage[3];
+        for (int index = 0; index < stages.length; index++) {
+            stages[index] = new AstralResearchStage(new ArrayList<String>());
+        }
+        marker.setStages(stages);
+        ResearchCategories.getResearchCategory(CATEGORY).research.put(key, marker);
+    }
+
     private static void registerScanRequirements() {
         registerScanRequirement(SCAN_SHRINE_KEY, "arcane_core.astral.scan.shrine",
                 "astralsorcery:blockcollectorcrystal");
@@ -270,7 +336,7 @@ public final class AstralResearchCategoryRegistration {
         ResearchEntry entry = new ResearchEntry();
         entry.setKey(key);
         entry.setCategory(CATEGORY);
-        entry.setName(name);
+        entry.setName("research." + key + ".name");
         // These entries exist only so the native research page can render the
         // requirement icons and track the custom scan/craft actions.  Keeping
         // them at an extreme off-map coordinate changes the browser's map
@@ -352,6 +418,9 @@ public final class AstralResearchCategoryRegistration {
     /** Resolves the same item icon(s) that Astral Sorcery's journal uses for this node. */
     private static List<ItemStack> astralResearchIcons(JsonObject object) {
         List<ItemStack> result = new ArrayList<ItemStack>();
+        if (DISCOVERY_KEY.equals(string(object, "key"))) {
+            return result;
+        }
         String nodeName = astralResearchName(object);
         if (nodeName == null) {
             return result;
