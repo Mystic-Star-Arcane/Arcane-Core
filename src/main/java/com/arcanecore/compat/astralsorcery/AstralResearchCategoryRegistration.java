@@ -253,6 +253,20 @@ public final class AstralResearchCategoryRegistration {
         }
     }
 
+    public static String localizedRequirementKey(String researchKey) {
+        if (SCAN_SHRINE_KEY.equals(researchKey)) return "arcane_core.astral.scan.shrine";
+        if (SCAN_PAPER_KEY.equals(researchKey)) return "arcane_core.astral.scan.constellation_paper";
+        if (SCAN_MARBLE_KEY.equals(researchKey)) return "arcane_core.astral.scan.marble";
+        if (SCAN_ORE_KEY.equals(researchKey)) return "arcane_core.astral.scan.custom_ore";
+        if (SCAN_SAND_ORE_KEY.equals(researchKey)) return "arcane_core.astral.scan.custom_sand_ore";
+        if (CRAFT_WAND_KEY.equals(researchKey)) return "arcane_core.astral.scan.resonating_wand";
+        if (CRAFT_ALTAR_KEY.equals(researchKey)) return "arcane_core.astral.scan.altar";
+        if (researchKey != null && researchKey.startsWith(CRAFT_REQUIREMENT_PREFIX)) {
+            return "arcane_core.astral.craft_requirement";
+        }
+        return null;
+    }
+
     private static String craftRequirementKey(String researchKey) {
         return CRAFT_REQUIREMENT_PREFIX + researchKey;
     }
@@ -260,7 +274,7 @@ public final class AstralResearchCategoryRegistration {
     private static ItemStack craftRequirementIcon(JsonObject object) {
         List<ItemStack> icons = astralResearchIcons(object);
         for (ItemStack icon : icons) {
-            if (icon != null && !icon.isEmpty() && hasCraftingRecipe(icon)) {
+            if (icon != null && !icon.isEmpty()) {
                 return icon.copy();
             }
         }

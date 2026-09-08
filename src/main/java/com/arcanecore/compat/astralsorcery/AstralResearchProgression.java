@@ -165,6 +165,25 @@ public final class AstralResearchProgression {
         }
     }
 
+    /** Called after Thaumcraft accepts an actual scan target. */
+    public static void observeScannedObject(EntityPlayer player, Object object) {
+        if (player == null || !isScannerHeld(player) || object == null) {
+            return;
+        }
+        ItemStack scanned = null;
+        if (object instanceof ItemStack) {
+            scanned = (ItemStack) object;
+        } else if (object instanceof net.minecraft.entity.item.EntityItem) {
+            scanned = ((net.minecraft.entity.item.EntityItem) object).getItem();
+        } else if (object instanceof net.minecraft.item.Item) {
+            scanned = new ItemStack((net.minecraft.item.Item) object);
+        }
+        if (isConstellationPaper(scanned)) {
+            setFlag(player, PAPER_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
+        }
+    }
+
     /**
      * Matches Thaumic Augmentation's base research: once the prerequisite is
      * known, mark this text-bearing entry as fully researched immediately.
@@ -555,12 +574,9 @@ public final class AstralResearchProgression {
         if (registered != null && item == registered) {
             return true;
         }
-        net.minecraft.util.ResourceLocation id = item.getRegistryName();
-        if (id != null && "astralsorcery:itemconstellationpaper".equals(id.toString())) {
-            return true;
-        }
+        ResourceLocation id = item.getRegistryName();
+        String registryName = id == null ? "" : id.toString().toLowerCase();
         String unlocalized = item.getUnlocalizedName();
-        String registryName = String.valueOf(item.getRegistryName()).toLowerCase();
         String className = item.getClass().getName().toLowerCase();
         return (unlocalized != null
                 && unlocalized.toLowerCase().replace("_", "")

@@ -7,7 +7,6 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
-import net.minecraftforge.event.entity.player.EntityInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -38,13 +37,6 @@ public final class AstralResearchEvents {
         AstralResearchProgression.observeScannerUse(player, scanner);
     }
 
-    @SubscribeEvent
-    public static void onEntityInteract(EntityInteractEvent event) {
-        if (event != null && event.getEntityPlayer() != null) {
-            AstralResearchProgression.observeEntityInteract(
-                    event.getEntityPlayer(), event.getTarget());
-        }
-    }
 
     @SubscribeEvent
     public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
@@ -56,6 +48,7 @@ public final class AstralResearchEvents {
         } catch (Throwable ignored) {
         }
         AstralResearchProgression.observeCraft(event.player, crafted);
+        AstralResearchCraftProgression.onCrafted(event.player, crafted);
     }
 
     @SubscribeEvent
@@ -80,11 +73,4 @@ public final class AstralResearchEvents {
         }
     }
 
-    @net.minecraftforge.fml.common.eventhandler.SubscribeEvent
-    public static void arcaneCore$onItemCrafted(
-            net.minecraftforge.fml.common.gameevent.PlayerEvent.ItemCraftedEvent event) {
-        if (event != null && event.player != null && event.crafting != null) {
-            AstralResearchCraftProgression.onCrafted(event.player, event.crafting);
-        }
-    }
 }

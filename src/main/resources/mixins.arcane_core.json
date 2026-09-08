@@ -23,7 +23,9 @@
     "ThermalUpgradeItemMixin",
     "ThermalUpgradeSlotMixin",
     "ThermalUpgradeContainerMixin",
-    "ThermalUpgradeSlotClickMixin"
+    "ThermalUpgradeSlotClickMixin",
+    "AstralResearchPageMixin",
+    "ThaumcraftScanningManagerMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin",
