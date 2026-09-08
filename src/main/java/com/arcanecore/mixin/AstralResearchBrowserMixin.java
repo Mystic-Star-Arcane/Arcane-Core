@@ -113,8 +113,9 @@ public abstract class AstralResearchBrowserMixin {
     )
     private void arcaneCore$hideLockedIcon(ResearchEntry entry, int iconX, int iconY,
                                            float zLevel, boolean blackAndWhite) {
-        if (AstralResearchProgression.shouldRenderIcon(arcaneCore$clientPlayer(), entry)) {
-            GuiResearchBrowser.drawResearchIcon(entry, iconX, iconY, zLevel, blackAndWhite);
+        if (!AstralResearchProgression.shouldRenderIcon(arcaneCore$clientPlayer(), entry)) {
+            return;
         }
+        GuiResearchBrowser.drawResearchIcon(entry, iconX, iconY, zLevel, blackAndWhite);
     }
 }

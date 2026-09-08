@@ -163,7 +163,7 @@ public final class AstralResearchCategoryRegistration {
                     List<String> siblings = strings(object.get("siblings"));
                     entry.setSiblings(siblings.toArray(new String[siblings.size()]));
                     entry.setMeta(meta(object.get("meta")));
-                    ItemStack craftIcon = craftRequirementIcon(object);
+                    ItemStack craftIcon = DISCOVERY_KEY.equals(key) ? ItemStack.EMPTY : craftRequirementIcon(object);
                     ResearchStage[] refreshedStages = stages(object.get("stages"), key, parents, craftIcon);
                     if (refreshedStages.length > 0) entry.setStages(refreshedStages);
                     if (DISCOVERY_KEY.equals(key)) {
@@ -279,6 +279,7 @@ public final class AstralResearchCategoryRegistration {
         }
         List<String> requirementKeys = researchRequirementKeys(key, parents);
         if (craftIcon != null && !craftIcon.isEmpty()
+                && !DISCOVERY_KEY.equals(key)
                 && !"RESEARCHWANDNAME".equals(key)
                 && !"RESEARCHALTAR1NAME".equals(key)) {
             addResearchRequirement(requirementKeys, craftRequirementKey(key));
