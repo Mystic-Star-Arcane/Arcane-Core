@@ -87,7 +87,8 @@ public final class AstralResearchCraftProgression {
         }
         String[] registries = new String[] {
                 "hellfirepvp.astralsorcery.common.crafting.altar.AltarRecipeRegistry",
-                "hellfirepvp.astralsorcery.common.registry.RegistryRecipes"
+                "hellfirepvp.astralsorcery.common.registry.RegistryRecipes",
+                "hellfirepvp.astralsorcery.common.lib.RecipesAS"
         };
         for (String registryName : registries) {
             try {

@@ -1,6 +1,7 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.compat.astralsorcery.AstralResearchCategoryRegistration;
+import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.translation.I18n;
 import thaumcraft.client.gui.GuiResearchPage;
 import org.spongepowered.asm.mixin.Mixin;
@@ -23,6 +24,13 @@ public abstract class AstralResearchPageMixin {
         if (key != null && key.startsWith("research.")) {
             String internal = key.substring("research.".length());
             if (internal.endsWith(".name")) internal = internal.substring(0, internal.length() - 5);
+            if (internal.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)) {
+                ItemStack icon = AstralResearchCategoryRegistration.craftRequirementIcon(internal);
+                if (icon != null && !icon.isEmpty()) {
+                    return I18n.translateToLocalFormatted(
+                            "arcane_core.astral.craft_requirement", icon.getDisplayName());
+                }
+            }
             String localized = AstralResearchCategoryRegistration.localizedRequirementKey(internal);
             if (localized != null) return I18n.translateToLocal(localized);
         }

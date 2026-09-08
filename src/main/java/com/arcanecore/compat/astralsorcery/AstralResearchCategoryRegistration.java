@@ -395,6 +395,23 @@ public final class AstralResearchCategoryRegistration {
         stages[0].setResearchIcon(new String[requirements.size()]);
     }
 
+    /** Returns the localized item used by a generated craft requirement. */
+    public static ItemStack craftRequirementIcon(String requirementKey) {
+        if (requirementKey == null || !requirementKey.startsWith(CRAFT_REQUIREMENT_PREFIX)) {
+            return ItemStack.EMPTY;
+        }
+        ResearchEntry marker = ResearchCategories.getResearch(requirementKey);
+        if (marker == null || marker.getIcons() == null) {
+            return ItemStack.EMPTY;
+        }
+        for (Object icon : marker.getIcons()) {
+            if (icon instanceof ItemStack && !((ItemStack) icon).isEmpty()) {
+                return ((ItemStack) icon).copy();
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     private static void registerScanRequirements() {
         registerScanRequirement(SCAN_SHRINE_KEY, "arcane_core.astral.scan.shrine",
                 "astralsorcery:blockcollectorcrystal");
