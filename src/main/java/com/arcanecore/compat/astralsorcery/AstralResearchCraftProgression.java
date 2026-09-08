@@ -161,7 +161,7 @@ public final class AstralResearchCraftProgression {
         }
     }
 
-    private static boolean isTaskFinished(Object task) {
+    public static boolean isTaskFinished(Object task) {
         Object value = invokeNoArg(task, "isFinished");
         return !(value instanceof Boolean) || ((Boolean) value).booleanValue();
     }
