@@ -275,7 +275,7 @@ public final class AstralResearchProgression {
         knowledge.addResearch(key);
         knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
         int completedStage = entry != null && entry.getStages() != null
-                ? entry.getStages().length : 2;
+                ? entry.getStages().length + 1 : 3;
         knowledge.setResearchStage(key, completedStage);
         syncKnowledge(player);
     }
@@ -358,7 +358,7 @@ public final class AstralResearchProgression {
         knowledge.addResearch(key);
         knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
         int completedStage = entry != null && entry.getStages() != null
-                ? entry.getStages().length : 2;
+                ? entry.getStages().length + 1 : 3;
         knowledge.setResearchStage(key, completedStage);
         syncKnowledge(player);
     }
