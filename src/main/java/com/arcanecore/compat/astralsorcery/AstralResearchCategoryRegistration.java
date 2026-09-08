@@ -30,6 +30,13 @@ import thaumcraft.api.research.ResearchStage;
 public final class AstralResearchCategoryRegistration {
     public static final String CATEGORY = "ASTRALSORCERY";
     public static final String DISCOVERY_KEY = "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME";
+    public static final String SCAN_SHRINE_KEY = "ARCANECORE_ASTRAL_SCAN_ANCIENT_SHRINE";
+    public static final String SCAN_PAPER_KEY = "ARCANECORE_ASTRAL_SCAN_CONSTELLATION_PAPER";
+    public static final String SCAN_MARBLE_KEY = "ARCANECORE_ASTRAL_SCAN_MARBLE";
+    public static final String SCAN_ORE_KEY = "ARCANECORE_ASTRAL_SCAN_CUSTOM_ORE";
+    public static final String SCAN_SAND_ORE_KEY = "ARCANECORE_ASTRAL_SCAN_CUSTOM_SAND_ORE";
+    public static final String CRAFT_WAND_KEY = "ARCANECORE_ASTRAL_CRAFT_RESONATING_WAND";
+    public static final String CRAFT_ALTAR_KEY = "ARCANECORE_ASTRAL_CRAFT_ALTAR";
     private static final String DATA_PATH = "/assets/arcane_core/astralsorcery.json";
     private static final ResourceLocation CATEGORY_ICON = new ResourceLocation(
             "astralsorcery", "textures/items/tome_astral.png");
@@ -58,6 +65,7 @@ public final class AstralResearchCategoryRegistration {
                 JsonArray entries = root.getAsJsonArray("entries");
                 if (entries != null) {
                     registerEntries(entries);
+                    registerScanRequirements();
                 }
             }
             registered = true;
@@ -143,32 +151,18 @@ public final class AstralResearchCategoryRegistration {
         }
         addTextKey(textKeys, requirementTextKey(key));
 
-        // The runtime always exposes three states: unavailable, started and
-        // unlocked. The custom server logic completes the entry directly.
         ResearchStage[] result = new ResearchStage[3];
         for (int index = 0; index < result.length; index++) {
             result[index] = new AstralResearchStage(textKeys);
         }
-        if (parents != null && !parents.isEmpty()) {
-            List<String> visibleParents = new ArrayList<String>();
-            for (String parent : parents) {
-                String clean = cleanResearchKey(parent);
-if (!clean.isEmpty() && !clean.startsWith("!")
-                        && !visibleParents.contains(clean)
-                        && ResearchCategories.getResearch(clean) != null) {
-                    visibleParents.add(clean);
-                }
-            }
-            if (!visibleParents.isEmpty()) {
-                String[] parentKeys = visibleParents.toArray(new String[visibleParents.size()]);
-                result[0].setResearch(parentKeys);
-                result[1].setResearch(parentKeys);
-                result[0].setResearchIcon(new String[parentKeys.length]);
-                result[1].setResearchIcon(new String[parentKeys.length]);
-            }
+        List<String> requirementKeys = researchRequirementKeys(key, parents);
+        if (!requirementKeys.isEmpty()) {
+            String[] researchKeys = requirementKeys.toArray(new String[requirementKeys.size()]);
+            result[0].setResearch(researchKeys);
+            result[0].setResearchIcon(new String[researchKeys.length]);
+            result[1].setResearch(researchKeys);
+            result[1].setResearchIcon(new String[researchKeys.length]);
         }
-        applyRequirements(key, result[0]);
-        applyRequirements(key, result[1]);
         return result;
     }
 
@@ -216,6 +210,79 @@ if (!clean.isEmpty() && !clean.startsWith("!")
         }
     }
 
+    private static List<String> researchRequirementKeys(String key, List<String> parents) {
+        List<String> result = new ArrayList<String>();
+        if (parents != null) {
+            for (String parent : parents) {
+                String clean = cleanResearchKey(parent);
+                if (!clean.isEmpty() && !clean.startsWith("!") && !result.contains(clean)) {
+                    result.add(clean);
+                }
+            }
+        }
+        if ("RESEARCHSHRINESNAME".equals(key)) {
+            addResearchRequirement(result, SCAN_SHRINE_KEY);
+        } else if ("RESEARCHCPAPERNAME".equals(key)) {
+            addResearchRequirement(result, SCAN_PAPER_KEY);
+        } else if ("RESEARCHMARBLETYPESNAME".equals(key)) {
+            addResearchRequirement(result, SCAN_MARBLE_KEY);
+        } else if ("RESEARCHORESNAME".equals(key)) {
+            addResearchRequirement(result, SCAN_ORE_KEY);
+            addResearchRequirement(result, SCAN_SAND_ORE_KEY);
+        } else if ("RESEARCHWANDNAME".equals(key)) {
+            addResearchRequirement(result, CRAFT_WAND_KEY);
+        } else if ("RESEARCHALTAR1NAME".equals(key)) {
+            addResearchRequirement(result, CRAFT_ALTAR_KEY);
+        }
+        return result;
+    }
+
+    private static void addResearchRequirement(List<String> result, String key) {
+        if (key != null && !key.isEmpty() && !result.contains(key)) {
+            result.add(key);
+        }
+    }
+
+    private static void registerScanRequirements() {
+        registerScanRequirement(SCAN_SHRINE_KEY, "arcane_core.astral.scan.shrine",
+                "astralsorcery:blockcollectorcrystal");
+        registerScanRequirement(SCAN_PAPER_KEY, "arcane_core.astral.scan.constellation_paper",
+                "astralsorcery:itemconstellationpaper");
+        registerScanRequirement(SCAN_MARBLE_KEY, "arcane_core.astral.scan.marble",
+                "astralsorcery:blockmarble");
+        registerScanRequirement(SCAN_ORE_KEY, "arcane_core.astral.scan.custom_ore",
+                "astralsorcery:blockcustomore");
+        registerScanRequirement(SCAN_SAND_ORE_KEY, "arcane_core.astral.scan.custom_sand_ore",
+                "astralsorcery:blockcustomsandore");
+        registerScanRequirement(CRAFT_WAND_KEY, "arcane_core.astral.scan.resonating_wand",
+                "astralsorcery:itemwand");
+        registerScanRequirement(CRAFT_ALTAR_KEY, "arcane_core.astral.scan.altar",
+                "astralsorcery:blockaltar");
+    }
+
+    private static void registerScanRequirement(String key, String name, String iconName) {
+        if (ResearchCategories.getResearch(key) != null) {
+            return;
+        }
+        Object[] icons = itemRequirements(iconName);
+        if (icons.length == 0 || !(icons[0] instanceof ItemStack)) {
+            return;
+        }
+        ResearchEntry entry = new ResearchEntry();
+        entry.setKey(key);
+        entry.setCategory(CATEGORY);
+        entry.setName(name);
+        entry.setDisplayColumn(-100);
+        entry.setDisplayRow(-100);
+        entry.setIcons(new Object[]{((ItemStack) icons[0]).copy()});
+        ResearchStage[] stages = new ResearchStage[3];
+        for (int index = 0; index < stages.length; index++) {
+            stages[index] = new AstralResearchStage(new ArrayList<String>());
+        }
+        entry.setStages(stages);
+        ResearchCategories.getResearchCategory(CATEGORY).research.put(key, entry);
+    }
+
     private static String requirementTextKey(String key) {
         if ("ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME".equals(key)) return "arcane_core.astral.requirement.discovery";
         if ("RESEARCHSHRINESNAME".equals(key)) return "arcane_core.astral.requirement.shrines";
@@ -229,28 +296,8 @@ if (!clean.isEmpty() && !clean.startsWith("!")
     }
 
     private static void applyRequirements(String key, ResearchStage stage) {
-        if (stage == null) {
-            return;
-        }
-        if ("RESEARCHSHRINESNAME".equals(key)) {
-            // A collector crystal is the visual marker for an Ancient Shrine;
-            // the server-side structure check remains the actual condition.
-            stage.setObtain(itemRequirements("astralsorcery:blockcollectorcrystal"));
-        } else if ("RESEARCHCPAPERNAME".equals(key)) {
-            stage.setObtain(itemRequirements("astralsorcery:itemconstellationpaper"));
-        } else if ("RESEARCHMARBLETYPESNAME".equals(key)) {
-            stage.setObtain(itemRequirements("astralsorcery:blockmarble"));
-        } else if ("RESEARCHORESNAME".equals(key)) {
-            stage.setObtain(itemRequirements(
-                    "astralsorcery:blockcustomore", "astralsorcery:blockcustomsandore"));
-        } else if ("RESEARCHWANDNAME".equals(key)) {
-            setCraftRequirements(stage, itemRequirements("astralsorcery:itemwand"));
-        } else if ("RESEARCHALTAR1NAME".equals(key)) {
-            setCraftRequirements(stage, itemRequirements("astralsorcery:blockaltar"));
-        } else if ("RESEARCHSOOTYMARBLENAME".equals(key)) {
-            stage.setResearch(new String[]{"RESEARCHMARBLETYPESNAME"});
-            stage.setResearchIcon(new String[]{"astralsorcery:blockmarble"});
-        }
+        // Scan and craft actions are displayed as research requirements below.
+        // They intentionally do not use native obtain/craft submission checks.
     }
 
     private static void setCraftRequirements(ResearchStage stage, Object[] requirements) {
@@ -443,3 +490,4 @@ if (!clean.isEmpty() && !clean.startsWith("!")
         return new int[]{0, 0};
     }
 }
+

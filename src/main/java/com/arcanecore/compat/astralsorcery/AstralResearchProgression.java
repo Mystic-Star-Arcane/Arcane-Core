@@ -74,6 +74,7 @@ public final class AstralResearchProgression {
         }
 
         normalizeBinaryDiscovery(player);
+        completeScanRequirementsFromFlags(player);
 
         // Discovery is intentionally completed by the research click handler.
         // Its only prerequisite is CELESTIALSCANNING.
@@ -82,6 +83,7 @@ public final class AstralResearchProgression {
                 && hasParentRequisites(player, SHRINES)
                 && isNearAncientShrine(player)) {
             setFlag(player, SHRINES_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_SHRINE_KEY);
         }
 
         if (hasFlag(player, SHRINES_FLAG)) {
@@ -105,24 +107,28 @@ public final class AstralResearchProgression {
     }
 
     public static void observeThaumometer(EntityPlayer player, ItemStack scanner, BlockPos target) {
-        if (player == null || !isScanner(scanner)) {
+        if (player == null || !isScannerHeld(player)) {
             return;
         }
         if (target != null) {
             ResourceLocation block = player.world.getBlockState(target).getBlock().getRegistryName();
             if (isBlock(block, "astralsorcery", "blockmarble")) {
                 setFlag(player, MARBLE_FLAG);
+                completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_MARBLE_KEY);
             }
             if (isBlock(block, "astralsorcery", "blockcustomore")) {
                 setFlag(player, ORE_FLAG);
+                completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_ORE_KEY);
             }
             if (isBlock(block, "astralsorcery", "blockcustomsandore")) {
                 setFlag(player, SAND_ORE_FLAG);
+                completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_SAND_ORE_KEY);
             }
         }
         if (isConstellationPaper(player.getHeldItemMainhand())
                 || isConstellationPaper(player.getHeldItemOffhand())) {
             setFlag(player, PAPER_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
         }
     }
 
@@ -133,21 +139,22 @@ public final class AstralResearchProgression {
         ResourceLocation id = crafted.getItem().getRegistryName();
         if (isItem(id, "astralsorcery", "itemwand")) {
             setFlag(player, WAND_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_WAND_KEY);
         }
         if (isItem(id, "astralsorcery", "blockaltar") && crafted.getMetadata() == 0) {
             setFlag(player, ALTAR_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_ALTAR_KEY);
         }
     }
 
     public static void observeScannerUse(EntityPlayer player, ItemStack scanner) {
-        if (player == null || (!isScanner(scanner)
-                && !isScanner(player.getHeldItemMainhand())
-                && !isScanner(player.getHeldItemOffhand()))) {
+        if (player == null || !isScannerHeld(player)) {
             return;
         }
         if (isConstellationPaper(player.getHeldItemMainhand())
                 || isConstellationPaper(player.getHeldItemOffhand())) {
             setFlag(player, PAPER_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
         }
     }
 
@@ -215,12 +222,32 @@ public final class AstralResearchProgression {
         if (player == null || key == null) {
             return false;
         }
-        if ("RESEARCHSHRINESNAME".equals(key)) return hasFlag(player, SHRINES_FLAG);
-        if ("RESEARCHCPAPERNAME".equals(key)) return hasFlag(player, PAPER_FLAG);
-        if ("RESEARCHMARBLETYPESNAME".equals(key)) return hasFlag(player, MARBLE_FLAG);
-        if ("RESEARCHORESNAME".equals(key)) return hasFlag(player, ORE_FLAG) && hasFlag(player, SAND_ORE_FLAG);
-        if ("RESEARCHWANDNAME".equals(key)) return hasFlag(player, WAND_FLAG);
-        if ("RESEARCHALTAR1NAME".equals(key)) return hasFlag(player, ALTAR_FLAG);
+        if ("RESEARCHSHRINESNAME".equals(key)) {
+            return hasFlag(player, SHRINES_FLAG)
+                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_SHRINE_KEY);
+        }
+        if ("RESEARCHCPAPERNAME".equals(key)) {
+            return hasFlag(player, PAPER_FLAG)
+                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
+        }
+        if ("RESEARCHMARBLETYPESNAME".equals(key)) {
+            return hasFlag(player, MARBLE_FLAG)
+                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_MARBLE_KEY);
+        }
+        if ("RESEARCHORESNAME".equals(key)) {
+            return hasFlag(player, ORE_FLAG)
+                    && hasFlag(player, SAND_ORE_FLAG)
+                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_ORE_KEY)
+                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_SAND_ORE_KEY);
+        }
+        if ("RESEARCHWANDNAME".equals(key)) {
+            return hasFlag(player, WAND_FLAG)
+                    && isResearchComplete(player, AstralResearchCategoryRegistration.CRAFT_WAND_KEY);
+        }
+        if ("RESEARCHALTAR1NAME".equals(key)) {
+            return hasFlag(player, ALTAR_FLAG)
+                    && isResearchComplete(player, AstralResearchCategoryRegistration.CRAFT_ALTAR_KEY);
+        }
         return false;
     }
 
@@ -321,6 +348,11 @@ public final class AstralResearchProgression {
                 && player.world.canSeeSky(player.getPosition().up());
     }
 
+    private static boolean isScannerHeld(EntityPlayer player) {
+        return player != null && (isScanner(player.getHeldItemMainhand())
+                || isScanner(player.getHeldItemOffhand()));
+    }
+
     private static boolean isScanner(ItemStack stack) {
         ResourceLocation id = stack == null || stack.isEmpty() ? null : stack.getItem().getRegistryName();
         if (id == null) {
@@ -363,6 +395,25 @@ public final class AstralResearchProgression {
             return false;
         }
         return metadata < 0 || stack.getMetadata() == metadata;
+    }
+
+    private static void completeScanRequirementsFromFlags(EntityPlayer player) {
+        if (hasFlag(player, SHRINES_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_SHRINE_KEY);
+        if (hasFlag(player, PAPER_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
+        if (hasFlag(player, MARBLE_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_MARBLE_KEY);
+        if (hasFlag(player, ORE_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_ORE_KEY);
+        if (hasFlag(player, SAND_ORE_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_SAND_ORE_KEY);
+        if (hasFlag(player, WAND_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_WAND_KEY);
+        if (hasFlag(player, ALTAR_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_ALTAR_KEY);
+    }
+
+    private static void completeScanRequirement(EntityPlayer player, String key) {
+        if (player == null || player.world == null || player.world.isRemote || key == null) {
+            return;
+        }
+        if (!ThaumcraftCapabilities.getKnowledge(player).isResearchComplete(key)) {
+            completeResearchDirect(player, key);
+        }
     }
 
     private static boolean hasFlag(EntityPlayer player, String key) {
@@ -487,3 +538,4 @@ public final class AstralResearchProgression {
         return label.contains("MOUNTAIN") || label.contains("ANCIENT");
     }
 }
+
