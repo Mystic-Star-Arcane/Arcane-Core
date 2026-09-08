@@ -25,12 +25,6 @@ public final class AstralResearchEvents {
     }
 
     @SubscribeEvent
-    public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        EntityPlayer player = event.getEntityPlayer();
-        AstralResearchProgression.observeThaumometer(player, player.getHeldItem(event.getHand()), event.getPos());
-    }
-
-    @SubscribeEvent
     public static void onRightClickItem(PlayerInteractEvent.RightClickItem event) {
         EntityPlayer player = event.getEntityPlayer();
         ItemStack scanner = player.getHeldItem(event.getHand());

@@ -170,6 +170,10 @@ public final class AstralResearchProgression {
         if (player == null || !isScannerHeld(player) || object == null) {
             return;
         }
+        if (object instanceof BlockPos) {
+            observeScannedBlock(player, (BlockPos) object);
+            return;
+        }
         ItemStack scanned = null;
         if (object instanceof ItemStack) {
             scanned = (ItemStack) object;
@@ -181,6 +185,25 @@ public final class AstralResearchProgression {
         if (isConstellationPaper(scanned)) {
             setFlag(player, PAPER_FLAG);
             completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
+        }
+    }
+
+    private static void observeScannedBlock(EntityPlayer player, BlockPos target) {
+        if (player.world == null || target == null) {
+            return;
+        }
+        ResourceLocation block = player.world.getBlockState(target).getBlock().getRegistryName();
+        if (isBlock(block, "astralsorcery", "blockmarble")) {
+            setFlag(player, MARBLE_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_MARBLE_KEY);
+        }
+        if (isBlock(block, "astralsorcery", "blockcustomore")) {
+            setFlag(player, ORE_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_ORE_KEY);
+        }
+        if (isBlock(block, "astralsorcery", "blockcustomsandore")) {
+            setFlag(player, SAND_ORE_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_SAND_ORE_KEY);
         }
     }
 
@@ -294,6 +317,9 @@ public final class AstralResearchProgression {
             return;
         }
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge.isResearchComplete(key)) {
+            return;
+        }
         ResearchEntry entry = ResearchCategories.getResearch(key);
         knowledge.addResearch(key);
         knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
