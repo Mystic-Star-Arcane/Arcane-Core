@@ -12,6 +12,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
@@ -23,6 +24,7 @@ import thaumcraft.api.research.ResearchCategories;
 import thaumcraft.api.research.ResearchCategory;
 import thaumcraft.api.research.ResearchEntry;
 import thaumcraft.api.research.ResearchStage;
+import thaumcraft.common.lib.research.ResearchManager;
 
 /** Handles craft-based Astral research prerequisites without inventory submission. */
 public final class AstralResearchCraftProgression {
@@ -536,19 +538,29 @@ public final class AstralResearchCraftProgression {
         actions.setBoolean(key, true);
         player.getEntityData().setTag(ACTION_TAG, actions);
         try {
-            Class<?> helper = Class.forName("thaumcraft.api.research.ResearchHelper");
-            for (java.lang.reflect.Method method : helper.getMethods()) {
-                Class<?>[] parameters = method.getParameterTypes();
-                if ("completeResearch".equals(method.getName())
-                        && parameters.length == 2
-                        && parameters[0].isAssignableFrom(player.getClass())
-                        && parameters[1] == String.class) {
-                    method.invoke(null, player, key);
-                    return;
-                }
+            if (ResearchManager.completeResearch(player, key)) {
+                return;
             }
         } catch (Throwable ignored) {
-            // The NBT marker remains authoritative if the helper is unavailable.
+            // Fall through to the direct knowledge update below.
+        }
+        markKnowledgeComplete(player, key);
+    }
+
+    /** Keeps the native Thaumcraft prerequisite check and the local fallback in sync. */
+    private static void markKnowledgeComplete(EntityPlayer player, String key) {
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge == null) {
+            return;
+        }
+        knowledge.addResearch(key);
+        knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
+        ResearchEntry entry = ResearchCategories.getResearch(key);
+        int completedStage = entry != null && entry.getStages() != null
+                ? entry.getStages().length + 1 : 4;
+        knowledge.setResearchStage(key, completedStage);
+        if (player instanceof EntityPlayerMP) {
+            knowledge.sync((EntityPlayerMP) player);
         }
     }
 }
