@@ -46,24 +46,8 @@ public final class AstralResearchEvents {
 
     @SubscribeEvent
     public static void unlockDiscoveryWhenClicked(ResearchEvent.Research event) {
-        String key = event.getResearchKey();
-        EntityPlayer player = event.getPlayer();
-        if (AstralResearchCategoryRegistration.DISCOVERY_KEY.equals(key)) {
-            if (!AstralResearchProgression.canUnlockDiscovery(player)) {
-                return;
-            }
-            event.setCanceled(true);
-            AstralResearchProgression.unlockDiscovery(player);
-            return;
-        }
-        if (!AstralResearchProgression.isActionResearch(key)) {
-            return;
-        }
-        event.setCanceled(true);
-        AstralResearchProgression.beginResearch(player, key);
-        if (AstralResearchProgression.hasActionCompleted(player, key)) {
-            AstralResearchProgression.completeActionResearch(player, key);
-        }
+        // Intentionally do not cancel ResearchEvent. Vanilla and commands must
+        // be able to unlock entries in the Astral category.
     }
 
 }

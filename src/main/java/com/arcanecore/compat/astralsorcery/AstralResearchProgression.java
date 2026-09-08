@@ -52,14 +52,24 @@ public final class AstralResearchProgression {
         if (entry == null) return false;
         if (!isAstralResearch(entry)) return true;
         if (isAuxiliaryRequirement(entry.getKey())) return false;
-        return player != null && hasParentRequisites(player, entry.getKey());
+        if (player == null) return false;
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge.isResearchKnown(entry.getKey()) || knowledge.isResearchComplete(entry.getKey())) {
+            return true;
+        }
+        return hasParentRequisites(player, entry.getKey());
     }
 
     public static boolean shouldRenderIcon(EntityPlayer player, ResearchEntry entry) {
         if (entry == null) return false;
         if (!isAstralResearch(entry)) return true;
         if (isAuxiliaryRequirement(entry.getKey())) return false;
-        return player != null && hasParentRequisites(player, entry.getKey());
+        if (player == null) return false;
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge.isResearchKnown(entry.getKey()) || knowledge.isResearchComplete(entry.getKey())) {
+            return true;
+        }
+        return hasParentRequisites(player, entry.getKey());
     }
 
     private static boolean isAuxiliaryRequirement(String key) {
@@ -257,7 +267,17 @@ public final class AstralResearchProgression {
     }
 
     private static void tryComplete(EntityPlayer player, String key) {
-        completeActionResearch(player, key);
+        if (player == null || player.world == null || player.world.isRemote || key == null) {
+            return;
+        }
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        ResearchEntry entry = ResearchCategories.getResearch(key);
+        knowledge.addResearch(key);
+        knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
+        int completedStage = entry != null && entry.getStages() != null
+                ? entry.getStages().length : 2;
+        knowledge.setResearchStage(key, completedStage);
+        syncKnowledge(player);
     }
 
     public static boolean isAstralResearchKey(String key) {

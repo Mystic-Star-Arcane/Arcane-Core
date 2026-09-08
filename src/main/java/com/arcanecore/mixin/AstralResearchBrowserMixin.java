@@ -22,11 +22,12 @@ public abstract class AstralResearchBrowserMixin {
     private static String selectedCategory;
 
 
-    private static boolean arcaneCore$defaultCategoryInitialized;
+    @org.spongepowered.asm.mixin.Unique
+    private boolean arcaneCore$defaultCategoryInitialized;
 
     @org.spongepowered.asm.mixin.injection.Inject(
             method = "updateResearch",
-            at = @org.spongepowered.asm.mixin.injection.At("HEAD"))
+            at = @org.spongepowered.asm.mixin.injection.At("RETURN"))
     private void arcaneCore$selectBasicsOnFirstOpen(
             org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
         if (!arcaneCore$defaultCategoryInitialized
