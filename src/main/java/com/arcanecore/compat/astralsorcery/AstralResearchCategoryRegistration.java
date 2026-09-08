@@ -295,7 +295,7 @@ public final class AstralResearchCategoryRegistration {
         ResearchEntry marker = new ResearchEntry();
         marker.setKey(key);
         marker.setCategory(CATEGORY);
-        marker.setName("research." + key + ".name");
+        marker.setName("arcane_core.astral.craft_requirement");
         marker.setDisplayColumn(0);
         marker.setDisplayRow(0);
         marker.setMeta(new ResearchEntry.EnumResearchMeta[]{ResearchEntry.EnumResearchMeta.HIDDEN});
@@ -336,7 +336,7 @@ public final class AstralResearchCategoryRegistration {
         ResearchEntry entry = new ResearchEntry();
         entry.setKey(key);
         entry.setCategory(CATEGORY);
-        entry.setName("research." + key + ".name");
+        entry.setName(name);
         // These entries exist only so the native research page can render the
         // requirement icons and track the custom scan/craft actions.  Keeping
         // them at an extreme off-map coordinate changes the browser's map
@@ -408,6 +408,13 @@ public final class AstralResearchCategoryRegistration {
     }
 
     private static Object[] entryIcons(JsonObject object) {
+        if (DISCOVERY_KEY.equals(string(object, "key"))) {
+            Item item = Item.getByNameOrId(DEFAULT_ENTRY_ICON);
+            if (item != null) {
+                return new Object[]{new ItemStack(item, 1, 0)};
+            }
+            return new Object[0];
+        }
         List<ItemStack> astralIcons = astralResearchIcons(object);
         if (!astralIcons.isEmpty()) {
             return astralIcons.toArray(new Object[astralIcons.size()]);

@@ -128,11 +128,6 @@ public final class AstralResearchProgression {
                 completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_SAND_ORE_KEY);
             }
         }
-        if (isConstellationPaper(player.getHeldItemMainhand())
-                || isConstellationPaper(player.getHeldItemOffhand())) {
-            setFlag(player, PAPER_FLAG);
-            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
-        }
     }
 
     public static void observeCraft(EntityPlayer player, ItemStack crafted) {
@@ -154,8 +149,17 @@ public final class AstralResearchProgression {
         if (player == null || !isScannerHeld(player)) {
             return;
         }
-        if (isConstellationPaper(player.getHeldItemMainhand())
-                || isConstellationPaper(player.getHeldItemOffhand())) {
+        // A RightClickItem event reports the scanner itself, not the item being
+        // scanned. The target-item path is handled by the entity-interaction
+        // hook below; do not treat the scanner's own stack as the paper target.
+    }
+
+    public static void observeEntityInteract(EntityPlayer player, net.minecraft.entity.Entity target) {
+        if (player == null || target == null || !isScannerHeld(player)) {
+            return;
+        }
+        if (target instanceof net.minecraft.entity.item.EntityItem
+                && isConstellationPaper(((net.minecraft.entity.item.EntityItem) target).getItem())) {
             setFlag(player, PAPER_FLAG);
             completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
         }
@@ -556,9 +560,13 @@ public final class AstralResearchProgression {
             return true;
         }
         String unlocalized = item.getUnlocalizedName();
-        return unlocalized != null
+        String registryName = String.valueOf(item.getRegistryName()).toLowerCase();
+        String className = item.getClass().getName().toLowerCase();
+        return (unlocalized != null
                 && unlocalized.toLowerCase().replace("_", "")
-                        .contains("constellationpaper");
+                        .contains("constellationpaper"))
+                || (registryName.contains("constellation") && registryName.contains("paper"))
+                || className.contains("constellationpaper");
     }
 
 }

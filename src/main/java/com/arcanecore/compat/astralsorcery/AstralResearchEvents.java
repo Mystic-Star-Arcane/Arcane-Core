@@ -7,6 +7,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
+import net.minecraftforge.event.entity.player.EntityInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -35,6 +36,14 @@ public final class AstralResearchEvents {
         EntityPlayer player = event.getEntityPlayer();
         ItemStack scanner = player.getHeldItem(event.getHand());
         AstralResearchProgression.observeScannerUse(player, scanner);
+    }
+
+    @SubscribeEvent
+    public static void onEntityInteract(EntityInteractEvent event) {
+        if (event != null && event.getEntityPlayer() != null) {
+            AstralResearchProgression.observeEntityInteract(
+                    event.getEntityPlayer(), event.getTarget());
+        }
     }
 
     @SubscribeEvent
