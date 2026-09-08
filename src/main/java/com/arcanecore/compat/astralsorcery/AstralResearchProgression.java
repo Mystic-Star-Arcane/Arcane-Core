@@ -70,12 +70,8 @@ public final class AstralResearchProgression {
 
         normalizeBinaryDiscovery(player);
 
-        if (!isResearchComplete(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)
-                && ResearchManager.doesPlayerHaveRequisites(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)
-                && isObservingNightSky(player)) {
-            setFlag(player, DISCOVERY_FLAG);
-            unlockDiscovery(player);
-        }
+        // Discovery is intentionally completed by the research click handler.
+        // Its only prerequisite is CELESTIALSCANNING.
 
         if (!hasFlag(player, SHRINES_FLAG)
                 && ResearchManager.doesPlayerHaveRequisites(player, SHRINES)
@@ -164,7 +160,13 @@ public final class AstralResearchProgression {
         }
     }
 
-    private static void unlockDiscovery(EntityPlayer player) {
+    public static boolean canUnlockDiscovery(EntityPlayer player) {
+        return player != null && player.world != null && !player.world.isRemote
+                && ResearchManager.doesPlayerHaveRequisites(
+                        player, AstralResearchCategoryRegistration.DISCOVERY_KEY);
+    }
+
+    public static void unlockDiscovery(EntityPlayer player) {
         String key = AstralResearchCategoryRegistration.DISCOVERY_KEY;
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
         knowledge.addResearch(key);

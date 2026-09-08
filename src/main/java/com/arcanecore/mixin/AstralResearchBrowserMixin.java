@@ -16,6 +16,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 /** Enforces Astral prerequisite locking in Thaumcraft's research browser. */
 @Mixin(value = GuiResearchBrowser.class, remap = false)
 public abstract class AstralResearchBrowserMixin {
+
+    @Shadow(remap = false)
+    private static String selectedCategory;
+
+
+    private static boolean arcaneCore$defaultCategoryInitialized;
+
+    @org.spongepowered.asm.mixin.injection.Inject(
+            method = "updateResearch",
+            at = @org.spongepowered.asm.mixin.injection.At("HEAD"))
+    private void arcaneCore$selectBasicsOnFirstOpen(
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (!arcaneCore$defaultCategoryInitialized
+                && thaumcraft.api.research.ResearchCategories.getResearchCategory("BASICS") != null) {
+            arcaneCore$defaultCategoryInitialized = true;
+            selectedCategory = "BASICS";
+        }
+    }
     @Shadow(remap = false)
     private ResearchEntry currentHighlight;
 

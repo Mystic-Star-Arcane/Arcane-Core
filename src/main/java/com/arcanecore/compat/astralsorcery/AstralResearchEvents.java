@@ -50,13 +50,15 @@ public final class AstralResearchEvents {
     }
 
     @SubscribeEvent
-    public static void blockDiscoveryBeforeNightSky(ResearchEvent.Research event) {
+    public static void unlockDiscoveryWhenClicked(ResearchEvent.Research event) {
         if (!AstralResearchCategoryRegistration.DISCOVERY_KEY.equals(event.getResearchKey())) {
             return;
         }
         EntityPlayer player = event.getPlayer();
-        if (player == null || !AstralResearchProgression.isObservingNightSky(player)) {
-            event.setCanceled(true);
+        if (!AstralResearchProgression.canUnlockDiscovery(player)) {
+            return;
         }
+        event.setCanceled(true);
+        AstralResearchProgression.unlockDiscovery(player);
     }
 }
