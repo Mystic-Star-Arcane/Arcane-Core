@@ -214,9 +214,15 @@ public abstract class AstralResearchBrowserMixin {
     )
     private void arcaneCore$selectBasicsOnOpen(
             org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
-        arcaneCore$defaultCategoryInitialized = true;
-        if (thaumcraft.api.research.ResearchCategories.getResearchCategory("BASICS") != null) {
-            selectedCategory = "BASICS";
+        if (!arcaneCore$defaultCategoryInitialized) {
+            if (thaumcraft.api.research.ResearchCategories.getResearchCategory("BASICS") != null) {
+                selectedCategory = "BASICS";
+            }
+            arcaneCore$defaultCategoryInitialized = true;
+        } else if (arcaneCore$lastSelectedCategory != null
+                && thaumcraft.api.research.ResearchCategories.getResearchCategory(
+                arcaneCore$lastSelectedCategory) != null) {
+            selectedCategory = arcaneCore$lastSelectedCategory;
         }
     }
 
