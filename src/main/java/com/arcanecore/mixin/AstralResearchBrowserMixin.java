@@ -118,4 +118,26 @@ public abstract class AstralResearchBrowserMixin {
         }
         GuiResearchBrowser.drawResearchIcon(entry, iconX, iconY, zLevel, blackAndWhite);
     }
+    @Redirect(
+            method = "func_73863_a",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lthaumcraft/api/research/ResearchEntry;getStages()[Lthaumcraft/api/research/ResearchStage;",
+                    remap = false
+            ),
+            require = 0,
+            remap = false
+    )
+    private thaumcraft.api.research.ResearchStage[] arcaneCore$displayTwoAstralStages(
+            ResearchEntry entry) {
+        if (entry == null) {
+            return null;
+        }
+        thaumcraft.api.research.ResearchStage[] stages = entry.getStages();
+        if (AstralResearchCategoryRegistration.CATEGORY.equals(entry.getCategory())
+                && stages != null && stages.length > 2) {
+            return java.util.Arrays.copyOf(stages, 2);
+        }
+        return stages;
+    }
 }

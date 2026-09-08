@@ -36,4 +36,29 @@ public abstract class AstralResearchPageMixin {
         }
         return I18n.translateToLocal(key);
     }
+    @Redirect(
+            method = "drawRequirements",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lthaumcraft/api/research/ResearchEntry;getLocalizedName()Ljava/lang/String;",
+                    remap = false
+            ),
+            require = 0,
+            remap = false
+    )
+    private static String arcaneCore$localizeCraftMarkerName(
+            thaumcraft.api.research.ResearchEntry entry) {
+        if (entry != null) {
+            String key = entry.getKey();
+            if (key != null && key.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)) {
+                ItemStack icon = AstralResearchCategoryRegistration.craftRequirementIcon(key);
+                if (icon != null && !icon.isEmpty()) {
+                    return I18n.translateToLocalFormatted(
+                            "arcane_core.astral.craft_requirement", icon.getDisplayName());
+                }
+            }
+            return entry.getLocalizedName();
+        }
+        return "";
+    }
 }
