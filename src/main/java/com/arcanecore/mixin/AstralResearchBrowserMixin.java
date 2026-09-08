@@ -140,36 +140,43 @@ public abstract class AstralResearchBrowserMixin {
         }
         return stages;
     }
-    @org.spongepowered.asm.mixin.injection.ModifyArg(
+    @org.spongepowered.asm.mixin.injection.Redirect(
             method = "func_73863_a",
             at = @org.spongepowered.asm.mixin.injection.At(
                     value = "INVOKE",
-                    target = "Lnet/minecraft/client/gui/FontRenderer;func_78276_b(Ljava/lang/String;III)V",
+                    target = "Lthaumcraft/client/lib/UtilsFX;drawCustomTooltip(Lnet/minecraft/client/gui/GuiScreen;Lnet/minecraft/client/gui/FontRenderer;Ljava/util/List;III)V",
                     remap = false
             ),
-            index = 0,
             require = 0,
             remap = false
     )
-    private String arcaneCore$normalizeResearchStageLabel(String text) {
-        if (text == null) {
-            return null;
+    private void arcaneCore$normalizeResearchStageTooltip(
+            net.minecraft.client.gui.GuiScreen gui,
+            net.minecraft.client.gui.FontRenderer font,
+            java.util.List<String> text,
+            int x,
+            int y,
+            int z) {
+        if (text != null) {
+            String stageMarker = net.minecraft.util.text.translation.I18n.translateToLocal("tc.research.stage");
+            for (int index = 0; index < text.size(); index++) {
+                String line = text.get(index);
+                if (line == null || stageMarker == null || !line.contains(stageMarker)) {
+                    continue;
+                }
+                int slash = line.indexOf('/');
+                if (slash < 0 || slash + 1 >= line.length()
+                        || !Character.isDigit(line.charAt(slash + 1))) {
+                    continue;
+                }
+                int end = slash + 1;
+                while (end < line.length() && Character.isDigit(line.charAt(end))) {
+                    end++;
+                }
+                text.set(index, line.substring(0, slash) + line.substring(end));
+            }
         }
-        String marker = net.minecraft.util.text.translation.I18n.translateToLocal("tc.research.stage");
-        int markerIndex = marker == null ? -1 : text.indexOf(marker);
-        if (markerIndex < 0) {
-            return text;
-        }
-        int slash = text.indexOf('/', markerIndex + marker.length());
-        if (slash < 0 || slash + 1 >= text.length()
-                || !Character.isDigit(text.charAt(slash + 1))) {
-            return text;
-        }
-        int end = slash + 1;
-        while (end < text.length() && Character.isDigit(text.charAt(end))) {
-            end++;
-        }
-        return text.substring(0, slash) + text.substring(end);
+        thaumcraft.client.lib.UtilsFX.drawCustomTooltip(gui, font, text, x, y, z);
     }
 
 }
