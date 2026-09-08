@@ -10,6 +10,7 @@ import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
+import thaumcraft.api.research.ResearchEvent;
 
 @Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class AstralResearchEvents {
@@ -46,5 +47,16 @@ public final class AstralResearchEvents {
         } catch (Throwable ignored) {
         }
         AstralResearchProgression.observeCraft(event.player, crafted);
+    }
+
+    @SubscribeEvent
+    public static void blockDiscoveryBeforeNightSky(ResearchEvent.Research event) {
+        if (!AstralResearchCategoryRegistration.DISCOVERY_KEY.equals(event.getResearchKey())) {
+            return;
+        }
+        EntityPlayer player = event.getPlayer();
+        if (player == null || !AstralResearchProgression.isObservingNightSky(player)) {
+            event.setCanceled(true);
+        }
     }
 }

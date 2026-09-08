@@ -68,8 +68,12 @@ public final class AstralResearchProgression {
             return;
         }
 
+        normalizeBinaryDiscovery(player);
+
         if (!isResearchComplete(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)
-                && ResearchManager.doesPlayerHaveRequisites(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)) {
+                && ResearchManager.doesPlayerHaveRequisites(player, AstralResearchCategoryRegistration.DISCOVERY_KEY)
+                && isObservingNightSky(player)) {
+            setFlag(player, DISCOVERY_FLAG);
             unlockDiscovery(player);
         }
 
@@ -148,6 +152,18 @@ public final class AstralResearchProgression {
      * Matches Thaumic Augmentation's base research: once the prerequisite is
      * known, mark this text-bearing entry as fully researched immediately.
      */
+    private static void normalizeBinaryDiscovery(EntityPlayer player) {
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        String key = AstralResearchCategoryRegistration.DISCOVERY_KEY;
+        if (knowledge.isResearchComplete(key) || knowledge.getResearchStage(key) != 1) {
+            return;
+        }
+        knowledge.setResearchStage(key, 0);
+        if (player instanceof EntityPlayerMP) {
+            knowledge.sync((EntityPlayerMP) player);
+        }
+    }
+
     private static void unlockDiscovery(EntityPlayer player) {
         String key = AstralResearchCategoryRegistration.DISCOVERY_KEY;
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
@@ -190,7 +206,7 @@ public final class AstralResearchProgression {
         return ThaumcraftCapabilities.getKnowledge(player).isResearchComplete(key);
     }
 
-    private static boolean isObservingNightSky(EntityPlayer player) {
+    public static boolean isObservingNightSky(EntityPlayer player) {
         long time = player.world.getWorldTime() % 24000L;
         return time >= 13000L && time <= 23000L
                 && player.rotationPitch <= -25.0F
