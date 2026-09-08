@@ -2,6 +2,7 @@ package com.arcanecore.mixin;
 
 import com.arcanecore.compat.astralsorcery.AstralResearchCategoryRegistration;
 import com.arcanecore.compat.astralsorcery.AstralResearchProgression;
+import net.minecraft.client.Minecraft;
 import net.minecraft.entity.player.EntityPlayer;
 import thaumcraft.api.capabilities.IPlayerKnowledge;
 import thaumcraft.api.research.ResearchEntry;
@@ -39,6 +40,11 @@ public abstract class AstralResearchBrowserMixin {
 
     @Shadow(remap = false)
     private EntityPlayer player;
+
+    private EntityPlayer arcaneCore$clientPlayer() {
+        EntityPlayer clientPlayer = Minecraft.getMinecraft().player;
+        return clientPlayer == null ? player : clientPlayer;
+    }
 
     @Redirect(
             method = "func_73863_a",
@@ -90,7 +96,7 @@ public abstract class AstralResearchBrowserMixin {
     private void arcaneCore$blockLockedResearch(int mouseX, int mouseY, int button, CallbackInfo callbackInfo) {
         if (currentHighlight != null
                 && AstralResearchProgression.isAstralResearch(currentHighlight)
-                && !AstralResearchProgression.canOpen(player, currentHighlight)) {
+                && !AstralResearchProgression.canOpen(arcaneCore$clientPlayer(), currentHighlight)) {
             callbackInfo.cancel();
         }
     }
@@ -107,7 +113,7 @@ public abstract class AstralResearchBrowserMixin {
     )
     private void arcaneCore$hideLockedIcon(ResearchEntry entry, int iconX, int iconY,
                                            float zLevel, boolean blackAndWhite) {
-        if (AstralResearchProgression.shouldRenderIcon(player, entry)) {
+        if (AstralResearchProgression.shouldRenderIcon(arcaneCore$clientPlayer(), entry)) {
             GuiResearchBrowser.drawResearchIcon(entry, iconX, iconY, zLevel, blackAndWhite);
         }
     }

@@ -61,6 +61,9 @@ public final class AstralResearchProgression {
     }
 
     public static boolean shouldRenderIcon(EntityPlayer player, ResearchEntry entry) {
+        if (player == null) {
+            return true;
+        }
         return !isAstralResearch(entry) || canOpen(player, entry);
     }
 

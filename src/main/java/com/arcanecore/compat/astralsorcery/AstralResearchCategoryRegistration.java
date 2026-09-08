@@ -58,6 +58,7 @@ public final class AstralResearchCategoryRegistration {
         try {
             if (ResearchCategories.researchCategories.containsKey(CATEGORY)) {
                 registered = true;
+                repairResearchEntries();
                 return;
             }
             ResearchCategories.registerCategory(CATEGORY, "CELESTIALSCANNING", new AspectList(),
@@ -94,6 +95,7 @@ public final class AstralResearchCategoryRegistration {
             return;
         }
         nextCraftRequirementCheck = now + 1000L;
+        repairResearchEntries();
         try {
             JsonObject root = readRoot();
             JsonArray entries = root == null ? null : root.getAsJsonArray("entries");
@@ -122,6 +124,40 @@ public final class AstralResearchCategoryRegistration {
             }
         } catch (Throwable error) {
             System.err.println("[Arcane Core] Failed to refresh Astral craft requirements: "
+                    + error.getMessage());
+        }
+    }
+
+    /** Repairs entries if the category was created before all compatibility data was ready. */
+    private static void repairResearchEntries() {
+        try {
+            JsonObject root = readRoot();
+            JsonArray entries = root == null ? null : root.getAsJsonArray("entries");
+            if (entries == null) {
+                return;
+            }
+            for (JsonElement element : entries) {
+                if (element == null || !element.isJsonObject()) {
+                    continue;
+                }
+                JsonObject object = element.getAsJsonObject();
+                String key = string(object, "key");
+                ResearchEntry entry = ResearchCategories.getResearch(key);
+                if (entry == null) {
+                    continue;
+                }
+                entry.setIcons(entryIcons(object));
+                if (DISCOVERY_KEY.equals(key)) {
+                    entry.setParents(new String[]{"CELESTIALSCANNING"});
+                    ResearchStage[] stages = entry.getStages();
+                    if (stages != null && stages.length > 0 && stages[0] != null) {
+                        stages[0].setResearch(new String[]{"CELESTIALSCANNING"});
+                        stages[0].setResearchIcon(new String[]{""});
+                    }
+                }
+            }
+        } catch (Throwable error) {
+            System.err.println("[Arcane Core] Failed to repair Astral research entries: "
                     + error.getMessage());
         }
     }
@@ -280,8 +316,14 @@ public final class AstralResearchCategoryRegistration {
         if (parents != null) {
             for (String parent : parents) {
                 String clean = cleanResearchKey(parent);
-                if (!clean.isEmpty() && !clean.startsWith("!") && !result.contains(clean)) {
-                    result.add(clean);
+                boolean negated = clean.startsWith("!");
+                String parentKey = negated ? clean.substring(1) : clean;
+                String mapped = mapAstralResearchKey(parentKey);
+                if (!mapped.isEmpty()) {
+                    String requirement = negated ? "!" + mapped : mapped;
+                    if (!result.contains(requirement)) {
+                        result.add(requirement);
+                    }
                 }
             }
         }
@@ -300,6 +342,29 @@ public final class AstralResearchCategoryRegistration {
             addResearchRequirement(result, CRAFT_ALTAR_KEY);
         }
         return result;
+    }
+
+    private static String mapAstralResearchKey(String rawKey) {
+        String clean = cleanResearchKey(rawKey);
+        if (clean.isEmpty()) {
+            return "";
+        }
+        if (ResearchCategories.getResearch(clean) != null) {
+            return clean;
+        }
+        String upper = clean.toUpperCase();
+        String[] candidates = new String[]{
+                upper,
+                "ASTRALSORCERYJOURNALCLUSTER" + upper,
+                "ASTRALSORCERYJOURNAL" + upper,
+                "RESEARCH" + upper + "NAME"
+        };
+        for (String candidate : candidates) {
+            if (ResearchCategories.getResearch(candidate) != null) {
+                return candidate;
+            }
+        }
+        return clean;
     }
 
     private static void addResearchRequirement(List<String> result, String key) {
