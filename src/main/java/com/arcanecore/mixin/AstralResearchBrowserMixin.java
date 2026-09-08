@@ -179,5 +179,19 @@ public abstract class AstralResearchBrowserMixin {
         thaumcraft.client.lib.UtilsFX.drawCustomTooltip(gui, font, text, x, y, z);
     }
 
-}
 
+    @org.spongepowered.asm.mixin.injection.Inject(
+            method = "genResearchBackgroundZoomable",
+            at = @org.spongepowered.asm.mixin.injection.At("RETURN"),
+            require = 0,
+            remap = false
+    )
+    private void arcaneCore$clearLockedAstralHighlight(
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
+        if (currentHighlight != null
+                && AstralResearchProgression.isAstralResearch(currentHighlight)
+                && !AstralResearchProgression.shouldRenderIcon(arcaneCore$clientPlayer(), currentHighlight)) {
+            currentHighlight = null;
+        }
+    }
+}
