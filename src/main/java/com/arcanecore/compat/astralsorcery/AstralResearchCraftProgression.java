@@ -96,10 +96,17 @@ public final class AstralResearchCraftProgression {
                     if (!Modifier.isStatic(field.getModifiers())) {
                         continue;
                     }
-                    field.setAccessible(true);
-                    Object value = field.get(null);
-                    if (findAltarOutput(value, target, 0, isOutputName(field.getName()), seen)) {
-                        return true;
+                    try {
+                        field.setAccessible(true);
+                        Object value = field.get(null);
+                        // A failed or cyclic recipe object must not prevent the
+                        // remaining registered altar recipes from being checked.
+                        seen.clear();
+                        if (findAltarOutput(value, target, 0, isOutputName(field.getName()), seen)) {
+                            return true;
+                        }
+                    } catch (Throwable ignored) {
+                        // Continue with the next static recipe field.
                     }
                 }
             } catch (Throwable ignored) {
