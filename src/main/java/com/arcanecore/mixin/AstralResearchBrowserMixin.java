@@ -140,4 +140,36 @@ public abstract class AstralResearchBrowserMixin {
         }
         return stages;
     }
+    @org.spongepowered.asm.mixin.injection.ModifyArg(
+            method = "func_73863_a",
+            at = @org.spongepowered.asm.mixin.injection.At(
+                    value = "INVOKE",
+                    target = "Lnet/minecraft/client/gui/FontRenderer;func_78276_b(Ljava/lang/String;III)V",
+                    remap = false
+            ),
+            index = 0,
+            require = 0,
+            remap = false
+    )
+    private String arcaneCore$normalizeResearchStageLabel(String text) {
+        if (text == null) {
+            return null;
+        }
+        String marker = net.minecraft.util.text.translation.I18n.translateToLocal("tc.research.stage");
+        int markerIndex = marker == null ? -1 : text.indexOf(marker);
+        if (markerIndex < 0) {
+            return text;
+        }
+        int slash = text.indexOf('/', markerIndex + marker.length());
+        if (slash < 0 || slash + 1 >= text.length()
+                || !Character.isDigit(text.charAt(slash + 1))) {
+            return text;
+        }
+        int end = slash + 1;
+        while (end < text.length() && Character.isDigit(text.charAt(end))) {
+            end++;
+        }
+        return text.substring(0, slash) + text.substring(end);
+    }
+
 }
