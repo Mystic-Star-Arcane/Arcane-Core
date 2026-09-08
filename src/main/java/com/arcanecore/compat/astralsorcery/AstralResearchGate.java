@@ -1,0 +1,544 @@
+package com.arcanecore.compat.astralsorcery;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.block.Block;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.common.Loader;
+
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Bridges Astral Sorcery's item/block progression to Arcane Core's Thaumcraft
+ * research progression. The gate is deliberately fail-open for entries that
+ * have no research relation, so unrelated Astral content remains usable.
+ */
+public final class AstralResearchGate {
+    private static final String ASTRAL_DOMAIN = "astralsorcery";
+    private static final Map<String, String> STACK_TO_RESEARCH = new LinkedHashMap<>();
+    private static final Map<String, Set<String>> RESEARCH_PARENTS = new LinkedHashMap<>();
+    private static final Map<String, List<String>> EXPLICIT_RESEARCH = new LinkedHashMap<>();
+    private static volatile boolean initialized;
+
+    private static final String[] RESEARCH_CLASSES = {
+            "com.arcanecore.compat.astralsorcery.AstralResearchProgression",
+            "com.arcanecore.compat.astralsorcery.AstralResearchCraftProgression",
+            "com.arcanecore.compat.astralsorcery.AstralResearchEvents",
+            "thaumcraft.api.research.ResearchHelper",
+            "thaumcraft.common.lib.research.ResearchManager"
+    };
+
+    static {
+        addExplicit("astralsorcery:itemconstellationpaper",
+                "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME",
+                "ASTRALSORCERYJOURNALCLUSTERCONSTELLATIONNAME",
+                "RESEARCHCONSTELLATIONNAME",
+                "RESEARCHCONSTELLATIONSNAME",
+                "CELESTIALSCANNING");
+        addExplicit("astralsorcery:itemwand",
+                "RESEARCHATT_WANDSNAME",
+                "RESEARCHATT_WAND_VICIONAME",
+                "RESEARCHWANDNAME");
+        addExplicit("astralsorcery:blockaltar",
+                "RESEARCHALTAR_NAME",
+                "RESEARCHALTARNAME",
+                "RESEARCHALTAR",
+                "RESEARCHC_ALTARNAME",
+                "RESEARCHC_ALTAR_NAME");
+        addParent("ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME", "CELESTIALSCANNING");
+    }
+
+    private AstralResearchGate() {
+    }
+
+    public static boolean isAstralLoaded() {
+        return Loader.isModLoaded(ASTRAL_DOMAIN);
+    }
+
+    public static boolean isResearchLocked(EntityPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty() || !isAstralLoaded()) {
+            return false;
+        }
+        return isLockedForKeys(player, resolveResearchKeys(stack));
+    }
+
+    public static boolean isResearchLocked(EntityPlayer player, Block block) {
+        if (player == null || block == null || !isAstralLoaded()) {
+            return false;
+        }
+        return isLockedForKeys(player, resolveResearchKeys(block));
+    }
+
+    public static boolean isResearchLocked(EntityPlayer player, World world,
+                                           net.minecraft.util.math.BlockPos pos) {
+        if (world == null || pos == null) {
+            return false;
+        }
+        return isResearchLocked(player, world.getBlockState(pos).getBlock());
+    }
+
+    public static boolean isConstellationPaper(ItemStack stack) {
+        return registryId(stack).equals("astralsorcery:itemconstellationpaper");
+    }
+
+    /** Completes the research associated with a newly crafted or collected item. */
+    public static void unlockForStack(EntityPlayer player, ItemStack stack) {
+        if (player == null || stack == null || stack.isEmpty() || !isAstralLoaded()) {
+            return;
+        }
+        ensureInitialized();
+        for (String key : resolveResearchKeys(stack)) {
+            if (prerequisitesComplete(player, key)) {
+                completeResearch(player, key);
+            }
+        }
+    }
+
+    private static boolean isLockedForKeys(EntityPlayer player, Set<String> keys) {
+        if (keys.isEmpty()) {
+            return false;
+        }
+        ensureInitialized();
+        for (String key : keys) {
+            Set<String> parents = parentsFor(key);
+            if (!parents.isEmpty() && !prerequisitesComplete(player, key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static Set<String> resolveResearchKeys(ItemStack stack) {
+        ensureInitialized();
+        return resolveResearchKeys(registryId(stack));
+    }
+
+    private static Set<String> resolveResearchKeys(Block block) {
+        ensureInitialized();
+        return resolveResearchKeys(registryId(block));
+    }
+
+    private static Set<String> resolveResearchKeys(String id) {
+        if (id == null || id.isEmpty()) {
+            return Collections.emptySet();
+        }
+        Set<String> result = new LinkedHashSet<>();
+        for (Map.Entry<String, String> entry : STACK_TO_RESEARCH.entrySet()) {
+            if (matchesId(entry.getKey(), id)) {
+                result.add(entry.getValue());
+            }
+        }
+        List<String> explicit = EXPLICIT_RESEARCH.get(id);
+        if (explicit != null) {
+            result.addAll(explicit);
+        }
+        return result;
+    }
+
+    private static boolean matchesId(String pattern, String id) {
+        if (pattern.equals(id)) {
+            return true;
+        }
+        if (pattern.endsWith(":*") && id.equals(pattern.substring(0, pattern.length() - 2))) {
+            return true;
+        }
+        return pattern.endsWith("*") && id.startsWith(pattern.substring(0, pattern.length() - 1));
+    }
+
+    private static boolean prerequisitesComplete(EntityPlayer player, String key) {
+        Set<String> parents = parentsFor(key);
+        if (parents.isEmpty()) {
+            return true;
+        }
+        for (String parent : parents) {
+            Boolean complete = queryResearchComplete(player, parent);
+            // If an optional compatibility API is unavailable, do not make
+            // every Astral recipe unusable. Existing Arcane Core progression
+            // is tried first, followed by Thaumcraft's research helpers.
+            if (complete != null && !complete) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static Set<String> parentsFor(String key) {
+        for (Map.Entry<String, Set<String>> entry : RESEARCH_PARENTS.entrySet()) {
+            if (entry.getKey().equalsIgnoreCase(key)) {
+                return entry.getValue();
+            }
+        }
+        return Collections.emptySet();
+    }
+
+    private static Boolean queryResearchComplete(EntityPlayer player, String key) {
+        String[] preferred = {
+                "isResearchComplete", "isComplete", "isResearchUnlocked",
+                "isUnlocked", "hasResearch", "isResearchKnown"
+        };
+        for (String className : RESEARCH_CLASSES) {
+            try {
+                Class<?> type = Class.forName(className);
+                for (String name : preferred) {
+                    for (Method method : type.getDeclaredMethods()) {
+                        if (!method.getName().equals(name)
+                                || method.getReturnType() != boolean.class
+                                || !Modifier.isStatic(method.getModifiers())) {
+                            continue;
+                        }
+                        Object value = invokePlayerKey(method, player, key);
+                        if (value instanceof Boolean) {
+                            return (Boolean) value;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Continue with the next progression implementation.
+            }
+        }
+        return null;
+    }
+
+    private static void completeResearch(EntityPlayer player, String key) {
+        String[] preferred = {
+                "completeResearch", "unlockResearch", "grantResearch",
+                "setResearchComplete", "finishResearch", "discoverResearch",
+                "complete", "unlock"
+        };
+        for (String className : RESEARCH_CLASSES) {
+            try {
+                Class<?> type = Class.forName(className);
+                for (String name : preferred) {
+                    for (Method method : type.getDeclaredMethods()) {
+                        if (!method.getName().equals(name)
+                                || !Modifier.isStatic(method.getModifiers())
+                                || method.getReturnType() != void.class
+                                && method.getReturnType() != boolean.class) {
+                            continue;
+                        }
+                        Object value = invokePlayerKey(method, player, key);
+                        if (value != null || method.getReturnType() == void.class) {
+                            return;
+                        }
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Continue with the next progression implementation.
+            }
+        }
+    }
+
+    private static Object invokePlayerKey(Method method, EntityPlayer player, String key) {
+        Class<?>[] parameters = method.getParameterTypes();
+        if (parameters.length != 2) {
+            return null;
+        }
+        boolean firstPlayer = acceptsPlayer(parameters[0], player);
+        boolean secondPlayer = acceptsPlayer(parameters[1], player);
+        if (firstPlayer == secondPlayer) {
+            return null;
+        }
+        try {
+            method.setAccessible(true);
+            Object[] args = firstPlayer ? new Object[]{player, key} : new Object[]{key, player};
+            return method.invoke(null, args);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static boolean acceptsPlayer(Class<?> type, EntityPlayer player) {
+        return type.isAssignableFrom(player.getClass())
+                || type.isAssignableFrom(EntityPlayer.class);
+    }
+
+    private static void ensureInitialized() {
+        if (initialized) {
+            return;
+        }
+        synchronized (AstralResearchGate.class) {
+            if (initialized) {
+                return;
+            }
+            loadResearchJson();
+            inspectProgressionClass("com.arcanecore.compat.astralsorcery.AstralResearchProgression");
+            inspectProgressionClass("com.arcanecore.compat.astralsorcery.AstralResearchCraftProgression");
+            initialized = true;
+        }
+    }
+
+    private static void loadResearchJson() {
+        String[] paths = {
+                "assets/arcane_core/astralsorcery.json",
+                "assets/arcane_core/research/astralsorcery.json",
+                "assets/arcane_core/research/ASTRALSORCERY.json",
+                "astralsorcery.json",
+                "ASTRALSORCERY.json"
+        };
+        ClassLoader loader = AstralResearchGate.class.getClassLoader();
+        for (String path : paths) {
+            try (InputStream stream = loader.getResourceAsStream(path)) {
+                if (stream == null) {
+                    continue;
+                }
+                JsonElement root = new JsonParser().parse(
+                        new InputStreamReader(stream, StandardCharsets.UTF_8));
+                parseResearchJson(root);
+                return;
+            } catch (Throwable ignored) {
+                // Try the next supported resource location.
+            }
+        }
+    }
+
+    private static void parseResearchJson(JsonElement element) {
+        if (element == null || element.isJsonNull()) {
+            return;
+        }
+        if (element.isJsonArray()) {
+            JsonArray array = element.getAsJsonArray();
+            for (JsonElement child : array) {
+                parseResearchJson(child);
+            }
+            return;
+        }
+        if (!element.isJsonObject()) {
+            return;
+        }
+        JsonObject object = element.getAsJsonObject();
+        String key = stringValue(object.get("key"));
+        if (key != null) {
+            JsonElement parents = object.get("parents");
+            if (parents != null && parents.isJsonArray()) {
+                for (JsonElement parent : parents.getAsJsonArray()) {
+                    String parentKey = stringValue(parent);
+                    if (parentKey != null) {
+                        addParent(key, parentKey);
+                    }
+                }
+            }
+            collectRegistryIds(object.get("icons"), key);
+        }
+        for (JsonElement child : object.entrySet().stream()
+                .map(Map.Entry::getValue).collect(java.util.stream.Collectors.toList())) {
+            parseResearchJson(child);
+        }
+    }
+
+    private static void collectRegistryIds(JsonElement element, String key) {
+        if (element == null || element.isJsonNull()) {
+            return;
+        }
+        if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
+            String value = element.getAsString().toLowerCase(Locale.ROOT);
+            if (value.contains(ASTRAL_DOMAIN + ":")) {
+                registerStack(value, key);
+            }
+            return;
+        }
+        if (element.isJsonArray()) {
+            for (JsonElement child : element.getAsJsonArray()) {
+                collectRegistryIds(child, key);
+            }
+            return;
+        }
+        if (element.isJsonObject()) {
+            for (Map.Entry<String, JsonElement> entry : element.getAsJsonObject().entrySet()) {
+                collectRegistryIds(entry.getValue(), key);
+            }
+        }
+    }
+
+    private static void inspectProgressionClass(String className) {
+        try {
+            Class<?> type = Class.forName(className);
+            for (Field field : type.getDeclaredFields()) {
+                if (!Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                field.setAccessible(true);
+                inspectObject(field.get(null), Collections.newSetFromMap(new IdentityHashMap<>()));
+            }
+            for (Method method : type.getDeclaredMethods()) {
+                String name = method.getName().toLowerCase(Locale.ROOT);
+                if (!Modifier.isStatic(method.getModifiers()) || method.getParameterTypes().length != 1
+                        || method.getParameterTypes()[0] != String.class
+                        || !(name.contains("parent") || name.contains("prerequisite")
+                        || name.contains("require"))) {
+                    continue;
+                }
+                method.setAccessible(true);
+                addParentResult(method.invoke(null, ""));
+            }
+        } catch (Throwable ignored) {
+            // Reflection is only an optional bridge for existing progression code.
+        }
+    }
+
+    private static void inspectObject(Object value, Set<Object> visited) {
+        if (value == null || visited.contains(value)) {
+            return;
+        }
+        visited.add(value);
+        if (value instanceof Map) {
+            for (Object entryObject : ((Map<?, ?>) value).entrySet()) {
+                Map.Entry<?, ?> entry = (Map.Entry<?, ?>) entryObject;
+                String research = researchString(entry.getKey());
+                if (research == null) {
+                    research = researchString(entry.getValue());
+                }
+                String id = registryId(entry.getKey());
+                if (id == null) {
+                    id = registryId(entry.getValue());
+                }
+                if (research != null && id != null) {
+                    registerStack(id, research);
+                }
+                if (research != null) {
+                    addParentResult(entry.getValue(), research);
+                }
+                inspectObject(entry.getKey(), visited);
+                inspectObject(entry.getValue(), visited);
+            }
+            return;
+        }
+        if (value instanceof Iterable) {
+            for (Object child : (Iterable<?>) value) {
+                inspectObject(child, visited);
+            }
+            return;
+        }
+        if (value.getClass().isArray()) {
+            int length = Array.getLength(value);
+            for (int i = 0; i < length; i++) {
+                inspectObject(Array.get(value, i), visited);
+            }
+        }
+    }
+
+    private static void addParentResult(Object value) {
+        addParentResult(value, null);
+    }
+
+    private static void addParentResult(Object value, String research) {
+        if (value == null) {
+            return;
+        }
+        if (value instanceof Map) {
+            for (Object child : ((Map<?, ?>) value).entrySet()) {
+                Map.Entry<?, ?> entry = (Map.Entry<?, ?>) child;
+                String key = research == null ? researchString(entry.getKey()) : research;
+                if (key != null) {
+                    addParentResult(entry.getValue(), key);
+                }
+            }
+            return;
+        }
+        if (value instanceof Iterable) {
+            for (Object child : (Iterable<?>) value) {
+                String parent = researchString(child);
+                if (research != null && parent != null && !parent.equalsIgnoreCase(research)) {
+                    addParent(research, parent);
+                }
+            }
+            return;
+        }
+        if (value.getClass().isArray()) {
+            for (int i = 0; i < Array.getLength(value); i++) {
+                addParentResult(Array.get(value, i), research);
+            }
+            return;
+        }
+        String parent = researchString(value);
+        if (research != null && parent != null && !parent.equalsIgnoreCase(research)) {
+            addParent(research, parent);
+        }
+    }
+
+    private static String researchString(Object value) {
+        if (!(value instanceof String)) {
+            return null;
+        }
+        String text = (String) value;
+        String upper = text.toUpperCase(Locale.ROOT);
+        if (upper.startsWith("RESEARCH") || upper.contains("ASTRALSORCERY")
+                || upper.contains("CELESTIAL")) {
+            return text;
+        }
+        return null;
+    }
+
+    private static String registryId(Object value) {
+        if (value instanceof ItemStack) {
+            return registryId(((ItemStack) value).getItem());
+        }
+        if (value instanceof Item) {
+            ResourceLocation name = ((Item) value).getRegistryName();
+            return name == null ? null : name.toString().toLowerCase(Locale.ROOT);
+        }
+        if (value instanceof Block) {
+            ResourceLocation name = ((Block) value).getRegistryName();
+            return name == null ? null : name.toString().toLowerCase(Locale.ROOT);
+        }
+        if (value instanceof ResourceLocation) {
+            return value.toString().toLowerCase(Locale.ROOT);
+        }
+        if (value instanceof String) {
+            String text = ((String) value).toLowerCase(Locale.ROOT);
+            return text.contains(":") && text.startsWith(ASTRAL_DOMAIN + ":") ? text : null;
+        }
+        return null;
+    }
+
+    private static String registryId(ItemStack stack) {
+        return stack == null || stack.isEmpty() ? "" : registryId(stack.getItem());
+    }
+
+    private static String registryId(Block block) {
+        return block == null ? "" : registryId((Object) block);
+    }
+
+    private static void registerStack(String id, String research) {
+        if (id == null || research == null || id.isEmpty() || research.isEmpty()) {
+            return;
+        }
+        STACK_TO_RESEARCH.putIfAbsent(id.toLowerCase(Locale.ROOT), research);
+    }
+
+    private static void addExplicit(String id, String... research) {
+        List<String> keys = new ArrayList<>();
+        Collections.addAll(keys, research);
+        EXPLICIT_RESEARCH.put(id, keys);
+    }
+
+    private static void addParent(String research, String parent) {
+        RESEARCH_PARENTS.computeIfAbsent(research, ignored -> new LinkedHashSet<>()).add(parent);
+    }
+
+    private static String stringValue(JsonElement element) {
+        return element != null && element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()
+                ? element.getAsString() : null;
+    }
+}
