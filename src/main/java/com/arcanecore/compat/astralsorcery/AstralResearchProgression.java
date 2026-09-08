@@ -151,9 +151,22 @@ public final class AstralResearchProgression {
         if (player == null || !isScannerHeld(player)) {
             return;
         }
-        // A RightClickItem event reports the scanner itself, not the item being
-        // scanned. The target-item path is handled by the entity-interaction
-        // hook below; do not treat the scanner's own stack as the paper target.
+
+        // RightClickItem may report either hand. The constellation paper may be
+        // in the opposite hand from the Thaumometer/Looking Glass.
+        ItemStack mainhand = player.getHeldItemMainhand();
+        ItemStack offhand = player.getHeldItemOffhand();
+        ItemStack target = isConstellationPaper(scanner)
+                ? scanner
+                : (isConstellationPaper(mainhand)
+                ? mainhand
+                : (isConstellationPaper(offhand) ? offhand : ItemStack.EMPTY));
+        if (!isConstellationPaper(target)) {
+            return;
+        }
+
+        setFlag(player, PAPER_FLAG);
+        completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
     }
 
     /** Called after Thaumcraft accepts an actual scan target. */
@@ -263,30 +276,23 @@ public final class AstralResearchProgression {
             return false;
         }
         if ("RESEARCHSHRINESNAME".equals(key)) {
-            return hasFlag(player, SHRINES_FLAG)
-                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_SHRINE_KEY);
+            return hasFlag(player, SHRINES_FLAG);
         }
         if ("RESEARCHCPAPERNAME".equals(key)) {
-            return hasFlag(player, PAPER_FLAG)
-                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
+            return hasFlag(player, PAPER_FLAG);
         }
         if ("RESEARCHMARBLETYPESNAME".equals(key)) {
-            return hasFlag(player, MARBLE_FLAG)
-                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_MARBLE_KEY);
+            return hasFlag(player, MARBLE_FLAG);
         }
         if ("RESEARCHORESNAME".equals(key)) {
             return hasFlag(player, ORE_FLAG)
-                    && hasFlag(player, SAND_ORE_FLAG)
-                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_ORE_KEY)
-                    && isResearchComplete(player, AstralResearchCategoryRegistration.SCAN_SAND_ORE_KEY);
+                    && hasFlag(player, SAND_ORE_FLAG);
         }
         if ("RESEARCHWANDNAME".equals(key)) {
-            return hasFlag(player, WAND_FLAG)
-                    && isResearchComplete(player, AstralResearchCategoryRegistration.CRAFT_WAND_KEY);
+            return hasFlag(player, WAND_FLAG);
         }
         if ("RESEARCHALTAR1NAME".equals(key)) {
-            return hasFlag(player, ALTAR_FLAG)
-                    && isResearchComplete(player, AstralResearchCategoryRegistration.CRAFT_ALTAR_KEY);
+            return hasFlag(player, ALTAR_FLAG);
         }
         return false;
     }
@@ -414,8 +420,15 @@ public final class AstralResearchProgression {
     }
 
     private static boolean isConstellationPaper(ItemStack stack) {
-        return stack != null && !stack.isEmpty()
-                && arcaneCore$isConstellationPaper(stack);
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        if (stack.getItem().getRegistryName() != null
+                && "astralsorcery".equals(stack.getItem().getRegistryName().getResourceDomain())
+                && "itemconstellationpaper".equals(stack.getItem().getRegistryName().getResourcePath())) {
+            return true;
+        }
+        return arcaneCore$isConstellationPaper(stack);
     }
 
     private static boolean isBlock(ResourceLocation id, String namespace, String path) {
