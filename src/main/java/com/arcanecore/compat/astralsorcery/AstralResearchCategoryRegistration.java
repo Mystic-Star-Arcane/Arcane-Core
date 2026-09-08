@@ -275,7 +275,10 @@ public final class AstralResearchCategoryRegistration {
         List<ItemStack> icons = astralResearchIcons(object);
         for (ItemStack icon : icons) {
             if (icon != null && !icon.isEmpty()) {
-                return icon.copy();
+                if (hasCraftingRecipe(icon)
+                        || AstralResearchCraftProgression.hasAstralAltarRecipe(icon)) {
+                    return icon.copy();
+                }
             }
         }
         return ItemStack.EMPTY;

@@ -1,8 +1,20 @@
 package com.arcanecore.compat.astralsorcery;
 
+import java.lang.reflect.Array;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.world.World;
 import thaumcraft.api.capabilities.IPlayerKnowledge;
 import thaumcraft.api.capabilities.ThaumcraftCapabilities;
 import thaumcraft.api.research.ResearchCategories;
@@ -59,6 +71,355 @@ public final class AstralResearchCraftProgression {
             }
             complete(player, key);
         }
+    }
+
+    /**
+     * Checks Astral Sorcery's registered altar recipes without linking this
+     * compatibility layer to its private recipe classes.
+     */
+    public static boolean hasAstralAltarRecipe(ItemStack target) {
+        if (target == null || target.isEmpty()) {
+            return false;
+        }
+        String[] registries = new String[] {
+                "hellfirepvp.astralsorcery.common.crafting.altar.AltarRecipeRegistry",
+                "hellfirepvp.astralsorcery.common.registry.RegistryRecipes"
+        };
+        for (String registryName : registries) {
+            try {
+                Class<?> registry = Class.forName(registryName);
+                Set<Object> seen = Collections.newSetFromMap(
+                        new IdentityHashMap<Object, Boolean>());
+                for (Field field : registry.getDeclaredFields()) {
+                    if (!Modifier.isStatic(field.getModifiers())) {
+                        continue;
+                    }
+                    field.setAccessible(true);
+                    Object value = field.get(null);
+                    if (findAltarOutput(value, target, 0, isOutputName(field.getName()), seen)) {
+                        return true;
+                    }
+                }
+            } catch (Throwable ignored) {
+                // Astral Sorcery may not have initialized this registry yet.
+            }
+        }
+        return false;
+    }
+
+    /** Finds the active Astral altar task stored by a TileAltar instance. */
+    public static Object findAltarTask(Object altar) {
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        return findAltarTask(altar, 0, seen);
+    }
+
+    /** Called when the altar's active task is replaced or cleared. */
+    public static void onAltarCrafted(Object task) {
+        if (task == null) {
+            return;
+        }
+        Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
+        EntityPlayer player = findPlayer(task, 0, seen);
+        if (player == null) {
+            UUID uuid = findUuid(task, 0,
+                    Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
+            World world = findWorld(task, 0,
+                    Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
+            if (uuid != null && world != null) {
+                player = world.getPlayerEntityByUUID(uuid);
+            }
+        }
+        ItemStack output = findOutputStack(task, 0, false,
+                Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
+        if (player != null && output != null && !output.isEmpty()) {
+            AstralResearchProgression.observeCraft(player, output);
+            onCrafted(player, output);
+        }
+    }
+
+    private static boolean findAltarOutput(Object value, ItemStack target, int depth,
+                                           boolean outputContext, Set<Object> seen) {
+        if (value == null || depth > 8) {
+            return false;
+        }
+        if (value instanceof ItemStack) {
+            return outputContext && ItemStack.areItemsEqual((ItemStack) value, target);
+        }
+        if (value instanceof String || value instanceof Number || value instanceof Boolean
+                || value instanceof Character || value instanceof Class<?>) {
+            return false;
+        }
+        if (value instanceof Map) {
+            for (Object entryObject : ((Map<?, ?>) value).entrySet()) {
+                Map.Entry<?, ?> entry = (Map.Entry<?, ?>) entryObject;
+                if (findAltarOutput(entry.getValue(), target, depth + 1, outputContext, seen)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (value instanceof Collection) {
+            for (Object element : (Collection<?>) value) {
+                if (findAltarOutput(element, target, depth + 1, outputContext, seen)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        Class<?> type = value.getClass();
+        if (type.isArray()) {
+            int length = Array.getLength(value);
+            for (int index = 0; index < length; index++) {
+                if (findAltarOutput(Array.get(value, index), target, depth + 1,
+                        outputContext, seen)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (seen.contains(value)) {
+            return false;
+        }
+        seen.add(value);
+
+        for (Method method : type.getDeclaredMethods()) {
+            if (Modifier.isStatic(method.getModifiers()) || method.getParameterTypes().length != 0
+                    || !isOutputName(method.getName())) {
+                continue;
+            }
+            try {
+                method.setAccessible(true);
+                Object result = method.invoke(value);
+                if (findAltarOutput(result, target, depth + 1, true, seen)) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        for (Field field : type.getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+            try {
+                field.setAccessible(true);
+                boolean childOutput = outputContext || isOutputName(field.getName());
+                if (findAltarOutput(field.get(value), target, depth + 1, childOutput, seen)) {
+                    return true;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return false;
+    }
+
+    private static Object findAltarTask(Object value, int depth, Set<Object> seen) {
+        if (value == null || depth > 4 || seen.contains(value)) {
+            return null;
+        }
+        String className = value.getClass().getName();
+        if (className.contains("ActiveCraftingTask")) {
+            return value;
+        }
+        if (value instanceof String || value instanceof Number || value instanceof Boolean
+                || value instanceof Character || value instanceof ItemStack
+                || value instanceof EntityPlayer || value instanceof World) {
+            return null;
+        }
+        seen.add(value);
+        Class<?> type = value.getClass();
+        for (int pass = 0; pass < 2; pass++) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                boolean likelyTask = field.getName().toLowerCase().contains("task")
+                        || field.getName().toLowerCase().contains("craft");
+                if ((pass == 0) != likelyTask) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    Object found = findAltarTask(field.get(value), depth + 1, seen);
+                    if (found != null) {
+                        return found;
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return null;
+    }
+
+    private static EntityPlayer findPlayer(Object value, int depth, Set<Object> seen) {
+        if (value == null || depth > 8 || seen.contains(value)) {
+            return null;
+        }
+        if (value instanceof EntityPlayer) {
+            return (EntityPlayer) value;
+        }
+        if (value instanceof String || value instanceof Number || value instanceof Boolean
+                || value instanceof Character || value instanceof ItemStack
+                || value instanceof World) {
+            return null;
+        }
+        seen.add(value);
+        for (Field field : value.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+            try {
+                field.setAccessible(true);
+                EntityPlayer player = findPlayer(field.get(value), depth + 1, seen);
+                if (player != null) {
+                    return player;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static World findWorld(Object value, int depth, Set<Object> seen) {
+        if (value == null || depth > 8 || seen.contains(value)) {
+            return null;
+        }
+        if (value instanceof World) {
+            return (World) value;
+        }
+        if (value instanceof String || value instanceof Number || value instanceof Boolean
+                || value instanceof Character || value instanceof ItemStack
+                || value instanceof EntityPlayer) {
+            return null;
+        }
+        seen.add(value);
+        for (Field field : value.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+            try {
+                field.setAccessible(true);
+                World world = findWorld(field.get(value), depth + 1, seen);
+                if (world != null) {
+                    return world;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static UUID findUuid(Object value, int depth, Set<Object> seen) {
+        if (value == null || depth > 8 || seen.contains(value)) {
+            return null;
+        }
+        if (value instanceof UUID) {
+            return (UUID) value;
+        }
+        if (value instanceof String || value instanceof Number || value instanceof Boolean
+                || value instanceof Character || value instanceof ItemStack
+                || value instanceof EntityPlayer || value instanceof World) {
+            return null;
+        }
+        seen.add(value);
+        for (Field field : value.getClass().getDeclaredFields()) {
+            if (Modifier.isStatic(field.getModifiers())) {
+                continue;
+            }
+            try {
+                field.setAccessible(true);
+                UUID uuid = findUuid(field.get(value), depth + 1, seen);
+                if (uuid != null) {
+                    return uuid;
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
+    }
+
+    private static ItemStack findOutputStack(Object value, int depth, boolean outputContext,
+                                              Set<Object> seen) {
+        if (value == null || depth > 8) {
+            return ItemStack.EMPTY;
+        }
+        if (value instanceof ItemStack) {
+            return outputContext && !((ItemStack) value).isEmpty()
+                    ? ((ItemStack) value).copy() : ItemStack.EMPTY;
+        }
+        if (value instanceof String || value instanceof Number || value instanceof Boolean
+                || value instanceof Character || value instanceof Class<?>) {
+            return ItemStack.EMPTY;
+        }
+        if (value instanceof Map) {
+            for (Object entryObject : ((Map<?, ?>) value).entrySet()) {
+                ItemStack result = findOutputStack(((Map.Entry<?, ?>) entryObject).getValue(),
+                        depth + 1, outputContext, seen);
+                if (!result.isEmpty()) return result;
+            }
+            return ItemStack.EMPTY;
+        }
+        if (value instanceof Collection) {
+            for (Object element : (Collection<?>) value) {
+                ItemStack result = findOutputStack(element, depth + 1, outputContext, seen);
+                if (!result.isEmpty()) return result;
+            }
+            return ItemStack.EMPTY;
+        }
+        Class<?> type = value.getClass();
+        if (type.isArray()) {
+            int length = Array.getLength(value);
+            for (int index = 0; index < length; index++) {
+                ItemStack result = findOutputStack(Array.get(value, index), depth + 1,
+                        outputContext, seen);
+                if (!result.isEmpty()) return result;
+            }
+            return ItemStack.EMPTY;
+        }
+        if (seen.contains(value)) {
+            return ItemStack.EMPTY;
+        }
+        seen.add(value);
+
+        for (Method method : type.getDeclaredMethods()) {
+            if (Modifier.isStatic(method.getModifiers()) || method.getParameterTypes().length != 0
+                    || !isOutputName(method.getName())) {
+                continue;
+            }
+            try {
+                method.setAccessible(true);
+                ItemStack result = findOutputStack(method.invoke(value), depth + 1, true, seen);
+                if (!result.isEmpty()) return result;
+            } catch (Throwable ignored) {
+            }
+        }
+        for (int pass = 0; pass < 2; pass++) {
+            for (Field field : type.getDeclaredFields()) {
+                if (Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                boolean preferred = isOutputName(field.getName());
+                if ((pass == 0) != preferred) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    ItemStack result = findOutputStack(field.get(value), depth + 1,
+                            outputContext || preferred, seen);
+                    if (!result.isEmpty()) return result;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
+    private static boolean isOutputName(String name) {
+        if (name == null) return false;
+        String lower = name.toLowerCase();
+        return lower.contains("output") || lower.contains("result")
+                || lower.contains("produce") || lower.contains("crafted")
+                || lower.equals("out") || lower.endsWith("out");
     }
 
     private static boolean matches(ResearchEntry marker, ItemStack crafted) {

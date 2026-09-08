@@ -37,6 +37,11 @@ public final class AstralResearchEvents {
         AstralResearchProgression.observeScannerUse(player, scanner);
     }
 
+    @SubscribeEvent
+    public static void onEntityInteract(PlayerInteractEvent.EntityInteract event) {
+        AstralResearchProgression.observeEntityInteract(event.getEntityPlayer(), event.getTarget());
+    }
+
 
     @SubscribeEvent
     public static void onItemCrafted(PlayerEvent.ItemCraftedEvent event) {
