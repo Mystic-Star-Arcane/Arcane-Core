@@ -151,8 +151,7 @@ public final class AstralResearchCraftProgression {
             player = findNearbyAltarPlayer(altar);
         }
         Object recipe = invokeNoArg(task, "getRecipeToCraft");
-        ItemStack output = findOutputStack(recipe, 0, false,
-                Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
+        ItemStack output = directRecipeOutput(recipe);
         if (output == null || output.isEmpty()) {
             output = findOutputStack(task, 0, false,
                 Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
@@ -221,6 +220,23 @@ public final class AstralResearchCraftProgression {
         return nearest;
     }
 
+    /** Uses Astral Sorcery's public recipe output API before reflection fallback. */
+    private static ItemStack directRecipeOutput(Object recipe) {
+        if (recipe == null) {
+            return ItemStack.EMPTY;
+        }
+        String[] methods = new String[] {
+                "getOutputForMatching", "getOutputForRender", "getRecipeOutput"
+        };
+        for (String method : methods) {
+            Object value = invokeNoArg(recipe, method);
+            if (value instanceof ItemStack && !((ItemStack) value).isEmpty()) {
+                return ((ItemStack) value).copy();
+            }
+        }
+        return ItemStack.EMPTY;
+    }
+
     private static boolean findAltarOutput(Object value, ItemStack target, int depth,
                                            boolean outputContext, Set<Object> seen) {
         if (value == null || depth > 8) {
@@ -232,6 +248,10 @@ public final class AstralResearchCraftProgression {
         if (value instanceof String || value instanceof Number || value instanceof Boolean
                 || value instanceof Character || value instanceof Class<?>) {
             return false;
+        }
+        ItemStack directOutput = directRecipeOutput(value);
+        if (!directOutput.isEmpty()) {
+            return ItemStack.areItemsEqual(directOutput, target);
         }
         if (value instanceof Map) {
             for (Object entryObject : ((Map<?, ?>) value).entrySet()) {
