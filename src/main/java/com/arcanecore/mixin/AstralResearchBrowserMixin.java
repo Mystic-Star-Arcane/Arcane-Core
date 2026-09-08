@@ -62,6 +62,30 @@ public abstract class AstralResearchBrowserMixin {
         return stage;
     }
 
+    @Redirect(
+            method = "func_73863_a",
+            at = @At(
+                    value = "INVOKE",
+                    target = "Lthaumcraft/api/research/ResearchStage;getResearchIcon()[Ljava/lang/String;",
+                    remap = false
+            ),
+            require = 0,
+            remap = false
+    )
+    private String[] arcaneCore$normalizeResearchIcon(thaumcraft.api.research.ResearchStage stage) {
+        String[] icons = stage.getResearchIcon();
+        String[] research = stage.getResearch();
+        int required = research == null ? 0 : research.length;
+        if (icons == null || icons.length < required) {
+            String[] normalized = new String[required];
+            if (icons != null) {
+                System.arraycopy(icons, 0, normalized, 0, Math.min(icons.length, normalized.length));
+            }
+            return normalized;
+        }
+        return icons;
+    }
+
     @Inject(method = "func_73864_a", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$blockLockedResearch(int mouseX, int mouseY, int button, CallbackInfo callbackInfo) {
         if (currentHighlight != null

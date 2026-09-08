@@ -188,6 +188,11 @@ if (!clean.isEmpty() && !clean.startsWith("!")
             setResearchIcon(new String[0]);
         }
 
+        private void setResearchRequirements(String[] research, String[] icons) {
+            setResearch(research);
+            setResearchIcon(icons == null ? new String[research == null ? 0 : research.length] : icons);
+        }
+
         @Override
         public String getTextLocalized() {
             StringBuilder result = new StringBuilder();
