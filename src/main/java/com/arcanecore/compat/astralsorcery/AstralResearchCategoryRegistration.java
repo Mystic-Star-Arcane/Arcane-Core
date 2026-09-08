@@ -153,7 +153,9 @@ public final class AstralResearchCategoryRegistration {
             List<String> visibleParents = new ArrayList<String>();
             for (String parent : parents) {
                 String clean = cleanResearchKey(parent);
-                if (!clean.isEmpty() && !clean.startsWith("!") && !visibleParents.contains(clean)) {
+if (!clean.isEmpty() && !clean.startsWith("!")
+                        && !visibleParents.contains(clean)
+                        && ResearchCategories.getResearch(clean) != null) {
                     visibleParents.add(clean);
                 }
             }
