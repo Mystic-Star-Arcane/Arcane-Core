@@ -52,7 +52,12 @@ public final class AstralResearchProgression {
         if (!isAstralResearch(entry)) {
             return true;
         }
-        return player != null && ResearchManager.doesPlayerHaveRequisites(player, entry.getKey());
+        if (player == null) {
+            return false;
+        }
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        return knowledge.isResearchKnown(entry.getKey())
+                || hasParentRequisites(player, entry.getKey());
     }
 
     public static boolean shouldRenderIcon(EntityPlayer player, ResearchEntry entry) {
@@ -74,7 +79,7 @@ public final class AstralResearchProgression {
         // Its only prerequisite is CELESTIALSCANNING.
 
         if (!hasFlag(player, SHRINES_FLAG)
-                && ResearchManager.doesPlayerHaveRequisites(player, SHRINES)
+                && hasParentRequisites(player, SHRINES)
                 && isNearAncientShrine(player)) {
             setFlag(player, SHRINES_FLAG);
         }
@@ -135,7 +140,9 @@ public final class AstralResearchProgression {
     }
 
     public static void observeScannerUse(EntityPlayer player, ItemStack scanner) {
-        if (player == null || !isScanner(scanner)) {
+        if (player == null || (!isScanner(scanner)
+                && !isScanner(player.getHeldItemMainhand())
+                && !isScanner(player.getHeldItemOffhand()))) {
             return;
         }
         if (isConstellationPaper(player.getHeldItemMainhand())
@@ -151,57 +158,156 @@ public final class AstralResearchProgression {
     private static void normalizeBinaryDiscovery(EntityPlayer player) {
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
         String key = AstralResearchCategoryRegistration.DISCOVERY_KEY;
-        if (knowledge.isResearchComplete(key) || knowledge.getResearchStage(key) != 1) {
+        if (knowledge.isResearchComplete(key)) {
             return;
         }
-        knowledge.setResearchStage(key, 0);
-        if (player instanceof EntityPlayerMP) {
-            knowledge.sync((EntityPlayerMP) player);
+        int stage = knowledge.getResearchStage(key);
+        if (stage >= 2) {
+            completeResearchDirect(player, key);
+        } else if (stage == 1) {
+            knowledge.setResearchStage(key, 0);
+            syncKnowledge(player);
         }
     }
 
     public static boolean canUnlockDiscovery(EntityPlayer player) {
         return player != null && player.world != null && !player.world.isRemote
-                && ResearchManager.doesPlayerHaveRequisites(
-                        player, AstralResearchCategoryRegistration.DISCOVERY_KEY);
+                && hasParentRequisites(player, AstralResearchCategoryRegistration.DISCOVERY_KEY);
     }
 
     public static void unlockDiscovery(EntityPlayer player) {
-        String key = AstralResearchCategoryRegistration.DISCOVERY_KEY;
-        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
-        knowledge.addResearch(key);
-        knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
-        knowledge.setResearchStage(key, 2);
-        if (player instanceof EntityPlayerMP) {
-            knowledge.sync((EntityPlayerMP) player);
-        }
+        completeResearchDirect(player, AstralResearchCategoryRegistration.DISCOVERY_KEY);
     }
 
     private static void tryComplete(EntityPlayer player, String key) {
-        if (isResearchComplete(player, key)
-                || !ResearchManager.doesPlayerHaveRequisites(player, key)) {
+        completeActionResearch(player, key);
+    }
+
+    public static boolean isAstralResearchKey(String key) {
+        return key != null && isAstralResearch(ResearchCategories.getResearch(key));
+    }
+
+    public static boolean isActionResearch(String key) {
+        return "RESEARCHSHRINESNAME".equals(key)
+                || "RESEARCHCPAPERNAME".equals(key)
+                || "RESEARCHMARBLETYPESNAME".equals(key)
+                || "RESEARCHORESNAME".equals(key)
+                || "RESEARCHWANDNAME".equals(key)
+                || "RESEARCHALTAR1NAME".equals(key);
+    }
+
+    public static boolean beginResearch(EntityPlayer player, String key) {
+        if (player == null || player.world == null || player.world.isRemote || key == null
+                || isResearchComplete(player, key) || !hasParentRequisites(player, key)) {
+            return false;
+        }
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        knowledge.addResearch(key);
+        knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
+        if (knowledge.getResearchStage(key) < 1) {
+            knowledge.setResearchStage(key, 1);
+        }
+        syncKnowledge(player);
+        return true;
+    }
+
+    public static boolean hasActionCompleted(EntityPlayer player, String key) {
+        if (player == null || key == null) {
+            return false;
+        }
+        if ("RESEARCHSHRINESNAME".equals(key)) return hasFlag(player, SHRINES_FLAG);
+        if ("RESEARCHCPAPERNAME".equals(key)) return hasFlag(player, PAPER_FLAG);
+        if ("RESEARCHMARBLETYPESNAME".equals(key)) return hasFlag(player, MARBLE_FLAG);
+        if ("RESEARCHORESNAME".equals(key)) return hasFlag(player, ORE_FLAG) && hasFlag(player, SAND_ORE_FLAG);
+        if ("RESEARCHWANDNAME".equals(key)) return hasFlag(player, WAND_FLAG);
+        if ("RESEARCHALTAR1NAME".equals(key)) return hasFlag(player, ALTAR_FLAG);
+        return false;
+    }
+
+    public static boolean completeActionResearch(EntityPlayer player, String key) {
+        if (!isActionResearch(key) || !hasActionCompleted(player, key)
+                || !hasParentRequisites(player, key)) {
+            return false;
+        }
+        completeResearchDirect(player, key);
+        if ("RESEARCHMARBLETYPESNAME".equals(key)) {
+            makeResearchAvailable(player, SOOTY_MARBLE);
+        }
+        return true;
+    }
+
+    private static void completeResearchDirect(EntityPlayer player, String key) {
+        if (player == null || player.world == null || player.world.isRemote || key == null) {
             return;
         }
-        advanceToPendingStage(player, key);
-        if (hasRequiredStages(key, player)) {
-            ResearchManager.completeResearch(player, key, true);
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        ResearchEntry entry = ResearchCategories.getResearch(key);
+        knowledge.addResearch(key);
+        knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
+        int completedStage = entry != null && entry.getStages() != null
+                ? entry.getStages().length + 1 : 4;
+        knowledge.setResearchStage(key, completedStage);
+        syncKnowledge(player);
+    }
+
+    private static void makeResearchAvailable(EntityPlayer player, String key) {
+        if (player == null || player.world == null || player.world.isRemote || key == null
+                || isResearchComplete(player, key)) {
+            return;
+        }
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        knowledge.addResearch(key);
+        knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
+        if (knowledge.getResearchStage(key) < 1) {
+            knowledge.setResearchStage(key, 1);
+        }
+        syncKnowledge(player);
+    }
+
+    private static void syncKnowledge(EntityPlayer player) {
+        if (player instanceof EntityPlayerMP) {
+            ThaumcraftCapabilities.getKnowledge(player).sync((EntityPlayerMP) player);
         }
     }
 
-    private static void advanceToPendingStage(EntityPlayer player, String key) {
+    private static boolean hasParentRequisites(EntityPlayer player, String key) {
+        if (player == null || key == null) {
+            return false;
+        }
+        ResearchEntry entry = ResearchCategories.getResearch(key);
+        if (entry == null || entry.getParents() == null) {
+            return true;
+        }
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
-        int guard = 0;
-        while (!knowledge.isResearchComplete(key) && knowledge.getResearchStage(key) < 2 && guard++ < 4) {
-            if (!ResearchManager.progressResearch(player, key, true)) {
-                break;
+        for (String rawParent : entry.getParents()) {
+            String parent = normalizeResearchKey(rawParent);
+            if (parent.isEmpty()) {
+                continue;
+            }
+            if (parent.charAt(0) == '!') {
+                if (knowledge.isResearchComplete(parent.substring(1))) {
+                    return false;
+                }
+            } else if (!knowledge.isResearchComplete(parent)) {
+                return false;
             }
         }
+        return true;
     }
 
-    private static boolean hasRequiredStages(String key, EntityPlayer player) {
-        ResearchEntry entry = ResearchCategories.getResearch(key);
-        return entry != null && entry.getStages() != null && entry.getStages().length >= 3
-                && ThaumcraftCapabilities.getKnowledge(player).getResearchStage(key) >= 2;
+    private static String normalizeResearchKey(String rawKey) {
+        if (rawKey == null) {
+            return "";
+        }
+        String key = rawKey.trim();
+        if (key.startsWith("~")) {
+            key = key.substring(1);
+        }
+        int separator = key.indexOf('@');
+        if (separator >= 0) {
+            key = key.substring(0, separator);
+        }
+        return key;
     }
 
     private static boolean isResearchComplete(EntityPlayer player, String key) {
@@ -221,7 +327,9 @@ public final class AstralResearchProgression {
             return false;
         }
         String path = id.getResourcePath().toLowerCase();
-        return path.contains("thaumometer") || path.contains("lookingglass") || path.contains("handtelescope");
+        return path.contains("thaumometer") || path.contains("lookingglass")
+                || path.contains("handtelescope") || path.contains("telescope")
+                || path.contains("lens");
     }
 
     private static boolean isConstellationPaper(ItemStack stack) {

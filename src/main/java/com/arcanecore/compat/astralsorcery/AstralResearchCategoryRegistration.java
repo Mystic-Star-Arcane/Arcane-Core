@@ -114,14 +114,14 @@ public final class AstralResearchCategoryRegistration {
             entry.setSiblings(siblings.toArray(new String[siblings.size()]));
         }
         entry.setMeta(meta(object.get("meta")));
-        ResearchStage[] stages = stages(object.get("stages"));
+        ResearchStage[] stages = stages(object.get("stages"), key, parents);
         if (stages.length > 0) {
             entry.setStages(stages);
         }
         ResearchCategories.getResearchCategory(CATEGORY).research.put(key, entry);
     }
 
-    private static ResearchStage[] stages(JsonElement value) throws Exception {
+    private static ResearchStage[] stages(JsonElement value, String key, List<String> parents) throws Exception {
         List<String> textKeys = new ArrayList<String>();
         JsonArray array = value != null && value.isJsonArray() ? value.getAsJsonArray() : null;
         if (array != null) {
@@ -141,11 +141,30 @@ public final class AstralResearchCategoryRegistration {
                 addTextKey(textKeys, string(object, "text"));
             }
         }
-        int stageCount = array != null && array.size() > 0 ? array.size() : 3;
-        ResearchStage[] result = new ResearchStage[stageCount];
+        addTextKey(textKeys, requirementTextKey(key));
+
+        // The runtime always exposes three states: unavailable, started and
+        // unlocked. The custom server logic completes the entry directly.
+        ResearchStage[] result = new ResearchStage[3];
         for (int index = 0; index < result.length; index++) {
             result[index] = new AstralResearchStage(textKeys);
         }
+        if (parents != null && !parents.isEmpty()) {
+            List<String> visibleParents = new ArrayList<String>();
+            for (String parent : parents) {
+                String clean = cleanResearchKey(parent);
+                if (!clean.isEmpty() && !clean.startsWith("!") && !visibleParents.contains(clean)) {
+                    visibleParents.add(clean);
+                }
+            }
+            if (!visibleParents.isEmpty()) {
+                String[] parentKeys = visibleParents.toArray(new String[visibleParents.size()]);
+                result[0].setResearch(parentKeys);
+                result[1].setResearch(parentKeys);
+            }
+        }
+        applyRequirements(key, result[0]);
+        applyRequirements(key, result[1]);
         return result;
     }
 
@@ -185,6 +204,74 @@ public final class AstralResearchCategoryRegistration {
             }
             return result.toString();
         }
+    }
+
+    private static String requirementTextKey(String key) {
+        if ("ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME".equals(key)) return "arcane_core.astral.requirement.discovery";
+        if ("RESEARCHSHRINESNAME".equals(key)) return "arcane_core.astral.requirement.shrines";
+        if ("RESEARCHCPAPERNAME".equals(key)) return "arcane_core.astral.requirement.constellation_paper";
+        if ("RESEARCHMARBLETYPESNAME".equals(key)) return "arcane_core.astral.requirement.marble";
+        if ("RESEARCHSOOTYMARBLENAME".equals(key)) return "arcane_core.astral.requirement.sooty_marble";
+        if ("RESEARCHORESNAME".equals(key)) return "arcane_core.astral.requirement.ores";
+        if ("RESEARCHWANDNAME".equals(key)) return "arcane_core.astral.requirement.wand";
+        if ("RESEARCHALTAR1NAME".equals(key)) return "arcane_core.astral.requirement.altar";
+        return null;
+    }
+
+    private static void applyRequirements(String key, ResearchStage stage) {
+        if (stage == null) {
+            return;
+        }
+        if ("RESEARCHSHRINESNAME".equals(key)) {
+            // A collector crystal is the visual marker for an Ancient Shrine;
+            // the server-side structure check remains the actual condition.
+            stage.setObtain(itemRequirements("astralsorcery:blockcollectorcrystal"));
+        } else if ("RESEARCHCPAPERNAME".equals(key)) {
+            stage.setObtain(itemRequirements("astralsorcery:itemconstellationpaper"));
+        } else if ("RESEARCHMARBLETYPESNAME".equals(key)) {
+            stage.setObtain(itemRequirements("astralsorcery:blockmarble"));
+        } else if ("RESEARCHORESNAME".equals(key)) {
+            stage.setObtain(itemRequirements(
+                    "astralsorcery:blockcustomore", "astralsorcery:blockcustomsandore"));
+        } else if ("RESEARCHWANDNAME".equals(key)) {
+            stage.setCraft(itemRequirements("astralsorcery:itemwand"));
+        } else if ("RESEARCHALTAR1NAME".equals(key)) {
+            stage.setCraft(itemRequirements("astralsorcery:blockaltar"));
+        } else if ("RESEARCHSOOTYMARBLENAME".equals(key)) {
+            stage.setResearch(new String[]{"RESEARCHMARBLETYPESNAME"});
+        }
+    }
+
+    private static Object[] itemRequirements(String... registryNames) {
+        List<Object> result = new ArrayList<Object>();
+        for (String registryName : registryNames) {
+            Item item = Item.getByNameOrId(registryName);
+            if (item == null) {
+                net.minecraft.block.Block block = net.minecraft.block.Block.getBlockFromName(registryName);
+                if (block != null) {
+                    item = Item.getItemFromBlock(block);
+                }
+            }
+            if (item != null) {
+                result.add(new ItemStack(item, 1, 0));
+            }
+        }
+        return result.toArray(new Object[result.size()]);
+    }
+
+    private static String cleanResearchKey(String rawKey) {
+        if (rawKey == null) {
+            return "";
+        }
+        String key = rawKey.trim();
+        if (key.startsWith("~")) {
+            key = key.substring(1);
+        }
+        int separator = key.indexOf('@');
+        if (separator >= 0) {
+            key = key.substring(0, separator);
+        }
+        return key;
     }
 
     private static JsonObject readRoot() throws Exception {

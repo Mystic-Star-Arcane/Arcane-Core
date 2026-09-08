@@ -51,14 +51,23 @@ public final class AstralResearchEvents {
 
     @SubscribeEvent
     public static void unlockDiscoveryWhenClicked(ResearchEvent.Research event) {
-        if (!AstralResearchCategoryRegistration.DISCOVERY_KEY.equals(event.getResearchKey())) {
+        String key = event.getResearchKey();
+        EntityPlayer player = event.getPlayer();
+        if (AstralResearchCategoryRegistration.DISCOVERY_KEY.equals(key)) {
+            if (!AstralResearchProgression.canUnlockDiscovery(player)) {
+                return;
+            }
+            event.setCanceled(true);
+            AstralResearchProgression.unlockDiscovery(player);
             return;
         }
-        EntityPlayer player = event.getPlayer();
-        if (!AstralResearchProgression.canUnlockDiscovery(player)) {
+        if (!AstralResearchProgression.isActionResearch(key)) {
             return;
         }
         event.setCanceled(true);
-        AstralResearchProgression.unlockDiscovery(player);
+        AstralResearchProgression.beginResearch(player, key);
+        if (AstralResearchProgression.hasActionCompleted(player, key)) {
+            AstralResearchProgression.completeActionResearch(player, key);
+        }
     }
 }

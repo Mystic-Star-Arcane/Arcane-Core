@@ -52,9 +52,12 @@ public abstract class AstralResearchBrowserMixin {
     )
     private int arcaneCore$displayDiscoveryAsNotStarted(IPlayerKnowledge knowledge, String key) {
         int stage = knowledge.getResearchStage(key);
-        if (AstralResearchCategoryRegistration.DISCOVERY_KEY.equals(key)
-                && !knowledge.isResearchComplete(key)) {
-            return 0;
+        ResearchEntry entry = thaumcraft.api.research.ResearchCategories.getResearch(key);
+        if (entry != null && AstralResearchCategoryRegistration.CATEGORY.equals(entry.getCategory())) {
+            if (knowledge.isResearchComplete(key)) {
+                return 2;
+            }
+            return stage <= 0 ? 0 : 1;
         }
         return stage;
     }
