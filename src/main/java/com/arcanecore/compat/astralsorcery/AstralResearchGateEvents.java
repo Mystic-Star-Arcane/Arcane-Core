@@ -33,8 +33,10 @@ public final class AstralResearchGateEvents {
     public static void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         EntityPlayer player = event.getEntityPlayer();
         ItemStack held = player.getHeldItem(event.getHand());
-        if (AstralResearchGate.isResearchLocked(player, held)
-                || AstralResearchGate.isResearchLocked(player, event.getWorld(), event.getPos())) {
+        // Only gate the item/block the player is actually trying to use or place.
+        // Do not gate the block being looked at: that would cancel empty-hand
+        // interaction and every ordinary block placement on an Astral block.
+        if (AstralResearchGate.isResearchLocked(player, held)) {
             event.setCanceled(true);
             tellLocked(player);
         }

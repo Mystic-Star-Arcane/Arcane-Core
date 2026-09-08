@@ -65,7 +65,7 @@ public final class AstralResearchGate {
     }
 
     public static boolean isResearchLocked(EntityPlayer player, ItemStack stack) {
-        if (player == null || stack == null || stack.isEmpty() || !isAstralLoaded()) {
+        if (player == null || !isAstralStack(stack) || !isAstralLoaded()) {
             return false;
         }
         return isLockedForKeys(player, resolveResearchKeys(stack));
@@ -122,6 +122,9 @@ public final class AstralResearchGate {
 
     private static Set<String> resolveResearchKeys(ItemStack stack) {
         ensureInitialized();
+        if (!isAstralStack(stack)) {
+            return Collections.emptySet();
+        }
         Set<String> result = new LinkedHashSet<>(resolveResearchKeys(registryId(stack)));
         try {
             result.addAll(AstralResearchCraftProgression.researchKeysForStack(stack));
@@ -129,6 +132,15 @@ public final class AstralResearchGate {
             // Research registration can be unavailable during early startup.
         }
         return result;
+    }
+
+    /** Never apply an Astral research gate to vanilla or unrelated-mod content. */
+    private static boolean isAstralStack(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || stack.getItem() == null) {
+            return false;
+        }
+        ResourceLocation id = stack.getItem().getRegistryName();
+        return id != null && ASTRAL_DOMAIN.equals(id.getResourceDomain());
     }
 
     private static Set<String> resolveResearchKeys(Block block) {
