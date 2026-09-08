@@ -105,8 +105,7 @@ public final class AstralResearchCategoryRegistration {
         entry.setDisplayColumn(location[0]);
         entry.setDisplayRow(location[1]);
         entry.setIcons(entryIcons(object));
-        List<String> parents = DISCOVERY_KEY.equals(key)
-                ? new ArrayList<String>() : strings(object.get("parents"));
+        List<String> parents = strings(object.get("parents"));
         if (!parents.isEmpty()) {
             entry.setParents(parents.toArray(new String[parents.size()]));
         }
@@ -156,7 +155,7 @@ public final class AstralResearchCategoryRegistration {
         }
     }
 
-    /** Three identical text stages; only Thaumcraft's unlock state differs between them. */
+    /** Text is shared by all registered stages; discovery itself is loaded with one stage. */
     private static final class AstralResearchStage extends ResearchStage {
         private final String[] textKeys;
 
