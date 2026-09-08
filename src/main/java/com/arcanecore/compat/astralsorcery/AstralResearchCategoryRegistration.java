@@ -244,13 +244,18 @@ if (!clean.isEmpty() && !clean.startsWith("!")
             stage.setObtain(itemRequirements(
                     "astralsorcery:blockcustomore", "astralsorcery:blockcustomsandore"));
         } else if ("RESEARCHWANDNAME".equals(key)) {
-            stage.setCraft(itemRequirements("astralsorcery:itemwand"));
+            setCraftRequirements(stage, itemRequirements("astralsorcery:itemwand"));
         } else if ("RESEARCHALTAR1NAME".equals(key)) {
-            stage.setCraft(itemRequirements("astralsorcery:blockaltar"));
+            setCraftRequirements(stage, itemRequirements("astralsorcery:blockaltar"));
         } else if ("RESEARCHSOOTYMARBLENAME".equals(key)) {
             stage.setResearch(new String[]{"RESEARCHMARBLETYPESNAME"});
             stage.setResearchIcon(new String[]{"astralsorcery:blockmarble"});
         }
+    }
+
+    private static void setCraftRequirements(ResearchStage stage, Object[] requirements) {
+        stage.setCraft(requirements);
+        stage.setCraftReference(new int[requirements == null ? 0 : requirements.length]);
     }
 
     private static Object[] itemRequirements(String... registryNames) {
