@@ -23,6 +23,7 @@
     "ThermalUpgradeItemMixin",
     "ThermalUpgradeSlotMixin",
     "ThermalUpgradeContainerMixin",
+    "ThermalMachinePlacementMixin",
       "ThermalUpgradeSlotClickMixin",
       "AstralResearchPageMixin",
       "AstralResearchEntryMixin",
