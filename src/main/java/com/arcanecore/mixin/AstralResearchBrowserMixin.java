@@ -21,6 +21,9 @@ public abstract class AstralResearchBrowserMixin {
     @Shadow(remap = false)
     private static String selectedCategory;
 
+    @Shadow(remap = false)
+    public abstract void updateResearch();
+
 
     @org.spongepowered.asm.mixin.Unique
     private static boolean arcaneCore$defaultCategoryInitialized;
@@ -224,6 +227,7 @@ public abstract class AstralResearchBrowserMixin {
                 arcaneCore$lastSelectedCategory) != null) {
             selectedCategory = arcaneCore$lastSelectedCategory;
         }
+        updateResearch();
     }
 
     @org.spongepowered.asm.mixin.injection.Inject(

@@ -580,7 +580,7 @@ public final class AstralResearchCraftProgression {
         knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
         ResearchEntry entry = ResearchCategories.getResearch(key);
         int completedStage = entry != null && entry.getStages() != null
-                ? entry.getStages().length : 2;
+                ? entry.getStages().length + 1 : 3;
         knowledge.setResearchStage(key, completedStage);
         if (player instanceof EntityPlayerMP) {
             knowledge.sync((EntityPlayerMP) player);
