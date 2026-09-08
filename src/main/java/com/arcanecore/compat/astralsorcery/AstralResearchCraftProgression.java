@@ -14,6 +14,8 @@ import java.util.UUID;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 import thaumcraft.api.capabilities.IPlayerKnowledge;
 import thaumcraft.api.capabilities.ThaumcraftCapabilities;
@@ -114,7 +116,7 @@ public final class AstralResearchCraftProgression {
     }
 
     /** Called when the altar's active task is replaced or cleared. */
-    public static void onAltarCrafted(Object task) {
+    public static void onAltarCrafted(Object altar, Object task) {
         if (task == null) {
             return;
         }
@@ -129,12 +131,44 @@ public final class AstralResearchCraftProgression {
                 player = world.getPlayerEntityByUUID(uuid);
             }
         }
+        if (player == null) {
+            player = findNearbyAltarPlayer(altar);
+        }
         ItemStack output = findOutputStack(task, 0, false,
                 Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
-        if (player != null && output != null && !output.isEmpty()) {
+        if (player != null && player.world != null && !player.world.isRemote
+                && output != null && !output.isEmpty()) {
             AstralResearchProgression.observeCraft(player, output);
             onCrafted(player, output);
         }
+    }
+
+    private static EntityPlayer findNearbyAltarPlayer(Object altar) {
+        if (!(altar instanceof TileEntity)) {
+            return null;
+        }
+        TileEntity tile = (TileEntity) altar;
+        World world = tile.getWorld();
+        BlockPos position = tile.getPos();
+        if (world == null || position == null || world.isRemote) {
+            return null;
+        }
+        EntityPlayer nearest = null;
+        double nearestDistance = 16.0D * 16.0D;
+        double x = position.getX() + 0.5D;
+        double y = position.getY() + 0.5D;
+        double z = position.getZ() + 0.5D;
+        for (EntityPlayer candidate : world.playerEntities) {
+            double dx = candidate.posX - x;
+            double dy = candidate.posY - y;
+            double dz = candidate.posZ - z;
+            double distance = dx * dx + dy * dy + dz * dz;
+            if (distance <= nearestDistance) {
+                nearestDistance = distance;
+                nearest = candidate;
+            }
+        }
+        return nearest;
     }
 
     private static boolean findAltarOutput(Object value, ItemStack target, int depth,
@@ -214,7 +248,7 @@ public final class AstralResearchCraftProgression {
     }
 
     private static Object findAltarTask(Object value, int depth, Set<Object> seen) {
-        if (value == null || depth > 4 || seen.contains(value)) {
+        if (value == null || depth > 8 || seen.contains(value)) {
             return null;
         }
         String className = value.getClass().getName();

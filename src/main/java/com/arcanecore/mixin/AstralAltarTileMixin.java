@@ -14,12 +14,12 @@ public abstract class AstralAltarTileMixin {
     @Unique
     private Object arcaneCore$previousAltarTask;
 
-    @Inject(method = {"update", "updateEntity"}, at = @At("HEAD"), require = 0, remap = false)
+    @Inject(method = "update", at = @At("HEAD"), require = 0, remap = false)
     private void arcaneCore$trackAltarTask(CallbackInfo callbackInfo) {
         Object current = AstralResearchCraftProgression.findAltarTask(this);
         if (arcaneCore$previousAltarTask != null
                 && current != arcaneCore$previousAltarTask) {
-            AstralResearchCraftProgression.onAltarCrafted(arcaneCore$previousAltarTask);
+            AstralResearchCraftProgression.onAltarCrafted(this, arcaneCore$previousAltarTask);
         }
         arcaneCore$previousAltarTask = current;
     }
