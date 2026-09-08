@@ -14,7 +14,7 @@ public abstract class AstralAltarTileMixin {
     @Unique
     private Object arcaneCore$previousAltarTask;
 
-    @Inject(method = "update", at = @At("HEAD"), require = 0, remap = false)
+    @Inject(method = "update", at = @At("TAIL"), require = 1, remap = false)
     private void arcaneCore$trackAltarTask(CallbackInfo callbackInfo) {
         Object current = AstralResearchCraftProgression.findAltarTask(this);
         if (arcaneCore$previousAltarTask != null

@@ -45,6 +45,7 @@ public final class AstralResearchCategoryRegistration {
             "astralsorcery", "textures/gui/guiresbg.png");
     private static final String DEFAULT_ENTRY_ICON = "packagedastral:constellation_focus";
     private static boolean registered;
+    private static long nextCraftRequirementCheck;
 
     private AstralResearchCategoryRegistration() {
     }
@@ -76,6 +77,52 @@ public final class AstralResearchCategoryRegistration {
             System.err.println("[Arcane Core] Failed to register Astral Sorcery research: "
                     + error.getMessage());
             error.printStackTrace();
+        }
+    }
+
+    /**
+     * Astral Sorcery initializes some altar recipes after the research
+     * category is created. Retry the real-recipe check after the first world
+     * tick so those entries also receive their native-looking requirement.
+     */
+    public static void ensureLateCraftRequirements() {
+        if (!registered || ResearchCategories.getResearchCategory(CATEGORY) == null) {
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now < nextCraftRequirementCheck) {
+            return;
+        }
+        nextCraftRequirementCheck = now + 1000L;
+        try {
+            JsonObject root = readRoot();
+            JsonArray entries = root == null ? null : root.getAsJsonArray("entries");
+            if (entries == null) {
+                return;
+            }
+            for (JsonElement element : entries) {
+                if (element == null || !element.isJsonObject()) {
+                    continue;
+                }
+                JsonObject object = element.getAsJsonObject();
+                String key = string(object, "key");
+                if (key == null || key.isEmpty()
+                        || "RESEARCHWANDNAME".equals(key)
+                        || "RESEARCHALTAR1NAME".equals(key)
+                        || ResearchCategories.getResearch(craftRequirementKey(key)) != null) {
+                    continue;
+                }
+                ResearchEntry entry = ResearchCategories.getResearch(key);
+                ItemStack icon = craftRequirementIcon(object);
+                if (entry == null || icon == null || icon.isEmpty()) {
+                    continue;
+                }
+                addCraftRequirement(entry, craftRequirementKey(key));
+                registerCraftRequirement(craftRequirementKey(key), icon);
+            }
+        } catch (Throwable error) {
+            System.err.println("[Arcane Core] Failed to refresh Astral craft requirements: "
+                    + error.getMessage());
         }
     }
 
@@ -323,6 +370,29 @@ public final class AstralResearchCategoryRegistration {
         }
         marker.setStages(stages);
         ResearchCategories.getResearchCategory(CATEGORY).research.put(key, marker);
+    }
+
+    private static void addCraftRequirement(ResearchEntry entry, String requirementKey) {
+        ResearchStage[] stages = entry.getStages();
+        if (stages == null || stages.length == 0 || stages[0] == null
+                || requirementKey == null || requirementKey.isEmpty()) {
+            return;
+        }
+        String[] existing = stages[0].getResearch();
+        List<String> requirements = new ArrayList<String>();
+        if (existing != null) {
+            for (String requirement : existing) {
+                if (requirement != null && !requirements.contains(requirement)) {
+                    requirements.add(requirement);
+                }
+            }
+        }
+        if (requirements.contains(requirementKey)) {
+            return;
+        }
+        requirements.add(requirementKey);
+        stages[0].setResearch(requirements.toArray(new String[requirements.size()]));
+        stages[0].setResearchIcon(new String[requirements.size()]);
     }
 
     private static void registerScanRequirements() {

@@ -76,6 +76,7 @@ public final class AstralResearchProgression {
             return;
         }
 
+        AstralResearchCategoryRegistration.ensureLateCraftRequirements();
         normalizeBinaryDiscovery(player);
         completeScanRequirementsFromFlags(player);
 

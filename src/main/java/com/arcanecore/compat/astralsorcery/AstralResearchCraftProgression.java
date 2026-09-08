@@ -127,8 +127,14 @@ public final class AstralResearchCraftProgression {
         if (task == null) {
             return;
         }
+        if (!isTaskFinished(task)) {
+            return;
+        }
         Set<Object> seen = Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>());
-        EntityPlayer player = findPlayer(task, 0, seen);
+        EntityPlayer player = invokeCraftingPlayer(task);
+        if (player == null) {
+            player = findPlayer(task, 0, seen);
+        }
         if (player == null) {
             UUID uuid = findUuid(task, 0,
                     Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
@@ -141,13 +147,45 @@ public final class AstralResearchCraftProgression {
         if (player == null) {
             player = findNearbyAltarPlayer(altar);
         }
-        ItemStack output = findOutputStack(task, 0, false,
+        Object recipe = invokeNoArg(task, "getRecipeToCraft");
+        ItemStack output = findOutputStack(recipe, 0, false,
                 Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
+        if (output == null || output.isEmpty()) {
+            output = findOutputStack(task, 0, false,
+                Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
+        }
         if (player != null && player.world != null && !player.world.isRemote
                 && output != null && !output.isEmpty()) {
             AstralResearchProgression.observeCraft(player, output);
             onCrafted(player, output);
         }
+    }
+
+    private static boolean isTaskFinished(Object task) {
+        Object value = invokeNoArg(task, "isFinished");
+        return !(value instanceof Boolean) || ((Boolean) value).booleanValue();
+    }
+
+    private static EntityPlayer invokeCraftingPlayer(Object task) {
+        Object value = invokeNoArg(task, "tryGetCraftingPlayerServer");
+        return value instanceof EntityPlayer ? (EntityPlayer) value : null;
+    }
+
+    private static Object invokeNoArg(Object value, String methodName) {
+        if (value == null || methodName == null) {
+            return null;
+        }
+        Class<?> type = value.getClass();
+        while (type != null && type != Object.class) {
+            try {
+                Method method = type.getDeclaredMethod(methodName);
+                method.setAccessible(true);
+                return method.invoke(value);
+            } catch (Throwable ignored) {
+                type = type.getSuperclass();
+            }
+        }
+        return null;
     }
 
     private static EntityPlayer findNearbyAltarPlayer(Object altar) {
