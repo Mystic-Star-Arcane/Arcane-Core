@@ -46,6 +46,8 @@ def randomThingsJar = file('libs/RandomThings-MC1.12.2-4.2.7.4.jar')
 def thaumicConciliumJar = file('libs/thaumicconcilium-1.2.3.jar')
 def thaumicJeiJar = file('libs/ThaumicJEI-1.12.2-1.7.0.jar')
 def astralSorceryJar = file('libs/astralsorcery-1.12.2-1.10.27.jar')
+def cherryOnJar = file('libs/Cherry_on-1.12.2-1.3.35.jar')
+def roughlyEnoughIdsJar = file('libs/RoughlyEnoughIDs-2.3.1.jar')
 def jeiJar = file('libs/jei_1.12.2-4.16.1.1013.jar')
 def mixin = 'zone.rong:mixinbooter:11.13'
 
@@ -71,7 +73,8 @@ dependencies {
     compile files(thaumcraftJar, thermalFoundationJar, thermalExpansionJar,
             cofhCoreJar, thaumicAdditionsJar, botaniaExoflameApiJar, botaniaJar, botaniverseJar, botaniaApplieJar, betterBuildersWandsFixJar,
             caveBiomesApiJar, simpleVoidWorldJar, nae2Jar, ae2UelJar, baublesExJar, randomThingsJar,
-            thaumicConciliumJar, thaumicJeiJar, jeiJar, astralSorceryJar)
+            thaumicConciliumJar, thaumicJeiJar, jeiJar, astralSorceryJar,
+            cherryOnJar, roughlyEnoughIdsJar)
 
     // MixinBooter provides the Mixin runtime; do not compile or bundle a separate Mixin jar.
     implementation(mixin) {

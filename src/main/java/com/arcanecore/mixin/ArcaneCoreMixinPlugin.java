@@ -1,5 +1,6 @@
 package com.arcanecore.mixin;
 
+import net.minecraftforge.fml.common.Loader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -19,6 +20,9 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
     }
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".CherryWorldHelperMixin")) {
+            return Loader.isModLoaded("suikecherry");
+        }
         return true;
     }
 
