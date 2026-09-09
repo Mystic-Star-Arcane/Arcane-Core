@@ -152,10 +152,12 @@ public final class AstralResearchProgression {
         ResourceLocation id = crafted.getItem().getRegistryName();
         if (isItem(id, "astralsorcery", "itemwand")) {
             setFlag(player, WAND_FLAG);
+            completeActionResearch(player, WAND);
             completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_WAND_KEY);
         }
         if (isItem(id, "astralsorcery", "blockaltar") && crafted.getMetadata() == 0) {
             setFlag(player, ALTAR_FLAG);
+            completeActionResearch(player, ALTAR);
             completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_ALTAR_KEY);
         }
     }
