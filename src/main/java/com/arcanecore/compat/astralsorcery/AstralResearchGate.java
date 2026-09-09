@@ -8,6 +8,7 @@ import net.minecraft.block.Block;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.Loader;
@@ -42,6 +43,7 @@ public final class AstralResearchGate {
     private static final Map<String, String> STACK_TO_RESEARCH = new LinkedHashMap<>();
     private static final Map<String, Set<String>> RESEARCH_PARENTS = new LinkedHashMap<>();
     private static final Map<String, List<String>> EXPLICIT_RESEARCH = new LinkedHashMap<>();
+    private static final Map<String, String> WAND_AUGMENT_RESEARCH = new LinkedHashMap<>();
     private static volatile boolean initialized;
 
     private static final String[] RESEARCH_CLASSES = {
@@ -56,6 +58,11 @@ public final class AstralResearchGate {
         addExplicit("astralsorcery:itemconstellationpaper", "RESEARCHCPAPERNAME");
         addExplicit("astralsorcery:itemwand", "RESEARCHWANDNAME");
         addExplicit("astralsorcery:blockaltar", "RESEARCHALTAR1NAME");
+        WAND_AUGMENT_RESEARCH.put("astralsorcery.constellation.armara", "RESEARCHATT_WAND_ARMARANAME");
+        WAND_AUGMENT_RESEARCH.put("astralsorcery.constellation.vicio", "RESEARCHATT_WAND_VICIONAME");
+        WAND_AUGMENT_RESEARCH.put("astralsorcery.constellation.discidia", "RESEARCHATT_WAND_DISCIDIANAME");
+        WAND_AUGMENT_RESEARCH.put("astralsorcery.constellation.aevitas", "RESEARCHATT_WAND_AEVITASNAME");
+        WAND_AUGMENT_RESEARCH.put("astralsorcery.constellation.evorsio", "RESEARCHATT_WAND_EVORSIONAME");
         addParent("ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME", "CELESTIALSCANNING");
         addParent("RESEARCHWANDNAME", "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME");
     }
@@ -129,6 +136,18 @@ public final class AstralResearchGate {
             return Collections.emptySet();
         }
         Set<String> result = new LinkedHashSet<>(resolveResearchKeys(registryId(stack)));
+        if ("astralsorcery:itemwand".equals(registryId(stack))) {
+            String augment = wandAugmentName(stack);
+            if (augment != null) {
+                String research = WAND_AUGMENT_RESEARCH.get(augment);
+                if (research != null) {
+                    // Keep the base wand research and add the constellation-
+                    // specific entry. The latter is never inferred from the
+                    // item id alone; its NBT must match exactly.
+                    result.add(research);
+                }
+            }
+        }
         // Explicit item mappings are authoritative. A shared icon may match
         // several research entries; adding all of them would make an unrelated
         // locked entry block the actual recipe. Use icon matching only when
@@ -141,6 +160,23 @@ public final class AstralResearchGate {
             }
         }
         return result;
+    }
+
+    private static String wandAugmentName(ItemStack stack) {
+        if (stack == null || stack.isEmpty() ||
+                !"astralsorcery:itemwand".equals(registryId(stack)) ||
+                !stack.hasTagCompound()) {
+            return null;
+        }
+        NBTTagCompound root = stack.getTagCompound();
+        NBTTagCompound astral = root.hasKey("astralsorcery", 10)
+                ? root.getCompoundTag("astralsorcery") : root;
+        if (!astral.hasKey("AugmentName", 8)) {
+            return null;
+        }
+        String value = astral.getString("AugmentName");
+        return value == null || value.trim().isEmpty()
+                ? null : value.trim().toLowerCase(Locale.ROOT);
     }
 
     /** Never apply an Astral research gate to vanilla or unrelated-mod content. */
@@ -197,7 +233,7 @@ public final class AstralResearchGate {
             // If an optional compatibility API is unavailable, do not make
             // every Astral recipe unusable. Existing Arcane Core progression
             // is tried first, followed by Thaumcraft's research helpers.
-            if (complete != null && !complete) {
+            if (complete == null || !complete) {
                 return false;
             }
         }
@@ -269,14 +305,11 @@ public final class AstralResearchGate {
 
     private static Boolean queryResearchComplete(EntityPlayer player, String key) {
         try {
-            return AstralResearchProgression.isResearchAvailable(player, key);
+            return AstralResearchProgression.isResearchActuallyComplete(player, key);
         } catch (Throwable ignored) {
             // Keep the reflection fallback for compatibility with old saves.
         }
-        String[] preferred = {
-                "isResearchComplete", "isComplete", "isResearchUnlocked",
-                "isUnlocked", "hasResearch", "isResearchKnown"
-        };
+        String[] preferred = {"isResearchComplete", "isComplete"};
         for (String className : RESEARCH_CLASSES) {
             try {
                 Class<?> type = Class.forName(className);

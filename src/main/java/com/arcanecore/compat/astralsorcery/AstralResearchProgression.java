@@ -161,6 +161,10 @@ public final class AstralResearchProgression {
             completeActionResearch(player, ALTAR);
             completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_ALTAR_KEY);
         }
+        // This also handles Astral altar output. The NBT-aware resolver in
+        // AstralResearchGate completes only the matching constellation wand
+        // research; a plain itemwand cannot complete an attunement entry.
+        AstralResearchGate.unlockForStack(player, crafted);
     }
 
     public static void observeScannerUse(EntityPlayer player, ItemStack scanner) {
@@ -532,6 +536,10 @@ public final class AstralResearchProgression {
             }
         }
         return true;
+    }
+
+    public static boolean isResearchActuallyComplete(EntityPlayer player, String key) {
+        return hasCompletedResearch(player, key);
     }
 
     private static boolean hasCompletedResearch(EntityPlayer player, String key) {
