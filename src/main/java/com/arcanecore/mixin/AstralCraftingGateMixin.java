@@ -33,6 +33,9 @@ public abstract class AstralCraftingGateMixin {
                 .matches(".*(craft|output|result).*"))) {
             return;
         }
+        if (AstralResearchGate.isUnrestrictedMarbleStack(slot.getStack())) {
+            return;
+        }
         ItemStack output = slot.getStack();
         if (!output.isEmpty() && AstralResearchGate.isResearchCraftingLocked(player, output)) {
             callback.setReturnValue(ItemStack.EMPTY);

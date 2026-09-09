@@ -294,6 +294,11 @@ public final class AstralResearchGate {
         return "blockmarble".equals(path) || "blocksootymarble".equals(path);
     }
 
+    /** Used by crafting-container mixins to keep marble items movable. */
+    public static boolean isUnrestrictedMarbleStack(ItemStack stack) {
+        return isMarbleStack(stack);
+    }
+
     private static Set<String> resolveResearchKeys(Block block) {
         ensureInitialized();
         return resolveResearchKeys(new ItemStack(block, 1, 0));

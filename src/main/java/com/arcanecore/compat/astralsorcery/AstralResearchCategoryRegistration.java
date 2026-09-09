@@ -97,7 +97,8 @@ public final class AstralResearchCategoryRegistration {
                     + error.getMessage());
             error.printStackTrace();
         }
-    }
+            sanitizeDiscoveryRequirements();
+}
 
     /**
      * Astral Sorcery initializes some altar recipes after the research
@@ -148,7 +149,8 @@ public final class AstralResearchCategoryRegistration {
             System.err.println("[Arcane Core] Failed to refresh Astral craft requirements: "
                     + error.getMessage());
         }
-    }
+            sanitizeDiscoveryRequirements();
+}
 
     /** Repairs all imported entries after AstralSorcery has registered the category. */
     private static void repairResearchEntries() {
@@ -995,5 +997,18 @@ public final class AstralResearchCategoryRegistration {
     /** Re-applies the imported Astral entries after AstralSorcery has finished registering them. */
     public static void repairExistingAstralResearch() {
         repairResearchEntries();
+    }
+
+    public static void sanitizeDiscoveryRequirements() {
+        ResearchCategory category = ResearchCategories.getResearchCategory(CATEGORY);
+        if (category == null || category.research == null) {
+            return;
+        }
+        ResearchEntry discovery = category.research.get(DISCOVERY_KEY);
+        if (discovery != null) {
+            clearDiscoveryRequirements(discovery);
+        }
+        category.research.remove(CRAFT_REQUIREMENT_PREFIX + DISCOVERY_KEY);
+        category.research.remove(INVENTORY_REQUIREMENT_PREFIX + DISCOVERY_KEY);
     }
 }
