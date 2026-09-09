@@ -129,10 +129,16 @@ public final class AstralResearchGate {
             return Collections.emptySet();
         }
         Set<String> result = new LinkedHashSet<>(resolveResearchKeys(registryId(stack)));
-        try {
-            result.addAll(AstralResearchCraftProgression.researchKeysForStack(stack));
-        } catch (Throwable ignored) {
-            // Research registration can be unavailable during early startup.
+        // An explicit item-to-research mapping is authoritative. The icon
+        // fallback may match several research entries that share an icon;
+        // unioning those entries makes one unrelated locked entry block this
+        // recipe even after its actual prerequisite has been unlocked.
+        if (result.isEmpty()) {
+            try {
+                result.addAll(AstralResearchCraftProgression.researchKeysForStack(stack));
+            } catch (Throwable ignored) {
+                // Research registration can be unavailable during early startup.
+            }
         }
         return result;
     }
