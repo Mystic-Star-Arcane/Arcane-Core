@@ -23,6 +23,7 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.fml.common.Loader;
 import thaumcraft.api.aspects.AspectList;
 import thaumcraft.api.research.ResearchCategories;
+import thaumcraft.api.research.ResearchCategory;
 import thaumcraft.api.research.ResearchEntry;
 import thaumcraft.api.research.ResearchStage;
 
@@ -84,6 +85,7 @@ public final class AstralResearchCategoryRegistration {
                 JsonArray entries = root.getAsJsonArray("entries");
                 if (entries != null) {
                     registerEntries(entries);
+            normalizeGeneratedRequirements();
                     registerScanRequirements();
                 }
             }
@@ -112,6 +114,7 @@ public final class AstralResearchCategoryRegistration {
         }
         nextCraftRequirementCheck = now + 1000L;
         repairResearchEntries();
+        normalizeGeneratedRequirements();
         try {
             JsonObject root = readRoot();
             JsonArray entries = root == null ? null : root.getAsJsonArray("entries");
@@ -617,6 +620,59 @@ public final class AstralResearchCategoryRegistration {
             }
         }
         return ItemStack.EMPTY;
+    }
+
+    private static void normalizeGeneratedRequirements() {
+        ResearchCategory category = ResearchCategories.getResearchCategory(CATEGORY);
+        if (category == null || category.research == null) {
+            return;
+        }
+        ResearchEntry discovery = ResearchCategories.getResearch(DISCOVERY_KEY);
+        if (discovery != null) {
+            category.research.remove(CRAFT_REQUIREMENT_PREFIX + DISCOVERY_KEY);
+            category.research.remove(INVENTORY_REQUIREMENT_PREFIX + DISCOVERY_KEY);
+            clearDiscoveryRequirements(discovery);
+        }
+        normalizeInventoryRequirement(CRYSTAL_PROPERTY_RESEARCH_KEY);
+        normalizeInventoryRequirement(CRYSTAL_GROWTH_RESEARCH_KEY);
+        normalizeInventoryRequirement(STAR_METAL_ORE_RESEARCH_KEY);
+        normalizeInventoryRequirement(BLOCK_TRANSFORMATION_RESEARCH_KEY);
+    }
+
+    private static void normalizeInventoryRequirement(String researchKey) {
+        ResearchCategory category = ResearchCategories.getResearchCategory(CATEGORY);
+        ResearchEntry entry = ResearchCategories.getResearch(researchKey);
+        if (category == null || category.research == null || entry == null) {
+            return;
+        }
+        String oldKey = CRAFT_REQUIREMENT_PREFIX + researchKey;
+        String newKey = INVENTORY_REQUIREMENT_PREFIX + researchKey;
+        category.research.remove(oldKey);
+        category.research.remove(newKey);
+        clearCraftRequirement(entry, oldKey);
+        clearCraftRequirement(entry, newKey);
+        addCraftRequirement(entry, newKey);
+        ItemStack icon = inventoryRequirementIcon(researchKey);
+        if (icon != null && !icon.isEmpty()) {
+            registerCraftRequirement(newKey, icon);
+        }
+    }
+
+    private static ItemStack inventoryRequirementIcon(String researchKey) {
+        String itemId = null;
+        if (STAR_METAL_ORE_RESEARCH_KEY.equals(researchKey)) {
+            itemId = "astralsorcery:itemstarmetal";
+        } else if (CRYSTAL_PROPERTY_RESEARCH_KEY.equals(researchKey)
+                || CRYSTAL_GROWTH_RESEARCH_KEY.equals(researchKey)) {
+            itemId = "astralsorcery:itemrockcrystalsimple";
+        } else if (BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(researchKey)) {
+            itemId = "minecraft:magma";
+            if (Item.getByNameOrId(itemId) == null) {
+                itemId = "minecraft:magma_block";
+            }
+        }
+        Item item = itemId == null ? null : Item.getByNameOrId(itemId);
+        return item == null ? ItemStack.EMPTY : new ItemStack(item, 1, 0);
     }
 
     private static void clearDiscoveryRequirements(ResearchEntry entry) {

@@ -95,7 +95,8 @@ public final class AstralResearchGate {
 
     /** Gate for crafting: prerequisite only; the output may complete its own research. */
     public static boolean isResearchCraftingLocked(EntityPlayer player, ItemStack stack) {
-        if (player == null || !isAstralStack(stack) || !isAstralLoaded()) {
+        if (player == null || !isAstralStack(stack) || !isAstralLoaded()
+                || isMarbleStack(stack)) {
             return false;
         }
         return isPrerequisiteLockedForKeys(player, resolveResearchKeys(stack));
@@ -286,8 +287,11 @@ public final class AstralResearchGate {
             return false;
         }
         ResourceLocation id = stack.getItem().getRegistryName();
-        return id != null && ASTRAL_DOMAIN.equals(id.getResourceDomain())
-                && "blockmarble".equals(id.getResourcePath());
+        if (id == null || !ASTRAL_DOMAIN.equals(id.getResourceDomain())) {
+            return false;
+        }
+        String path = id.getResourcePath();
+        return "blockmarble".equals(path) || "blocksootymarble".equals(path);
     }
 
     private static Set<String> resolveResearchKeys(Block block) {
