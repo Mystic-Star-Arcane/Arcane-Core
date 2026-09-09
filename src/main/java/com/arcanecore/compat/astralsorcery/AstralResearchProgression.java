@@ -75,6 +75,9 @@ public final class AstralResearchProgression {
     }
 
     private static boolean isAuxiliaryRequirement(String key) {
+    if (key != null && key.startsWith("ARCANECORE_ASTRAL_")) {
+        return true;
+    }
         return key != null
                 && (key.startsWith("ARCANECORE_ASTRAL_SCAN_")
                 || key.startsWith("ARCANECORE_ASTRAL_CRAFT_")
