@@ -264,7 +264,7 @@ public final class AstralResearchProgression {
 
     public static boolean canUnlockDiscovery(EntityPlayer player) {
         return player != null && player.world != null && !player.world.isRemote
-                && hasParentRequisites(player, AstralResearchCategoryRegistration.DISCOVERY_KEY);
+                && hasUnlockedParentResearch(player, AstralResearchCategoryRegistration.DISCOVERY_KEY);
     }
 
     public static void unlockDiscovery(EntityPlayer player) {
@@ -517,11 +517,26 @@ public final class AstralResearchProgression {
             // A prerequisite is unlocked only after its own research is
             // complete. This prevents a completed task from bypassing the
             // research tree merely because the child page was visible.
-            if (!isResearchComplete(player, parent)) {
+            if (!hasCompletedResearch(player, parent)) {
                 return false;
             }
         }
         return true;
+    }
+
+    private static boolean hasCompletedResearch(EntityPlayer player, String key) {
+        if (player == null || key == null || key.isEmpty()) {
+            return false;
+        }
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge == null) {
+            return false;
+        }
+        if (knowledge.isResearchComplete(key)) {
+            return true;
+        }
+        String normalized = normalizeResearchKey(key);
+        return !normalized.equals(key) && knowledge.isResearchComplete(normalized);
     }
 
     private static boolean hasParentRequisites(EntityPlayer player, String key) {

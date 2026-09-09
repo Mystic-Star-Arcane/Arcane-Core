@@ -62,6 +62,18 @@ public abstract class AstralResearchBrowserMixin {
     @org.spongepowered.asm.mixin.Unique
     private String arcaneCore$researchSnapshotCategory;
 
+    @org.spongepowered.asm.mixin.injection.Inject(
+            method = "updateResearch",
+            at = @org.spongepowered.asm.mixin.injection.At("HEAD"),
+            require = 0,
+            remap = false
+    )
+    private void arcaneCore$resetResearchSnapshot(
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
+        arcaneCore$allResearch.clear();
+        arcaneCore$researchSnapshotCategory = null;
+    }
+
     private EntityPlayer arcaneCore$clientPlayer() {
         EntityPlayer clientPlayer = Minecraft.getMinecraft().player;
         return clientPlayer == null ? player : clientPlayer;
