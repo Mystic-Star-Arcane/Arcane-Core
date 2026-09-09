@@ -39,11 +39,14 @@ public final class AstralResearchGateEvents {
         ItemStack held = player.getHeldItem(event.getHand());
         boolean placingBlock = held != null && !held.isEmpty()
                 && held.getItem() instanceof ItemBlock;
-        // ItemBlock use is placement. Research must not make a block impossible
-        // to place; only interaction with an already placed Astral block is gated.
-        if (!placingBlock
-                && (AstralResearchGate.isResearchLocked(player, held)
-                || AstralResearchGate.isResearchLocked(player, event.getWorld(), event.getPos()))) {
+        // ItemBlock use is placement, so the held item itself is not gated here.
+        // The block being clicked is always checked separately: otherwise a
+        // player holding any block item could still open a locked Astral GUI.
+        boolean targetLocked = AstralResearchGate.isResearchLocked(
+                player, event.getWorld(), event.getPos());
+        boolean heldLocked = !placingBlock
+                && AstralResearchGate.isResearchLocked(player, held);
+        if (targetLocked || heldLocked) {
             event.setCanceled(true);
             tellLocked(player);
         }
