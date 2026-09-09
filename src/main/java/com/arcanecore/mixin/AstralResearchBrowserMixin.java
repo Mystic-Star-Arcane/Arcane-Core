@@ -116,7 +116,7 @@ public abstract class AstralResearchBrowserMixin {
         String[] icons = stage.getResearchIcon();
         String[] research = stage.getResearch();
         int required = research == null ? 0 : research.length;
-        if (icons == null || icons.length < required) {
+        if (icons == null || icons.length != required) {
             String[] normalized = new String[required];
             if (icons != null) {
                 System.arraycopy(icons, 0, normalized, 0, Math.min(icons.length, normalized.length));
