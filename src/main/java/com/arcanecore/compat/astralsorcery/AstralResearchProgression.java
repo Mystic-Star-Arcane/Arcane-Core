@@ -6,6 +6,7 @@ import java.lang.reflect.Modifier;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 
@@ -499,11 +500,20 @@ public final class AstralResearchProgression {
             return false;
         }
         ResearchEntry entry = ResearchCategories.getResearch(key);
-        if (entry == null || entry.getParents() == null || entry.getParents().length == 0) {
+        Set<String> parents = new LinkedHashSet<>();
+        if (entry != null && entry.getParents() != null) {
+            java.util.Collections.addAll(parents, entry.getParents());
+        }
+        try {
+            parents.addAll(AstralResearchGate.researchParents(key));
+        } catch (Throwable ignored) {
+            // ResearchGate is optional during early registration.
+        }
+        if (parents.isEmpty()) {
             return true;
         }
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
-        for (String rawParent : entry.getParents()) {
+        for (String rawParent : parents) {
             String parent = normalizeResearchKey(rawParent);
             if (parent.isEmpty()) {
                 continue;

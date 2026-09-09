@@ -235,6 +235,17 @@ public final class AstralResearchGate {
         return result;
     }
 
+    /**
+     * Returns the merged prerequisite set from the imported research data and
+     * the live Thaumcraft research entry. The progression layer uses the same
+     * source as the crafting gate so a completed task cannot bypass a parent
+     * that was supplied by JSON rather than copied onto the runtime entry.
+     */
+    public static Set<String> researchParents(String key) {
+        ensureInitialized();
+        return new LinkedHashSet<>(parentsFor(key));
+    }
+
     private static String normalizeResearchKey(String rawKey) {
         if (rawKey == null) {
             return "";

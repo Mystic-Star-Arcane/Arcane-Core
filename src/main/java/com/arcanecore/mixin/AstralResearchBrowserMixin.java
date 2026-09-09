@@ -45,6 +45,7 @@ public abstract class AstralResearchBrowserMixin {
         if (selectedCategory != null && !selectedCategory.isEmpty()) {
             arcaneCore$lastSelectedCategory = selectedCategory;
         }
+        arcaneCore$restoreAndFilterResearchList();
     }
     @Shadow(remap = false)
     private ResearchEntry currentHighlight;
