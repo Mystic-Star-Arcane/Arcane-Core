@@ -650,16 +650,15 @@ public final class AstralResearchCategoryRegistration {
             return;
         }
         String oldKey = CRAFT_REQUIREMENT_PREFIX + researchKey;
-        // Crystal growth must be an inventory/obtain requirement, never a craft requirement.
-        if (CRYSTAL_GROWTH_RESEARCH_KEY.equals(researchKey)) {
-            oldKey = CRAFT_REQUIREMENT_PREFIX + CRYSTAL_GROWTH_RESEARCH_KEY;
-        }
         String newKey = INVENTORY_REQUIREMENT_PREFIX + researchKey;
         category.research.remove(oldKey);
         category.research.remove(newKey);
         clearCraftRequirement(entry, oldKey);
         clearCraftRequirement(entry, newKey);
-        addCraftRequirement(entry, newKey);
+        replaceRequirementKey(entry, oldKey, newKey);
+        if (!hasRequirementKey(entry, newKey)) {
+            addCraftRequirement(entry, newKey);
+        }
         ItemStack icon = inventoryRequirementIcon(researchKey);
         if (icon != null && !icon.isEmpty()) {
             registerCraftRequirement(newKey, icon);
@@ -697,6 +696,50 @@ public final class AstralResearchCategoryRegistration {
             stages[0].setResearch(new String[]{"CELESTIALSCANNING"});
             stages[0].setResearchIcon(new String[]{""});
         }
+    }
+
+    private static void replaceRequirementKey(ResearchEntry entry, String oldKey, String newKey) {
+        if (entry == null || oldKey == null || newKey == null || entry.getStages() == null) {
+            return;
+        }
+        for (ResearchStage stage : entry.getStages()) {
+            if (stage == null || stage.getResearch() == null) {
+                continue;
+            }
+            String[] requirements = stage.getResearch();
+            boolean changed = false;
+            for (int index = 0; index < requirements.length; index++) {
+                if (oldKey.equals(requirements[index])) {
+                    requirements[index] = newKey;
+                    changed = true;
+                }
+            }
+            if (changed) {
+                try {
+                    java.lang.reflect.Method setter = stage.getClass().getMethod("setResearch", String[].class);
+                    setter.invoke(stage, new Object[]{requirements});
+                } catch (Throwable ignored) {
+                    // The 1.12 API normally exposes the mutable array directly.
+                }
+            }
+        }
+    }
+
+    private static boolean hasRequirementKey(ResearchEntry entry, String key) {
+        if (entry == null || key == null || entry.getStages() == null) {
+            return false;
+        }
+        for (ResearchStage stage : entry.getStages()) {
+            if (stage == null || stage.getResearch() == null) {
+                continue;
+            }
+            for (String requirement : stage.getResearch()) {
+                if (key.equals(requirement)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static void clearCraftRequirement(ResearchEntry entry, String requirementKey) {
