@@ -438,6 +438,16 @@ public final class AstralResearchProgression {
         return ThaumcraftCapabilities.getKnowledge(player).isResearchComplete(key);
     }
 
+    /** A Thaumcraft parent is available once it is known; completion also counts. */
+    public static boolean isResearchUnlocked(EntityPlayer player, String key) {
+        if (player == null || key == null || key.isEmpty()) {
+            return false;
+        }
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        return knowledge != null && (knowledge.isResearchKnown(key)
+                || knowledge.isResearchComplete(key));
+    }
+
     public static boolean isObservingNightSky(EntityPlayer player) {
         long time = player.world.getWorldTime() % 24000L;
         return time >= 13000L && time <= 23000L

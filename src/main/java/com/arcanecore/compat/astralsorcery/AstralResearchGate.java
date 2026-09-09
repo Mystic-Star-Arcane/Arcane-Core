@@ -55,6 +55,7 @@ public final class AstralResearchGate {
         addExplicit("astralsorcery:itemwand", "RESEARCHWANDNAME");
         addExplicit("astralsorcery:blockaltar", "RESEARCHALTAR1NAME");
         addParent("ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME", "CELESTIALSCANNING");
+        addParent("RESEARCHWANDNAME", "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME");
     }
 
     private AstralResearchGate() {
@@ -152,15 +153,18 @@ public final class AstralResearchGate {
         if (id == null || id.isEmpty()) {
             return Collections.emptySet();
         }
+        List<String> explicit = EXPLICIT_RESEARCH.get(id);
+        // Explicit mappings are the authoritative relation for the few
+        // content items whose icon is shared by several research entries.
+        // Do not union unrelated icon matches with these mappings.
+        if (explicit != null && !explicit.isEmpty()) {
+            return new LinkedHashSet<>(explicit);
+        }
         Set<String> result = new LinkedHashSet<>();
         for (Map.Entry<String, String> entry : STACK_TO_RESEARCH.entrySet()) {
             if (matchesId(entry.getKey(), id)) {
                 result.add(entry.getValue());
             }
-        }
-        List<String> explicit = EXPLICIT_RESEARCH.get(id);
-        if (explicit != null) {
-            result.addAll(explicit);
         }
         return result;
     }
@@ -203,7 +207,7 @@ public final class AstralResearchGate {
 
     private static Boolean queryResearchComplete(EntityPlayer player, String key) {
         try {
-            return AstralResearchProgression.isResearchComplete(player, key);
+            return AstralResearchProgression.isResearchUnlocked(player, key);
         } catch (Throwable ignored) {
             // Keep the reflection fallback for compatibility with old saves.
         }
