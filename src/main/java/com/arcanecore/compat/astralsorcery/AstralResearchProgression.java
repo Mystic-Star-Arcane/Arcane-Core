@@ -967,12 +967,19 @@ public final class AstralResearchProgression {
                 && !hasActionCompleted(player, altarKey)) {
             return;
         }
-        if (!hasUnlockedParentResearch(player, radianceKey)) {
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge == null || knowledge.isResearchComplete(radianceKey)) {
             return;
         }
-        for (int attempt = 0; attempt < 4
-                && !isResearchActuallyComplete(player, radianceKey); attempt++) {
-            completeResearchDirect(player, radianceKey);
-        }
+        // Radiance is unlocked by completing the colored altar research.
+        // Complete it directly instead of routing through the generic
+        // action-research gate, which otherwise leaves it at stage 1/2.
+        ResearchEntry entry = ResearchCategories.getResearch(radianceKey);
+        knowledge.addResearch(radianceKey);
+        knowledge.setResearchFlag(radianceKey, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
+        int completedStage = entry != null && entry.getStages() != null
+                ? entry.getStages().length + 1 : 3;
+        knowledge.setResearchStage(radianceKey, completedStage);
+        syncKnowledge(player);
     }
 }
