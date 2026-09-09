@@ -445,7 +445,8 @@ public final class AstralResearchProgression {
         }
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
         return knowledge != null && (knowledge.isResearchKnown(key)
-                || knowledge.isResearchComplete(key));
+                || knowledge.isResearchComplete(key)
+                || knowledge.getResearchStage(key) > 0);
     }
 
     public static boolean isObservingNightSky(EntityPlayer player) {

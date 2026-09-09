@@ -11,6 +11,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import net.minecraftforge.fml.common.Loader;
+import thaumcraft.api.research.ResearchCategories;
+import thaumcraft.api.research.ResearchEntry;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -197,12 +199,55 @@ public final class AstralResearchGate {
     }
 
     private static Set<String> parentsFor(String key) {
+        Set<String> result = new LinkedHashSet<>();
         for (Map.Entry<String, Set<String>> entry : RESEARCH_PARENTS.entrySet()) {
             if (entry.getKey().equalsIgnoreCase(key)) {
-                return entry.getValue();
+                for (String parent : entry.getValue()) {
+                    String normalized = normalizeResearchKey(parent);
+                    if (!normalized.isEmpty()) {
+                        result.add(normalized);
+                    }
+                }
             }
         }
-        return Collections.emptySet();
+        // The registered Thaumcraft entry is the runtime source of truth.
+        // This also handles research keys/parents normalized by the category
+        // registration instead of relying only on the imported JSON.
+        try {
+            ResearchEntry entry = ResearchCategories.getResearch(key);
+            if (entry != null && entry.getParents() != null) {
+                for (String parent : entry.getParents()) {
+                    String normalized = normalizeResearchKey(parent);
+                    if (!normalized.isEmpty()) {
+                        result.add(normalized);
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // The category can be unavailable during early startup.
+        }
+        return result;
+    }
+
+    private static String normalizeResearchKey(String rawKey) {
+        if (rawKey == null) {
+            return "";
+        }
+        String normalized = rawKey.trim();
+        while (normalized.startsWith("~")) {
+            normalized = normalized.substring(1);
+        }
+        if (normalized.startsWith("research.")) {
+            normalized = normalized.substring("research.".length());
+        }
+        if (normalized.endsWith(".name")) {
+            normalized = normalized.substring(0, normalized.length() - ".name".length());
+        }
+        int separator = normalized.indexOf('@');
+        if (separator >= 0) {
+            normalized = normalized.substring(0, separator);
+        }
+        return normalized;
     }
 
     private static Boolean queryResearchComplete(EntityPlayer player, String key) {
