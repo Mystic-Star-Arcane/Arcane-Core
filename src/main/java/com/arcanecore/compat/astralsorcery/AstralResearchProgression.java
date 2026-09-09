@@ -467,15 +467,59 @@ public final class AstralResearchProgression {
      * unlocked by its parent before the player has opened the entry itself.
      */
     public static boolean isResearchAvailable(EntityPlayer player, String key) {
-        if (isResearchUnlocked(player, key)) {
-            return true;
-        }
         if (player == null || key == null || key.isEmpty()) {
             return false;
         }
+        return isResearchAvailable(player, key, new java.util.HashSet<String>());
+    }
+
+    /**
+     * Checks the research tree recursively. A parent is available when it is
+     * known, completed, or has itself become available through its parents;
+     * it does not need to be fully completed before the child recipe opens.
+     */
+    private static boolean isResearchAvailable(EntityPlayer player, String key,
+                                               java.util.Set<String> visiting) {
         String normalized = normalizeResearchKey(key);
+        if (normalized.isEmpty() || !visiting.add(normalized)) {
+            return !normalized.isEmpty();
+        }
+        if (isResearchUnlocked(player, normalized)) {
+            return true;
+        }
+
         ResearchEntry entry = ResearchCategories.getResearch(normalized);
-        return entry != null && canOpen(player, entry);
+        if (entry == null && !normalized.equals(key)) {
+            entry = ResearchCategories.getResearch(key);
+        }
+        if (entry == null) {
+            return false;
+        }
+        // Non-Astral research must still be present in the player's knowledge;
+        // this prevents the bridge from bypassing Thaumcraft's base research.
+        if (!isAstralResearch(entry)) {
+            return false;
+        }
+
+        String[] parents = entry.getParents();
+        if (parents == null || parents.length == 0) {
+            return true;
+        }
+        for (String rawParent : parents) {
+            String parent = normalizeResearchKey(rawParent);
+            if (parent.isEmpty()) {
+                continue;
+            }
+            if (parent.charAt(0) == '!') {
+                String blocked = normalizeResearchKey(parent.substring(1));
+                if (isResearchUnlocked(player, blocked)) {
+                    return false;
+                }
+            } else if (!isResearchAvailable(player, parent, visiting)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     public static boolean isObservingNightSky(EntityPlayer player) {
