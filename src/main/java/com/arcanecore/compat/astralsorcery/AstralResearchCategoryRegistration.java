@@ -664,25 +664,22 @@ public final class AstralResearchCategoryRegistration {
                 }
             }
         }
-        if (requirements.contains(requirementKey)) {
-            return;
+        if (!requirements.contains(requirementKey)) {
+            requirements.add(requirementKey);
         }
-        requirements.add(requirementKey);
         stages[0].setResearch(requirements.toArray(new String[requirements.size()]));
-        if (requirementKey != null && requirementKey.contains(BLOCK_TRANSFORMATION_RESEARCH_KEY)) {
-            String[] researchIcons = stages[0].getResearchIcon();
-            if (researchIcons == null || researchIcons.length < requirements.size()) {
-                researchIcons = java.util.Arrays.copyOf(
-                        researchIcons == null ? new String[0] : researchIcons, requirements.size());
-            }
-            for (int index = 0; index < requirements.size(); index++) {
-                if (requirementKey.equals(requirements.get(index))) {
-                    researchIcons[index] = "astralsorcery:itemstarmetal";
-                }
-            }
-            stages[0].setResearchIcon(researchIcons);
+        String[] researchIcons = stages[0].getResearchIcon();
+        if (researchIcons == null || researchIcons.length != requirements.size()) {
+            researchIcons = java.util.Arrays.copyOf(
+                    researchIcons == null ? new String[0] : researchIcons, requirements.size());
         }
-        stages[0].setResearchIcon(new String[requirements.size()]);
+        for (int index = 0; index < requirements.size(); index++) {
+            String requirement = requirements.get(index);
+            if (requirement != null && requirement.contains(BLOCK_TRANSFORMATION_RESEARCH_KEY)) {
+                researchIcons[index] = "astralsorcery:itemstarmetal";
+            }
+        }
+        stages[0].setResearchIcon(researchIcons);
     }
 
     /** Returns the localized item used by a generated craft requirement. */

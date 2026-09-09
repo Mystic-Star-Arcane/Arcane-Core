@@ -32,6 +32,7 @@
       "AstralResearchEntryMixin",
       "ThaumcraftScanningManagerMixin",
     "AstralActiveCraftingTaskMixin",
+    "ThaumcraftResearchCommandMixin",
     "AstralResearchManagerMixin"
   ],
   "client": [

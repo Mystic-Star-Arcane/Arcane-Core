@@ -52,14 +52,19 @@ public abstract class AstralResearchPageMixin {
             remap = false
     )
     private static String arcaneCore$localizeRequirement(String key) {
-        if (key != null && key.contains("RESEARCHTRANSMUTATION_ORESNAME")) {
-            return I18n.translateToLocal("arcane_core.astral.inventory_requirement.star_metal");
+        String internal = key;
+        if (internal != null && internal.startsWith("research.")) {
+            internal = internal.substring("research.".length());
         }
-        if (key != null && key.startsWith("research.")) {
-            String internal = key.substring("research.".length());
-            if (internal.endsWith(".name")) internal = internal.substring(0, internal.length() - 5);
-            String localized = AstralResearchCategoryRegistration.localizedRequirementText(internal);
-            if (localized != null) return localized;
+        if (internal != null && internal.endsWith(".name")) {
+            internal = internal.substring(0, internal.length() - 5);
+        }
+        if (internal != null && internal.endsWith(".text")) {
+            internal = internal.substring(0, internal.length() - 5);
+        }
+        String localized = AstralResearchCategoryRegistration.localizedRequirementText(internal);
+        if (localized != null) {
+            return localized;
         }
         return I18n.translateToLocal(key);
     }
@@ -76,17 +81,9 @@ public abstract class AstralResearchPageMixin {
     private static String arcaneCore$localizeCraftMarkerName(
             thaumcraft.api.research.ResearchEntry entry) {
         if (entry != null) {
-            if (entry.getKey() != null && entry.getKey().contains("RESEARCHTRANSMUTATION_ORESNAME")) {
-                return I18n.translateToLocal("arcane_core.astral.inventory_requirement.star_metal");
-            }
-            String key = entry.getKey();
-if (key != null && key.startsWith(AstralResearchCategoryRegistration.INVENTORY_REQUIREMENT_PREFIX)) {
-                String localized = AstralResearchCategoryRegistration.localizedRequirementText(key);
-                if (localized != null) return localized;
-            }
-if (key != null && key.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)) {
-                String localized = AstralResearchCategoryRegistration.localizedRequirementText(key);
-                if (localized != null) return localized;
+            String localized = AstralResearchCategoryRegistration.localizedRequirementText(entry.getKey());
+            if (localized != null) {
+                return localized;
             }
             return entry.getLocalizedName();
         }
