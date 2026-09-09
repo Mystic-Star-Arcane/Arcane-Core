@@ -121,6 +121,7 @@ public final class AstralResearchProgression {
         if (hasFlag(player, ALTAR_FLAG)) {
             tryComplete(player, ALTAR);
         }
+        completeConfiguredActionResearch(player);
     }
 
     public static void observeThaumometer(EntityPlayer player, ItemStack scanner, BlockPos target) {
@@ -373,7 +374,50 @@ public final class AstralResearchProgression {
         if ("RESEARCHALTAR1NAME".equals(key)) {
             return hasFlag(player, ALTAR_FLAG);
         }
-        return false;
+        return hasDynamicActionRequirement(player, key);
+    }
+
+    private static boolean hasDynamicActionRequirement(EntityPlayer player, String key) {
+        try {
+            ResearchEntry entry = ResearchCategories.getResearch(key);
+            if (entry == null || entry.getStages() == null) {
+                return false;
+            }
+            boolean hasMarker = false;
+            for (ResearchStage stage : entry.getStages()) {
+                if (stage == null || stage.getResearch() == null) {
+                    continue;
+                }
+                for (String requirement : stage.getResearch()) {
+                    if (requirement != null
+                            && requirement.startsWith("ARCANECORE_ASTRAL_")) {
+                        hasMarker = true;
+                        break;
+                    }
+                }
+                if (hasMarker) {
+                    break;
+                }
+            }
+            return hasMarker
+                    && AstralResearchCraftProgression.areRequirementsComplete(player, entry);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    private static void completeConfiguredActionResearch(EntityPlayer player) {
+        thaumcraft.api.research.ResearchCategory category =
+                ResearchCategories.getResearchCategory(AstralResearchCategoryRegistration.CATEGORY);
+        if (category == null || category.research == null) {
+            return;
+        }
+        for (ResearchEntry entry : category.research.values()) {
+            if (entry == null || !isActionResearch(entry.getKey())) {
+                continue;
+            }
+            completeActionResearch(player, entry.getKey());
+        }
     }
 
     public static boolean completeActionResearch(EntityPlayer player, String key) {

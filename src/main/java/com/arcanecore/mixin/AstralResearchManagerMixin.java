@@ -8,11 +8,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import thaumcraft.common.lib.research.ResearchManager;
 
-/**
- * Prevents Thaumcraft's generic page-click progression from completing Astral
- * action research. Those entries are completed only by their actual craft or
- * scan action in AstralResearchProgression/AstralResearchCraftProgression.
- */
+/** Prevents Astral action research from completing before its real action. */
 @Mixin(value = ResearchManager.class, remap = false)
 public abstract class AstralResearchManagerMixin {
     /**
@@ -29,34 +25,35 @@ public abstract class AstralResearchManagerMixin {
         }
     }
 
-    /**
-     * Some Thaumcraft entry points call the three-argument overload directly
-     * (notably startResearchWithPopup and completeResearch). Keep those paths
-     * action-gated too. A real completion call must return false while its
-     * craft/scan has not happened; returning true here would make
-     * completeResearch loop forever on the newly-started research.
-     */
+    /** Page/pop-up progression can only start an action research. */
     @Inject(method = "progressResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;Z)Z",
             at = @At("HEAD"), cancellable = true)
     private static void arcaneCore$gateActionProgress(EntityPlayer player, String key,
             boolean flag, CallbackInfoReturnable<Boolean> callback) {
         if (AstralResearchProgression.isActionResearch(key)
                 && !AstralResearchProgression.hasActionCompleted(player, key)) {
-            if (arcaneCore$isNativeCompletionCall()) {
-                callback.setReturnValue(false);
-            } else {
-                callback.setReturnValue(AstralResearchProgression.beginResearch(player, key));
-            }
+            callback.setReturnValue(AstralResearchProgression.beginResearch(player, key));
         }
     }
 
-    private static boolean arcaneCore$isNativeCompletionCall() {
-        for (StackTraceElement element : Thread.currentThread().getStackTrace()) {
-            if (ResearchManager.class.getName().equals(element.getClassName())
-                    && element.getMethodName().startsWith("completeResearch")) {
-                return true;
-            }
+    /** A completion request is valid only after the craft/scan observer fired. */
+    @Inject(method = "completeResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;)Z",
+            at = @At("HEAD"), cancellable = true)
+    private static void arcaneCore$gateActionCompletion(EntityPlayer player, String key,
+            CallbackInfoReturnable<Boolean> callback) {
+        if (AstralResearchProgression.isActionResearch(key)
+                && !AstralResearchProgression.hasActionCompleted(player, key)) {
+            callback.setReturnValue(false);
         }
-        return false;
+    }
+
+    @Inject(method = "completeResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;Z)Z",
+            at = @At("HEAD"), cancellable = true)
+    private static void arcaneCore$gateActionCompletionWithFlag(EntityPlayer player, String key,
+            boolean flag, CallbackInfoReturnable<Boolean> callback) {
+        if (AstralResearchProgression.isActionResearch(key)
+                && !AstralResearchProgression.hasActionCompleted(player, key)) {
+            callback.setReturnValue(false);
+        }
     }
 }
