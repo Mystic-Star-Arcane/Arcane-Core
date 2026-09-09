@@ -447,13 +447,18 @@ public final class AstralResearchGate {
     }
 
     private static void parseResearchJson(JsonElement element) {
+        parseResearchJson(element, null);
+    }
+
+    /** Parses nested stage data while retaining the containing research key. */
+    private static void parseResearchJson(JsonElement element, String inheritedKey) {
         if (element == null || element.isJsonNull()) {
             return;
         }
         if (element.isJsonArray()) {
             JsonArray array = element.getAsJsonArray();
             for (JsonElement child : array) {
-                parseResearchJson(child);
+                parseResearchJson(child, inheritedKey);
             }
             return;
         }
@@ -465,6 +470,9 @@ public final class AstralResearchGate {
         if (key == null) {
             key = stringValue(object.get("researchKey"));
         }
+        if (key == null) {
+            key = inheritedKey;
+        }
         if (key != null) {
             collectParents(object.get("parents"), key);
             collectParents(object.get("parent"), key);
@@ -473,10 +481,25 @@ public final class AstralResearchGate {
             collectRegistryIds(object.get("output"), key);
             collectRegistryIds(object.get("result"), key);
         }
-        for (JsonElement child : object.entrySet().stream()
-                .map(Map.Entry::getValue).collect(java.util.stream.Collectors.toList())) {
-            parseResearchJson(child);
+        for (Map.Entry<String, JsonElement> child : object.entrySet()) {
+            // The Astral research JSON stores the actual target item in a
+            // nested stage's craft/obtain field. The old parser only inspected
+            // top-level icons, so most recipes were never gated at all.
+            if (key != null && isResearchOutputField(child.getKey())) {
+                collectRegistryIds(child.getValue(), key);
+            }
+            parseResearchJson(child.getValue(), key);
         }
+    }
+
+    private static boolean isResearchOutputField(String name) {
+        return name != null
+                && ("craft".equalsIgnoreCase(name)
+                || "obtain".equalsIgnoreCase(name)
+                || "output".equalsIgnoreCase(name)
+                || "result".equalsIgnoreCase(name)
+                || "icons".equalsIgnoreCase(name)
+                || "icon".equalsIgnoreCase(name));
     }
 
     private static void collectParents(JsonElement element, String key) {
@@ -501,8 +524,20 @@ public final class AstralResearchGate {
         }
         if (element.isJsonPrimitive() && element.getAsJsonPrimitive().isString()) {
             String value = element.getAsString().toLowerCase(Locale.ROOT);
-            if (value.contains(ASTRAL_DOMAIN + ":")) {
-                registerStack(value, key);
+            int start = value.indexOf(ASTRAL_DOMAIN + ":");
+            if (start >= 0) {
+                String registry = value.substring(start);
+                int end = registry.length();
+                for (char separator : new char[]{';', ' ', '\t', '<', '>'}) {
+                    int index = registry.indexOf(separator);
+                    if (index >= 0 && index < end) {
+                        end = index;
+                    }
+                }
+                registry = registry.substring(0, end);
+                if (!registry.isEmpty()) {
+                    registerStack(registry, key);
+                }
             }
             return;
         }
