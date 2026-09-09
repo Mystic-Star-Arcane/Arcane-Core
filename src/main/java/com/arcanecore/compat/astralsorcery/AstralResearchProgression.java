@@ -154,6 +154,11 @@ public final class AstralResearchProgression {
         if (isItem(id, "astralsorcery", "itemwand")) {
             setFlag(player, WAND_FLAG);
             completeActionResearch(player, WAND);
+            String augmentResearch = AstralResearchGate.wandAugmentResearchKey(crafted);
+            if (augmentResearch != null) {
+                setFlag(player, wandActionFlag(augmentResearch));
+                completeActionResearch(player, augmentResearch);
+            }
             completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_WAND_KEY);
         }
         if (isItem(id, "astralsorcery", "blockaltar") && crafted.getMetadata() == 0) {
@@ -387,6 +392,9 @@ public final class AstralResearchProgression {
         }
         if ("RESEARCHALTAR1NAME".equals(key)) {
             return hasFlag(player, ALTAR_FLAG);
+        }
+        if (AstralResearchGate.isWandAugmentResearchKey(key)) {
+            return hasFlag(player, wandActionFlag(key));
         }
         return hasDynamicActionRequirement(player, key);
     }
@@ -792,6 +800,10 @@ public final class AstralResearchProgression {
 
     private static void setFlag(EntityPlayer player, String key) {
         player.getEntityData().setBoolean(key, true);
+    }
+
+    private static String wandActionFlag(String key) {
+        return "arcane_core_astral_wand_action_" + key;
     }
 
     /**

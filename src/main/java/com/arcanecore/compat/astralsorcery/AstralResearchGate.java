@@ -179,6 +179,15 @@ public final class AstralResearchGate {
                 ? null : value.trim().toLowerCase(Locale.ROOT);
     }
 
+    public static String wandAugmentResearchKey(ItemStack stack) {
+        String augment = wandAugmentName(stack);
+        return augment == null ? null : WAND_AUGMENT_RESEARCH.get(augment);
+    }
+
+    public static boolean isWandAugmentResearchKey(String key) {
+        return key != null && WAND_AUGMENT_RESEARCH.containsValue(key);
+    }
+
     /** Never apply an Astral research gate to vanilla or unrelated-mod content. */
     private static boolean isAstralStack(ItemStack stack) {
         if (stack == null || stack.isEmpty() || stack.getItem() == null) {
