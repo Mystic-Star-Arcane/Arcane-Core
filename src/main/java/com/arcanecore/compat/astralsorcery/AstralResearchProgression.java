@@ -123,7 +123,8 @@ public final class AstralResearchProgression {
             tryComplete(player, ALTAR);
         }
         completeConfiguredActionResearch(player);
-    }
+            completeRadianceIfReady(player);
+}
 
     public static void observeThaumometer(EntityPlayer player, ItemStack scanner, BlockPos target) {
         if (player == null || !isScannerHeld(player)) {
@@ -948,15 +949,21 @@ public final class AstralResearchProgression {
 
 
     public static void completeRadianceIfReady(EntityPlayer player) {
-        if (player == null || player.world == null || player.world.isRemote
-                || !isResearchActuallyComplete(player,
-                AstralResearchCategoryRegistration.COLORED_ALTAR_RESEARCH_KEY)) {
+        if (player == null || player.world == null || player.world.isRemote) {
             return;
         }
-        String key = AstralResearchCategoryRegistration.RADIANCE_RESEARCH_KEY;
+        String altarKey = AstralResearchCategoryRegistration.COLORED_ALTAR_RESEARCH_KEY;
+        String radianceKey = AstralResearchCategoryRegistration.RADIANCE_RESEARCH_KEY;
+        if (!isResearchActuallyComplete(player, altarKey)
+                && !hasActionCompleted(player, altarKey)) {
+            return;
+        }
+        if (!hasUnlockedParentResearch(player, radianceKey)) {
+            return;
+        }
         for (int attempt = 0; attempt < 4
-                && !isResearchActuallyComplete(player, key); attempt++) {
-            completeResearchDirect(player, key);
+                && !isResearchActuallyComplete(player, radianceKey); attempt++) {
+            completeResearchDirect(player, radianceKey);
         }
     }
 }

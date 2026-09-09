@@ -40,14 +40,17 @@ public final class AstralResearchGateEvents {
         ItemStack held = player.getHeldItem(event.getHand());
         boolean placingBlock = held != null && !held.isEmpty()
                 && held.getItem() instanceof ItemBlock;
-        boolean targetLocked = !placingBlock
-                && AstralResearchGate.isResearchLocked(
-                        player, event.getWorld(), event.getPos());
+        boolean targetLocked = AstralResearchGate.isResearchLocked(
+                player, event.getWorld(), event.getPos());
         boolean heldLocked = !placingBlock
                 && AstralResearchGate.isResearchLocked(player, held);
         if (targetLocked || heldLocked) {
-            event.setCanceled(true);
-            tellLocked(player);
+            if (placingBlock && targetLocked) {
+                event.setUseBlock(net.minecraftforge.fml.common.eventhandler.Event.Result.DENY);
+            } else {
+                event.setCanceled(true);
+                tellLocked(player);
+            }
         }
     }
 
