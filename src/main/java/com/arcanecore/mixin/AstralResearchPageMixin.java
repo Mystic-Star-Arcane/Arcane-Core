@@ -43,7 +43,11 @@ public abstract class AstralResearchPageMixin {
             thaumcraft.api.research.ResearchEntry entry) {
         if (entry != null) {
             String key = entry.getKey();
-            if (key != null && key.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)) {
+if (key != null && key.startsWith(AstralResearchCategoryRegistration.INVENTORY_REQUIREMENT_PREFIX)) {
+                String localized = AstralResearchCategoryRegistration.localizedRequirementText(key);
+                if (localized != null) return localized;
+            }
+if (key != null && key.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)) {
                 String localized = AstralResearchCategoryRegistration.localizedRequirementText(key);
                 if (localized != null) return localized;
             }

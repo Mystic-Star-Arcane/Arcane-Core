@@ -286,18 +286,30 @@ public final class AstralResearchGate {
         if (stack == null || stack.isEmpty() || stack.getItem() == null) {
             return false;
         }
-        ResourceLocation id = stack.getItem().getRegistryName();
-        String path = id == null ? "" : id.getResourcePath().toLowerCase(Locale.ROOT);
+        net.minecraft.util.ResourceLocation itemId = stack.getItem().getRegistryName();
+        if (itemId == null) {
+            itemId = net.minecraft.item.Item.REGISTRY.getNameForObject(stack.getItem());
+        }
+        net.minecraft.block.Block block = net.minecraft.block.Block.getBlockFromItem(stack.getItem());
+        net.minecraft.util.ResourceLocation blockId = block == null ? null : block.getRegistryName();
+        String itemPath = itemId == null ? "" : itemId.getResourcePath().toLowerCase(Locale.ROOT);
+        String blockPath = blockId == null ? "" : blockId.getResourcePath().toLowerCase(Locale.ROOT);
         String unlocalized = stack.getItem().getUnlocalizedName().toLowerCase(Locale.ROOT);
         String className = stack.getItem().getClass().getName().toLowerCase(Locale.ROOT);
-        if (id != null && !ASTRAL_DOMAIN.equals(id.getResourceDomain())) {
+        boolean marbleName = itemPath.contains("marble")
+                || blockPath.contains("marble")
+                || unlocalized.contains("marble")
+                || className.contains("marble");
+        if (!marbleName) {
             return false;
         }
-        // Astral Sorcery exposes marble as blockmarble metadata in some
-        // versions and as blocksootymarble/sootymarble in others.
-        return path.contains("marble") || path.contains("sootymarble")
-                || unlocalized.contains("marble") || unlocalized.contains("sootymarble")
-                || className.contains("marble");
+        boolean astralRegistry = (itemId != null && ASTRAL_DOMAIN.equals(itemId.getResourceDomain()))
+                || (blockId != null && ASTRAL_DOMAIN.equals(blockId.getResourceDomain()));
+        if (astralRegistry) {
+            return true;
+        }
+        return itemId == null && blockId == null
+                && (unlocalized.contains("astralsorcery") || className.contains("astralsorcery"));
     }
 
     /** Used by crafting-container mixins to keep marble items movable. */

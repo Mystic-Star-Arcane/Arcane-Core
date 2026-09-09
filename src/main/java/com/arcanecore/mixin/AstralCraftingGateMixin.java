@@ -28,6 +28,9 @@ public abstract class AstralCraftingGateMixin {
             return;
         }
         Slot slot = container.inventorySlots.get(slotId);
+        if (slot != null && AstralResearchGate.isUnrestrictedMarbleStack(slot.getStack())) {
+            return;
+        }
         if (!(slot instanceof SlotCrafting)
                 && (slot == null || !slot.getClass().getName().toLowerCase(java.util.Locale.ROOT)
                 .matches(".*(craft|output|result).*"))) {
