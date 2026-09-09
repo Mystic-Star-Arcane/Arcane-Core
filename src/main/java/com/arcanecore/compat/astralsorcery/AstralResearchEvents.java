@@ -49,42 +49,10 @@ public final class AstralResearchEvents {
         if (event == null) {
             return;
         }
-        // ResearchEvent.Research exposes the key directly. The player field is
-        // inherited from ResearchEvent, so walk the class hierarchy instead of
-        // inspecting only ResearchEvent.Research's declared fields.
-        EntityPlayer player = findResearchEventPlayer(event);
-        String key = event.getResearchKey();
-        if (player == null || key == null || player.world == null || player.world.isRemote) {
-            return;
-        }
-        thaumcraft.api.research.ResearchEntry entry =
-                thaumcraft.api.research.ResearchCategories.getResearch(key);
-        if (AstralResearchProgression.isAstralResearch(entry)
-                && AstralResearchProgression.canOpen(player, entry)) {
-            AstralResearchProgression.beginResearch(player, key);
-        }
-    }
-
-    private static EntityPlayer findResearchEventPlayer(ResearchEvent event) {
-        Class<?> type = event.getClass();
-        while (type != null) {
-            for (Field field : type.getDeclaredFields()) {
-                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
-                    continue;
-                }
-                try {
-                    field.setAccessible(true);
-                    Object value = field.get(event);
-                    if (value instanceof EntityPlayer) {
-                        return (EntityPlayer) value;
-                    }
-                } catch (Throwable ignored) {
-                    // Continue through the event's superclass fields.
-                }
-            }
-            type = type.getSuperclass();
-        }
-        return null;
+        // Opening a research page is not completing the research. Native
+        // Thaumcraft handles the page interaction; completion is granted only
+        // by AstralResearchProgression/AstralResearchCraftProgression after
+        // the configured scan or craft action succeeds.
     }
 
 }
