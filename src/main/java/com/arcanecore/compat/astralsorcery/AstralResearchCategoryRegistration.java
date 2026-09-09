@@ -650,6 +650,10 @@ public final class AstralResearchCategoryRegistration {
             return;
         }
         String oldKey = CRAFT_REQUIREMENT_PREFIX + researchKey;
+        // Crystal growth must be an inventory/obtain requirement, never a craft requirement.
+        if (CRYSTAL_GROWTH_RESEARCH_KEY.equals(researchKey)) {
+            oldKey = CRAFT_REQUIREMENT_PREFIX + CRYSTAL_GROWTH_RESEARCH_KEY;
+        }
         String newKey = INVENTORY_REQUIREMENT_PREFIX + researchKey;
         category.research.remove(oldKey);
         category.research.remove(newKey);
