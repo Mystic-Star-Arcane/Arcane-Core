@@ -274,7 +274,7 @@ public abstract class AstralResearchBrowserMixin {
         if (AstralResearchProgression.isAstralResearch(entry) && targetPlayer != null) {
             thaumcraft.api.capabilities.IPlayerKnowledge knowledge =
                     thaumcraft.api.capabilities.ThaumcraftCapabilities.getKnowledge(targetPlayer);
-            if (knowledge.isResearchKnown(key) || knowledge.isResearchComplete(key)) {
+            if (AstralResearchProgression.isResearchUnlocked(targetPlayer, key)) {
                 return true;
             }
         }

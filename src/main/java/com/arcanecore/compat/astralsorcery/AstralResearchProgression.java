@@ -54,7 +54,7 @@ public final class AstralResearchProgression {
         if (isAuxiliaryRequirement(entry.getKey())) return false;
         if (player == null) return false;
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
-        if (knowledge.isResearchKnown(entry.getKey()) || knowledge.isResearchComplete(entry.getKey())) {
+        if (isResearchUnlocked(player, entry.getKey())) {
             return true;
         }
         return hasParentRequisites(player, entry.getKey());

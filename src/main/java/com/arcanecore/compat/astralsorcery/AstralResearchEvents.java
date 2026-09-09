@@ -46,31 +46,45 @@ public final class AstralResearchEvents {
 
     @SubscribeEvent
     public static void unlockDiscoveryWhenClicked(ResearchEvent.Research event) {
-        // Let Thaumcraft perform its normal research action, then make sure
-        // the server-side knowledge state records the Astral entry as started.
-        // The crafting gate reads this same state, so a research that is already
-        // unlocked in the handbook cannot deadlock its own recipe.
-        EntityPlayer player = null;
-        String key = null;
-        try {
-            for (Field field : event.getClass().getDeclaredFields()) {
-                field.setAccessible(true);
-                Object value = field.get(event);
-                if (value instanceof EntityPlayer) {
-                    player = (EntityPlayer) value;
-                } else if (value instanceof String && key == null) {
-                    key = (String) value;
-                }
-            }
-        } catch (Throwable ignored) {
-            // Do not interfere with the native research event on old builds.
+        if (event == null) {
+            return;
         }
-        if (player != null && key != null
-                && AstralResearchProgression.isAstralResearchKey(key)
-                && AstralResearchProgression.canOpen(player,
-                thaumcraft.api.research.ResearchCategories.getResearch(key))) {
+        // ResearchEvent.Research exposes the key directly. The player field is
+        // inherited from ResearchEvent, so walk the class hierarchy instead of
+        // inspecting only ResearchEvent.Research's declared fields.
+        EntityPlayer player = findResearchEventPlayer(event);
+        String key = event.getResearchKey();
+        if (player == null || key == null || player.world == null || player.world.isRemote) {
+            return;
+        }
+        thaumcraft.api.research.ResearchEntry entry =
+                thaumcraft.api.research.ResearchCategories.getResearch(key);
+        if (AstralResearchProgression.isAstralResearch(entry)
+                && AstralResearchProgression.canOpen(player, entry)) {
             AstralResearchProgression.beginResearch(player, key);
         }
+    }
+
+    private static EntityPlayer findResearchEventPlayer(ResearchEvent event) {
+        Class<?> type = event.getClass();
+        while (type != null) {
+            for (Field field : type.getDeclaredFields()) {
+                if (java.lang.reflect.Modifier.isStatic(field.getModifiers())) {
+                    continue;
+                }
+                try {
+                    field.setAccessible(true);
+                    Object value = field.get(event);
+                    if (value instanceof EntityPlayer) {
+                        return (EntityPlayer) value;
+                    }
+                } catch (Throwable ignored) {
+                    // Continue through the event's superclass fields.
+                }
+            }
+            type = type.getSuperclass();
+        }
+        return null;
     }
 
 }
