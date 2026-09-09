@@ -946,4 +946,17 @@ public final class AstralResearchProgression {
                 || className.contains("constellationpaper");
     }
 
+
+    public static void completeRadianceIfReady(EntityPlayer player) {
+        if (player == null || player.world == null || player.world.isRemote
+                || !isResearchActuallyComplete(player,
+                AstralResearchCategoryRegistration.COLORED_ALTAR_RESEARCH_KEY)) {
+            return;
+        }
+        String key = AstralResearchCategoryRegistration.RADIANCE_RESEARCH_KEY;
+        for (int attempt = 0; attempt < 4
+                && !isResearchActuallyComplete(player, key); attempt++) {
+            completeResearchDirect(player, key);
+        }
+    }
 }

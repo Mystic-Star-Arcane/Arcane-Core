@@ -8,6 +8,7 @@ import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.event.entity.player.EntityItemPickupEvent;
 import net.minecraftforge.event.entity.player.PlayerInteractEvent;
 import net.minecraftforge.fml.common.gameevent.PlayerEvent;
+import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /** Forge event bridge for Astral objects that are not handled by a Mixin. */
@@ -39,11 +40,9 @@ public final class AstralResearchGateEvents {
         ItemStack held = player.getHeldItem(event.getHand());
         boolean placingBlock = held != null && !held.isEmpty()
                 && held.getItem() instanceof ItemBlock;
-        // ItemBlock use is placement, so the held item itself is not gated here.
-        // The block being clicked is always checked separately: otherwise a
-        // player holding any block item could still open a locked Astral GUI.
-        boolean targetLocked = AstralResearchGate.isResearchLocked(
-                player, event.getWorld(), event.getPos());
+        boolean targetLocked = !placingBlock
+                && AstralResearchGate.isResearchLocked(
+                        player, event.getWorld(), event.getPos());
         boolean heldLocked = !placingBlock
                 && AstralResearchGate.isResearchLocked(player, held);
         if (targetLocked || heldLocked) {
@@ -63,6 +62,17 @@ public final class AstralResearchGateEvents {
             event.setCanceled(true);
             tellLocked(player);
         }
+    }
+
+    @SubscribeEvent
+    public void onPlayerTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || event.player == null
+                || event.player.world == null || event.player.world.isRemote
+                || event.player.ticksExisted % 10 != 0) {
+            return;
+        }
+        AstralResearchCraftProgression.updateInventoryRequirements(event.player);
+        AstralResearchProgression.completeRadianceIfReady(event.player);
     }
 
     private void tellLocked(EntityPlayer player) {

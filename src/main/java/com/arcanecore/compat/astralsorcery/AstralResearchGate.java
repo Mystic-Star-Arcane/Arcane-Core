@@ -58,6 +58,7 @@ public final class AstralResearchGate {
         addExplicit("astralsorcery:itemconstellationpaper", "RESEARCHCPAPERNAME");
         addExplicit("astralsorcery:itemwand", "RESEARCHWANDNAME");
         addExplicit("astralsorcery:blockaltar", "RESEARCHALTAR1NAME");
+        addExplicit("astralsorcery:blockaltar:3", "RESEARCHALTAR4NAME");
         WAND_AUGMENT_RESEARCH.put("astralsorcery.constellation.armara", "RESEARCHATT_WAND_ARMARANAME");
         WAND_AUGMENT_RESEARCH.put("astralsorcery.constellation.vicio", "RESEARCHATT_WAND_VICIONAME");
         WAND_AUGMENT_RESEARCH.put("astralsorcery.constellation.discidia", "RESEARCHATT_WAND_DISCIDIANAME");
@@ -85,7 +86,8 @@ public final class AstralResearchGate {
 
     /** Gate for using an Astral item: prerequisite and its own research. */
     public static boolean isResearchUseLocked(EntityPlayer player, ItemStack stack) {
-        if (player == null || !isAstralStack(stack) || !isAstralLoaded()) {
+        if (player == null || !isAstralStack(stack) || !isAstralLoaded()
+                || isMarbleStack(stack)) {
             return false;
         }
         return isUseLockedForKeys(player, resolveResearchKeys(stack));
@@ -100,7 +102,8 @@ public final class AstralResearchGate {
     }
 
     public static boolean isResearchLocked(EntityPlayer player, Block block) {
-        if (player == null || block == null || !isAstralLoaded()) {
+        if (player == null || block == null || !isAstralLoaded()
+                || isMarbleStack(new ItemStack(block, 1, 0))) {
             return false;
         }
         return isUseLockedForKeys(player, resolveResearchKeys(block));
@@ -113,7 +116,7 @@ public final class AstralResearchGate {
         }
         net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
         Block block = state.getBlock();
-        if (block == null) {
+        if (block == null || isMarbleStack(new ItemStack(block, 1, 0))) {
             return false;
         }
         int metadata;
@@ -187,7 +190,11 @@ public final class AstralResearchGate {
         if (!isAstralStack(stack)) {
             return Collections.emptySet();
         }
-        Set<String> result = new LinkedHashSet<>(resolveResearchKeys(registryId(stack)));
+        String stackId = registryId(stack);
+        Set<String> result = resolveResearchKeys(stackId + ":" + stack.getMetadata());
+        if (result.isEmpty()) {
+            result = new LinkedHashSet<>(resolveResearchKeys(stackId));
+        }
         if ("astralsorcery:itemwand".equals(registryId(stack))) {
             String augment = wandAugmentName(stack);
             if (augment != null) {
@@ -272,6 +279,15 @@ public final class AstralResearchGate {
         }
         ResourceLocation id = stack.getItem().getRegistryName();
         return id != null && ASTRAL_DOMAIN.equals(id.getResourceDomain());
+    }
+
+    private static boolean isMarbleStack(ItemStack stack) {
+        if (stack == null || stack.isEmpty() || stack.getItem() == null) {
+            return false;
+        }
+        ResourceLocation id = stack.getItem().getRegistryName();
+        return id != null && ASTRAL_DOMAIN.equals(id.getResourceDomain())
+                && "blockmarble".equals(id.getResourcePath());
     }
 
     private static Set<String> resolveResearchKeys(Block block) {

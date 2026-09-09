@@ -94,7 +94,8 @@ public final class AstralResearchCraftProgression {
         }
         for (String requirement : requirements) {
             if (requirement != null
-                    && requirement.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)) {
+                    && (requirement.startsWith(AstralResearchCategoryRegistration.CRAFT_REQUIREMENT_PREFIX)
+                    || requirement.startsWith(AstralResearchCategoryRegistration.INVENTORY_REQUIREMENT_PREFIX))) {
                 if (AstralResearchCategoryRegistration.isInventoryRequirement(requirement)) {
                     if (!hasInventoryRequirement(player, requirement)) {
                         return false;
@@ -111,13 +112,26 @@ public final class AstralResearchCraftProgression {
         if (player == null || player.world == null || player.world.isRemote) {
             return;
         }
-        String[] requirements = {
-                AstralResearchCategoryRegistration.CRYSTAL_PROPERTY_REQUIREMENT_KEY,
-                AstralResearchCategoryRegistration.STAR_METAL_ORE_REQUIREMENT_KEY
-        };
-        for (String requirement : requirements) {
-            if (hasInventoryRequirement(player, requirement) && !isComplete(player, requirement)) {
-                complete(player, requirement);
+        ResearchCategory category = ResearchCategories.getResearchCategory(
+                AstralResearchCategoryRegistration.CATEGORY);
+        if (category == null || category.research == null) {
+            return;
+        }
+        for (ResearchEntry entry : category.research.values()) {
+            if (entry == null || entry.getStages() == null) {
+                continue;
+            }
+            for (ResearchStage stage : entry.getStages()) {
+                if (stage == null || stage.getResearch() == null) {
+                    continue;
+                }
+                for (String requirement : stage.getResearch()) {
+                    if (AstralResearchCategoryRegistration.isInventoryRequirement(requirement)
+                            && hasInventoryRequirement(player, requirement)
+                            && !isComplete(player, requirement)) {
+                        complete(player, requirement);
+                    }
+                }
             }
         }
     }
@@ -628,22 +642,23 @@ public final class AstralResearchCraftProgression {
     }
 
     private static boolean hasInventoryRequirement(EntityPlayer player, String requirement) {
-        ItemStack expected = AstralResearchCategoryRegistration.craftRequirementIcon(requirement);
-        if (player == null || expected == null || expected.isEmpty()) {
+        if (player == null || requirement == null
+                || !AstralResearchCategoryRegistration.isInventoryRequirement(requirement)) {
             return false;
         }
-        for (ItemStack actual : player.inventory.mainInventory) {
-            if (actual != null && !actual.isEmpty() && ItemStack.areItemsEqual(expected, actual)) {
+        ItemStack required = AstralResearchCategoryRegistration.craftRequirementIcon(requirement);
+        if (required == null || required.isEmpty()) {
+            return false;
+        }
+        for (ItemStack stack : player.inventory.mainInventory) {
+            if (stack != null && !stack.isEmpty()
+                    && ItemStack.areItemsEqual(stack, required)) {
                 return true;
             }
         }
-        for (ItemStack actual : player.inventory.offHandInventory) {
-            if (actual != null && !actual.isEmpty() && ItemStack.areItemsEqual(expected, actual)) {
-                return true;
-            }
-        }
-        for (ItemStack actual : player.inventory.armorInventory) {
-            if (actual != null && !actual.isEmpty() && ItemStack.areItemsEqual(expected, actual)) {
+        for (ItemStack stack : player.inventory.offHandInventory) {
+            if (stack != null && !stack.isEmpty()
+                    && ItemStack.areItemsEqual(stack, required)) {
                 return true;
             }
         }

@@ -38,12 +38,22 @@ public final class AstralResearchCategoryRegistration {
     public static final String CRAFT_WAND_KEY = "ARCANECORE_ASTRAL_CRAFT_RESONATING_WAND";
     public static final String CRAFT_ALTAR_KEY = "ARCANECORE_ASTRAL_CRAFT_ALTAR";
     public static final String CRAFT_REQUIREMENT_PREFIX = "ARCANECORE_ASTRAL_CRAFT_";
+    public static final String INVENTORY_REQUIREMENT_PREFIX = "ARCANECORE_ASTRAL_INVENTORY_";
     public static final String CRYSTAL_PROPERTY_RESEARCH_KEY = "RESEARCHROCK_CRYSTALSNAME";
     public static final String CRYSTAL_PROPERTY_REQUIREMENT_KEY =
-            CRAFT_REQUIREMENT_PREFIX + CRYSTAL_PROPERTY_RESEARCH_KEY;
+            INVENTORY_REQUIREMENT_PREFIX + CRYSTAL_PROPERTY_RESEARCH_KEY;
+    public static final String CRYSTAL_GROWTH_RESEARCH_KEY = "RESEARCHCEL_CRYSTAL_GROWNAME";
+    public static final String CRYSTAL_GROWTH_REQUIREMENT_KEY =
+            INVENTORY_REQUIREMENT_PREFIX + CRYSTAL_GROWTH_RESEARCH_KEY;
     public static final String STAR_METAL_ORE_RESEARCH_KEY = "RESEARCHSTARMETAL_ORENAME";
     public static final String STAR_METAL_ORE_REQUIREMENT_KEY =
-            CRAFT_REQUIREMENT_PREFIX + STAR_METAL_ORE_RESEARCH_KEY;
+            INVENTORY_REQUIREMENT_PREFIX + STAR_METAL_ORE_RESEARCH_KEY;
+    public static final String BLOCK_TRANSFORMATION_RESEARCH_KEY = "RESEARCHTRANSMUTATION_ORESNAME";
+    public static final String BLOCK_TRANSFORMATION_REQUIREMENT_KEY =
+            INVENTORY_REQUIREMENT_PREFIX + BLOCK_TRANSFORMATION_RESEARCH_KEY;
+    public static final String RADIANCE_RESEARCH_KEY =
+            "ASTRALSORCERYJOURNALCLUSTERRADIANCENAME";
+    public static final String COLORED_ALTAR_RESEARCH_KEY = "RESEARCHALTAR4NAME";
     private static final String DATA_PATH = "/assets/arcane_core/astralsorcery.json";
     private static final ResourceLocation CATEGORY_ICON = new ResourceLocation(
             "astralsorcery", "textures/items/tome_astral.png");
@@ -444,8 +454,8 @@ public final class AstralResearchCategoryRegistration {
     }
 
     public static boolean isInventoryRequirement(String researchKey) {
-        return CRYSTAL_PROPERTY_REQUIREMENT_KEY.equals(researchKey)
-                || STAR_METAL_ORE_REQUIREMENT_KEY.equals(researchKey);
+        return researchKey != null
+                && researchKey.startsWith(INVENTORY_REQUIREMENT_PREFIX);
     }
 
     public static String localizedRequirementText(String researchKey) {
@@ -464,7 +474,17 @@ public final class AstralResearchCategoryRegistration {
         return net.minecraft.util.text.translation.I18n.translateToLocal(localizedKey);
     }
 
+    private static boolean isInventoryResearchKey(String researchKey) {
+        return CRYSTAL_PROPERTY_RESEARCH_KEY.equals(researchKey)
+                || CRYSTAL_GROWTH_RESEARCH_KEY.equals(researchKey)
+                || STAR_METAL_ORE_RESEARCH_KEY.equals(researchKey)
+                || BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(researchKey);
+    }
+
     private static String craftRequirementKey(String researchKey) {
+        if (isInventoryResearchKey(researchKey)) {
+            return INVENTORY_REQUIREMENT_PREFIX + researchKey;
+        }
         return CRAFT_REQUIREMENT_PREFIX + researchKey;
     }
 
@@ -483,6 +503,21 @@ public final class AstralResearchCategoryRegistration {
 
         if (CRYSTAL_PROPERTY_RESEARCH_KEY.equals(string(object, "key"))) {
             Item item = Item.getByNameOrId("astralsorcery:itemrockcrystalsimple");
+            if (item != null) {
+                return new ItemStack(item, 1, 0);
+            }
+        }
+        if (CRYSTAL_GROWTH_RESEARCH_KEY.equals(string(object, "key"))) {
+            Item item = Item.getByNameOrId("astralsorcery:itemrockcrystalsimple");
+            if (item != null) {
+                return new ItemStack(item, 1, 0);
+            }
+        }
+        if (BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(string(object, "key"))) {
+            Item item = Item.getByNameOrId("minecraft:magma");
+            if (item == null) {
+                item = Item.getByNameOrId("minecraft:magma_block");
+            }
             if (item != null) {
                 return new ItemStack(item, 1, 0);
             }
@@ -567,7 +602,9 @@ public final class AstralResearchCategoryRegistration {
 
     /** Returns the localized item used by a generated craft requirement. */
     public static ItemStack craftRequirementIcon(String requirementKey) {
-        if (requirementKey == null || !requirementKey.startsWith(CRAFT_REQUIREMENT_PREFIX)) {
+        if (requirementKey == null
+                || (!requirementKey.startsWith(CRAFT_REQUIREMENT_PREFIX)
+                && !requirementKey.startsWith(INVENTORY_REQUIREMENT_PREFIX))) {
             return ItemStack.EMPTY;
         }
         ResearchEntry marker = ResearchCategories.getResearch(requirementKey);
