@@ -518,42 +518,47 @@ public final class AstralResearchProgression {
     }
 
     private static boolean hasUnlockedParentResearch(EntityPlayer player, String key) {
-        if (player == null || key == null) {
-            return false;
-        }
-        ResearchEntry entry = ResearchCategories.getResearch(key);
-        Set<String> parents = new LinkedHashSet<>();
-        if (entry != null && entry.getParents() != null) {
-            java.util.Collections.addAll(parents, entry.getParents());
-        }
         try {
-            parents.addAll(AstralResearchGate.researchParents(key));
-        } catch (Throwable ignored) {
-            // ResearchGate is optional during early registration.
-        }
-        if (parents.isEmpty()) {
-            return true;
-        }
-        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
-        for (String rawParent : parents) {
-            String parent = normalizeResearchKey(rawParent);
-            if (parent.isEmpty()) {
-                continue;
-            }
-            if (parent.charAt(0) == '!') {
-                if (knowledge.isResearchComplete(parent.substring(1))) {
-                    return false;
-                }
-                continue;
-            }
-            // A prerequisite is unlocked only after its own research is
-            // complete. This prevents a completed task from bypassing the
-            // research tree merely because the child page was visible.
-            if (!hasCompletedResearch(player, parent)) {
+            if (player == null || key == null) {
                 return false;
             }
+            ResearchEntry entry = ResearchCategories.getResearch(key);
+            Set<String> parents = new LinkedHashSet<>();
+            if (entry != null && entry.getParents() != null) {
+                java.util.Collections.addAll(parents, entry.getParents());
+            }
+            try {
+                parents.addAll(AstralResearchGate.researchParents(key));
+            } catch (Throwable ignored) {
+                // ResearchGate is optional during early registration.
+            }
+            if (parents.isEmpty()) {
+                return true;
+            }
+            IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+            for (String rawParent : parents) {
+                String parent = normalizeResearchKey(rawParent);
+                if (parent.isEmpty()) {
+                    continue;
+                }
+                if (parent.charAt(0) == '!') {
+                    if (knowledge.isResearchComplete(parent.substring(1))) {
+                        return false;
+                    }
+                    continue;
+                }
+                // A prerequisite is unlocked only after its own research is
+                // complete. This prevents a completed task from bypassing the
+                // research tree merely because the child page was visible.
+                if (!hasCompletedResearch(player, parent)) {
+                    return false;
+                }
+            }
+            return true;
+
+        } catch (java.util.ConcurrentModificationException ignored) {
+            return false;
         }
-        return true;
     }
 
     public static boolean isResearchActuallyComplete(EntityPlayer player, String key) {
