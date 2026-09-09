@@ -20,6 +20,7 @@ import thaumcraft.api.capabilities.IPlayerKnowledge;
 import thaumcraft.api.capabilities.ThaumcraftCapabilities;
 import thaumcraft.api.research.ResearchCategories;
 import thaumcraft.api.research.ResearchEntry;
+import thaumcraft.api.research.ResearchStage;
 import thaumcraft.common.lib.research.ResearchManager;
 
 /** Server-side discovery and progression rules for the Astral Sorcery chapter. */
@@ -286,12 +287,49 @@ public final class AstralResearchProgression {
     }
 
     public static boolean isActionResearch(String key) {
-        return "RESEARCHSHRINESNAME".equals(key)
+        if (key == null) {
+            return false;
+        }
+        // These are the visible research entries whose completion is tied to
+        // an actual in-world action rather than opening the research page.
+        if ("RESEARCHSHRINESNAME".equals(key)
                 || "RESEARCHCPAPERNAME".equals(key)
                 || "RESEARCHMARBLETYPESNAME".equals(key)
                 || "RESEARCHORESNAME".equals(key)
                 || "RESEARCHWANDNAME".equals(key)
-                || "RESEARCHALTAR1NAME".equals(key);
+                || "RESEARCHALTAR1NAME".equals(key)) {
+            return true;
+        }
+
+        // ARCANECORE_ASTRAL_* entries are internal requirement markers. They
+        // are completed by the scan/craft observers and must remain usable by
+        // AstralResearchCraftProgression's marker updates.
+        if (key.startsWith("ARCANECORE_ASTRAL_")) {
+            return false;
+        }
+
+        // Imported Astral entries can have a craft/scan requirement without
+        // being one of the fixed legacy keys above. Protect those visible
+        // entries from Thaumcraft's generic page-click completion as well.
+        try {
+            ResearchEntry entry = ResearchCategories.getResearch(key);
+            if (!isAstralResearch(entry) || entry.getStages() == null) {
+                return false;
+            }
+            for (ResearchStage stage : entry.getStages()) {
+                if (stage == null || stage.getResearch() == null) {
+                    continue;
+                }
+                for (String requirement : stage.getResearch()) {
+                    if (requirement != null && requirement.startsWith("ARCANECORE_ASTRAL_")) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+            // Research registration may not be ready during early startup.
+        }
+        return false;
     }
 
     public static boolean beginResearch(EntityPlayer player, String key) {
@@ -300,6 +338,9 @@ public final class AstralResearchProgression {
             return false;
         }
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge.isResearchKnown(key) || knowledge.getResearchStage(key) >= 1) {
+            return true;
+        }
         knowledge.addResearch(key);
         knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH);
         if (knowledge.getResearchStage(key) < 1) {

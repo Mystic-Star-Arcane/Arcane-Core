@@ -20,7 +20,7 @@ public abstract class AstralResearchManagerMixin {
     private static void arcaneCore$blockActionProgress(EntityPlayer player, String key,
             CallbackInfoReturnable<Boolean> callback) {
         if (AstralResearchProgression.isActionResearch(key)) {
-            callback.setReturnValue(false);
+            callback.setReturnValue(AstralResearchProgression.beginResearch(player, key));
         }
     }
 
@@ -29,7 +29,7 @@ public abstract class AstralResearchManagerMixin {
     private static void arcaneCore$blockActionProgressWithFlag(EntityPlayer player, String key,
             boolean flag, CallbackInfoReturnable<Boolean> callback) {
         if (AstralResearchProgression.isActionResearch(key)) {
-            callback.setReturnValue(false);
+            callback.setReturnValue(AstralResearchProgression.beginResearch(player, key));
         }
     }
 
