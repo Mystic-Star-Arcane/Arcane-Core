@@ -604,25 +604,40 @@ public final class AstralResearchCategoryRegistration {
     }
 
     private static void registerCraftRequirement(String key, ItemStack icon) {
-        if (ResearchCategories.getResearch(key) != null || icon == null || icon.isEmpty()) {
+        if (key == null || icon == null || icon.isEmpty()) {
             return;
         }
-        ResearchEntry marker = new ResearchEntry();
-        marker.setKey(key);
-        marker.setCategory(CATEGORY);
-        marker.setName(isInventoryRequirement(key)
-                ? "arcane_core.astral.inventory_requirement"
-                : "arcane_core.astral.craft_requirement");
-        marker.setDisplayColumn(0);
-        marker.setDisplayRow(0);
-        marker.setMeta(new ResearchEntry.EnumResearchMeta[]{ResearchEntry.EnumResearchMeta.HIDDEN});
-        marker.setIcons(new Object[]{icon.copy()});
-        ResearchStage[] stages = new ResearchStage[2];
-        for (int index = 0; index < stages.length; index++) {
-            stages[index] = new AstralResearchStage(new ArrayList<String>());
+        thaumcraft.api.research.ResearchCategory category =
+                ResearchCategories.getResearchCategory(CATEGORY);
+        if (category == null || category.research == null) {
+            return;
         }
-        marker.setStages(stages);
-        ResearchCategories.getResearchCategory(CATEGORY).research.put(key, marker);
+        ResearchEntry marker = category.research.get(key);
+        if (marker == null) {
+            marker = new ResearchEntry();
+            marker.setKey(key);
+            marker.setCategory(CATEGORY);
+            marker.setDisplayColumn(0);
+            marker.setDisplayRow(0);
+            marker.setMeta(new ResearchEntry.EnumResearchMeta[]{ResearchEntry.EnumResearchMeta.HIDDEN});
+            ResearchStage[] stages = new ResearchStage[2];
+            for (int index = 0; index < stages.length; index++) {
+                stages[index] = new AstralResearchStage(new ArrayList<String>());
+            }
+            marker.setStages(stages);
+            category.research.put(key, marker);
+        }
+        String localizedKey = localizedRequirementKey(key);
+        if (localizedKey == null) {
+            localizedKey = isInventoryRequirement(key)
+                    ? "arcane_core.astral.inventory_requirement"
+                    : "arcane_core.astral.craft_requirement";
+        }
+        // Use the specific key for Star Metal, so Thaumcraft does not render
+        // the generic inventory format string (获取 %s) for transmutation.
+        marker.setName(localizedKey);
+        // Refresh the icon even when an old helper entry already existed.
+        marker.setIcons(new Object[]{icon.copy()});
     }
 
     private static void addCraftRequirement(ResearchEntry entry, String requirementKey) {
