@@ -252,7 +252,7 @@ public final class AstralResearchGate {
 
     private static Boolean queryResearchComplete(EntityPlayer player, String key) {
         try {
-            return AstralResearchProgression.isResearchUnlocked(player, key);
+            return AstralResearchProgression.isResearchAvailable(player, key);
         } catch (Throwable ignored) {
             // Keep the reflection fallback for compatibility with old saves.
         }

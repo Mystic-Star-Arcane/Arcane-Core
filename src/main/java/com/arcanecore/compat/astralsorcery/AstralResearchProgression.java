@@ -444,9 +444,38 @@ public final class AstralResearchProgression {
             return false;
         }
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
-        return knowledge != null && (knowledge.isResearchKnown(key)
+        if (knowledge == null) {
+            return false;
+        }
+        if (hasResearchState(knowledge, key)) {
+            return true;
+        }
+        String normalized = normalizeResearchKey(key);
+        return !normalized.equals(key) && hasResearchState(knowledge, normalized);
+    }
+
+    private static boolean hasResearchState(IPlayerKnowledge knowledge, String key) {
+        return knowledge.isResearchKnown(key)
                 || knowledge.isResearchComplete(key)
-                || knowledge.getResearchStage(key) > 0);
+                || knowledge.getResearchStage(key) > 0;
+    }
+
+    /**
+     * A content prerequisite is available once the parent is known/completed
+     * or the parent research has become openable in the Thaumcraft handbook.
+     * The latter is important for this mod's research flow: an entry can be
+     * unlocked by its parent before the player has opened the entry itself.
+     */
+    public static boolean isResearchAvailable(EntityPlayer player, String key) {
+        if (isResearchUnlocked(player, key)) {
+            return true;
+        }
+        if (player == null || key == null || key.isEmpty()) {
+            return false;
+        }
+        String normalized = normalizeResearchKey(key);
+        ResearchEntry entry = ResearchCategories.getResearch(normalized);
+        return entry != null && canOpen(player, entry);
     }
 
     public static boolean isObservingNightSky(EntityPlayer player) {
