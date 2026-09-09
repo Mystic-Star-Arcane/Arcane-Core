@@ -53,7 +53,7 @@ public final class AstralResearchCraftProgression {
             ItemStack output = findOutputStack(active.getRecipeToCraft(), 0, true,
                     Collections.newSetFromMap(new IdentityHashMap<Object, Boolean>()));
             return output != null && !output.isEmpty()
-                    && AstralResearchGate.isResearchLocked(player, output);
+                    && AstralResearchGate.isResearchCraftingLocked(player, output);
         } catch (Throwable ignored) {
             // A malformed/addon recipe must not stop the altar tick loop.
             return false;

@@ -80,25 +80,49 @@ public final class AstralResearchGate {
     }
 
     public static boolean isResearchLocked(EntityPlayer player, ItemStack stack) {
+        return isResearchUseLocked(player, stack);
+    }
+
+    /** Gate for using an Astral item: prerequisite and its own research. */
+    public static boolean isResearchUseLocked(EntityPlayer player, ItemStack stack) {
         if (player == null || !isAstralStack(stack) || !isAstralLoaded()) {
             return false;
         }
-        return isLockedForKeys(player, resolveResearchKeys(stack));
+        return isUseLockedForKeys(player, resolveResearchKeys(stack));
+    }
+
+    /** Gate for crafting: prerequisite only; the output may complete its own research. */
+    public static boolean isResearchCraftingLocked(EntityPlayer player, ItemStack stack) {
+        if (player == null || !isAstralStack(stack) || !isAstralLoaded()) {
+            return false;
+        }
+        return isPrerequisiteLockedForKeys(player, resolveResearchKeys(stack));
     }
 
     public static boolean isResearchLocked(EntityPlayer player, Block block) {
         if (player == null || block == null || !isAstralLoaded()) {
             return false;
         }
-        return isLockedForKeys(player, resolveResearchKeys(block));
+        return isUseLockedForKeys(player, resolveResearchKeys(block));
     }
 
     public static boolean isResearchLocked(EntityPlayer player, World world,
                                            net.minecraft.util.math.BlockPos pos) {
-        if (world == null || pos == null) {
+        if (player == null || world == null || pos == null || !isAstralLoaded()) {
             return false;
         }
-        return isResearchLocked(player, world.getBlockState(pos).getBlock());
+        net.minecraft.block.state.IBlockState state = world.getBlockState(pos);
+        Block block = state.getBlock();
+        if (block == null) {
+            return false;
+        }
+        int metadata;
+        try {
+            metadata = block.getMetaFromState(state);
+        } catch (Throwable ignored) {
+            metadata = 0;
+        }
+        return isResearchUseLocked(player, new ItemStack(block, 1, metadata));
     }
 
     public static boolean isConstellationPaper(ItemStack stack) {
@@ -121,7 +145,7 @@ public final class AstralResearchGate {
         }
     }
 
-    private static boolean isLockedForKeys(EntityPlayer player, Set<String> keys) {
+    private static boolean isPrerequisiteLockedForKeys(EntityPlayer player, Set<String> keys) {
         if (keys.isEmpty()) {
             return false;
         }
@@ -133,6 +157,29 @@ public final class AstralResearchGate {
             }
         }
         return false;
+    }
+
+    private static boolean isUseLockedForKeys(EntityPlayer player, Set<String> keys) {
+        if (keys.isEmpty()) {
+            return false;
+        }
+        ensureInitialized();
+        for (String key : keys) {
+            if (!prerequisitesComplete(player, key)
+                    || !isResearchCompleteStrict(player, key)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isResearchCompleteStrict(EntityPlayer player, String key) {
+        try {
+            return AstralResearchProgression.isResearchActuallyComplete(player, key);
+        } catch (Throwable ignored) {
+            // Do not fail open when the strict research state cannot be read.
+            return false;
+        }
     }
 
     private static Set<String> resolveResearchKeys(ItemStack stack) {
