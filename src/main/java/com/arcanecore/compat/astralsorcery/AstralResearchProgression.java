@@ -318,6 +318,11 @@ public final class AstralResearchProgression {
                 || "RESEARCHALTAR1NAME".equals(key)) {
             return true;
         }
+        // Each attuned wand research is completed only by crafting the wand
+        // carrying that research's exact AugmentName NBT.
+        if (AstralResearchGate.isWandAugmentResearchKey(key)) {
+            return true;
+        }
 
         // ARCANECORE_ASTRAL_* entries are internal requirement markers. They
         // are completed by the scan/craft observers and must remain usable by
