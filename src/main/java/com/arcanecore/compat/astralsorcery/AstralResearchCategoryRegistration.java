@@ -660,6 +660,19 @@ public final class AstralResearchCategoryRegistration {
         }
         requirements.add(requirementKey);
         stages[0].setResearch(requirements.toArray(new String[requirements.size()]));
+        if (requirementKey != null && requirementKey.contains(BLOCK_TRANSFORMATION_RESEARCH_KEY)) {
+            String[] researchIcons = stages[0].getResearchIcon();
+            if (researchIcons == null || researchIcons.length < requirements.size()) {
+                researchIcons = java.util.Arrays.copyOf(
+                        researchIcons == null ? new String[0] : researchIcons, requirements.size());
+            }
+            for (int index = 0; index < requirements.size(); index++) {
+                if (requirementKey.equals(requirements.get(index))) {
+                    researchIcons[index] = "astralsorcery:itemstarmetal";
+                }
+            }
+            stages[0].setResearchIcon(researchIcons);
+        }
         stages[0].setResearchIcon(new String[requirements.size()]);
     }
 
