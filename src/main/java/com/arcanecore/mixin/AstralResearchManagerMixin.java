@@ -15,39 +15,17 @@ import thaumcraft.common.lib.research.ResearchManager;
  */
 @Mixin(value = ResearchManager.class, remap = false)
 public abstract class AstralResearchManagerMixin {
+    /**
+     * The research GUI uses the one-argument progression method. Native
+     * completion uses the boolean overload internally, so leave that method
+     * untouched; otherwise a real craft/scan completion would be swallowed.
+     */
     @Inject(method = "progressResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;)Z",
             at = @At("HEAD"), cancellable = true)
-    private static void arcaneCore$blockActionProgress(EntityPlayer player, String key,
+    private static void arcaneCore$blockActionPageProgress(EntityPlayer player, String key,
             CallbackInfoReturnable<Boolean> callback) {
         if (AstralResearchProgression.isActionResearch(key)) {
             callback.setReturnValue(AstralResearchProgression.beginResearch(player, key));
-        }
-    }
-
-    @Inject(method = "progressResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;Z)Z",
-            at = @At("HEAD"), cancellable = true)
-    private static void arcaneCore$blockActionProgressWithFlag(EntityPlayer player, String key,
-            boolean flag, CallbackInfoReturnable<Boolean> callback) {
-        if (AstralResearchProgression.isActionResearch(key)) {
-            callback.setReturnValue(AstralResearchProgression.beginResearch(player, key));
-        }
-    }
-
-    @Inject(method = "completeResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;)Z",
-            at = @At("HEAD"), cancellable = true)
-    private static void arcaneCore$blockActionCompletion(EntityPlayer player, String key,
-            CallbackInfoReturnable<Boolean> callback) {
-        if (AstralResearchProgression.isActionResearch(key)) {
-            callback.setReturnValue(false);
-        }
-    }
-
-    @Inject(method = "completeResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;Z)Z",
-            at = @At("HEAD"), cancellable = true)
-    private static void arcaneCore$blockActionCompletionWithFlag(EntityPlayer player, String key,
-            boolean flag, CallbackInfoReturnable<Boolean> callback) {
-        if (AstralResearchProgression.isActionResearch(key)) {
-            callback.setReturnValue(false);
         }
     }
 }
