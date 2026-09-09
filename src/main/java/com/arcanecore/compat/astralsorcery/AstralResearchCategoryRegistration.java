@@ -673,7 +673,7 @@ public final class AstralResearchCategoryRegistration {
                 || CRYSTAL_GROWTH_RESEARCH_KEY.equals(researchKey)) {
             itemId = "astralsorcery:itemrockcrystalsimple";
         } else if (BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(researchKey)) {
-            itemId = "minecraft:magma";
+            itemId = "astralsorcery:itemstarmetal";
             if (Item.getByNameOrId(itemId) == null) {
                 itemId = "minecraft:magma_block";
             }
