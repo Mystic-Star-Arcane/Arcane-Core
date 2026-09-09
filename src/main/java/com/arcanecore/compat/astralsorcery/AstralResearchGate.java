@@ -129,10 +129,10 @@ public final class AstralResearchGate {
             return Collections.emptySet();
         }
         Set<String> result = new LinkedHashSet<>(resolveResearchKeys(registryId(stack)));
-        // An explicit item-to-research mapping is authoritative. The icon
-        // fallback may match several research entries that share an icon;
-        // unioning those entries makes one unrelated locked entry block this
-        // recipe even after its actual prerequisite has been unlocked.
+        // Explicit item mappings are authoritative. A shared icon may match
+        // several research entries; adding all of them would make an unrelated
+        // locked entry block the actual recipe. Use icon matching only when
+        // the item has no explicit research mapping.
         if (result.isEmpty()) {
             try {
                 result.addAll(AstralResearchCraftProgression.researchKeysForStack(stack));
