@@ -449,6 +449,11 @@ public final class AstralResearchProgression {
         if (player == null || player.world == null || player.world.isRemote || key == null) {
             return;
         }
+        // A completed task must not bypass an unfinished prerequisite. Keep
+        // the task marker and retry it after the prerequisite is completed.
+        if (isAstralResearchKey(key) && !hasUnlockedParentResearch(player, key)) {
+            return;
+        }
         // Completing a task is not enough when its visible research is still
         // behind an unfinished prerequisite. The task flag remains stored and
         // will be retried after the prerequisite is unlocked.
@@ -512,7 +517,7 @@ public final class AstralResearchProgression {
             // A prerequisite is unlocked only after its own research is
             // complete. This prevents a completed task from bypassing the
             // research tree merely because the child page was visible.
-            if (!knowledge.isResearchComplete(parent)) {
+            if (!isResearchComplete(player, parent)) {
                 return false;
             }
         }

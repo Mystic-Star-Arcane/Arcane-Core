@@ -55,6 +55,13 @@ public abstract class AstralResearchBrowserMixin {
     @Shadow(remap = false)
     private java.util.LinkedList<ResearchEntry> research;
 
+    @org.spongepowered.asm.mixin.Unique
+    private java.util.LinkedList<ResearchEntry> arcaneCore$allResearch =
+            new java.util.LinkedList<ResearchEntry>();
+
+    @org.spongepowered.asm.mixin.Unique
+    private String arcaneCore$researchSnapshotCategory;
+
     private EntityPlayer arcaneCore$clientPlayer() {
         EntityPlayer clientPlayer = Minecraft.getMinecraft().player;
         return clientPlayer == null ? player : clientPlayer;
@@ -243,9 +250,30 @@ public abstract class AstralResearchBrowserMixin {
             int locX,
             int locY,
             org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
+        arcaneCore$restoreAndFilterResearchList();
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private void arcaneCore$restoreAndFilterResearchList() {
         if (research == null) {
             return;
         }
+        String category = selectedCategory;
+        if (arcaneCore$allResearch.isEmpty()
+                || !java.util.Objects.equals(arcaneCore$researchSnapshotCategory, category)) {
+            // On a category change the live list is the fresh, unfiltered
+            // vanilla list. Take a new snapshot before hiding anything.
+            arcaneCore$allResearch.clear();
+            arcaneCore$allResearch.addAll(research);
+            arcaneCore$researchSnapshotCategory = category;
+        } else {
+            // Rendering removes hidden entries from the live list. Restore
+            // the snapshot so a newly completed prerequisite can reveal the
+            // entry without reopening the research GUI.
+            research.clear();
+            research.addAll(arcaneCore$allResearch);
+        }
+
         java.util.Iterator<ResearchEntry> iterator = research.iterator();
         while (iterator.hasNext()) {
             ResearchEntry entry = iterator.next();
