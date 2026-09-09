@@ -15,7 +15,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 /** Stops a locked Astral result before Container.slotClick removes it. */
 @Mixin(value = Container.class, remap = false)
 public abstract class AstralSlotCraftingGateMixin {
-    @Inject(method = "slotClick", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"slotClick", "func_184996_a"}, at = @At("HEAD"),
+            cancellable = true, remap = false, require = 0)
     private void arcaneCore$blockLockedAstralCraft(int slotId, int dragType,
             ClickType clickType, EntityPlayer player,
             CallbackInfoReturnable<ItemStack> callback) {
