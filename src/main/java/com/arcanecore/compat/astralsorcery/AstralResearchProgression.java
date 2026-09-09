@@ -77,7 +77,8 @@ public final class AstralResearchProgression {
     private static boolean isAuxiliaryRequirement(String key) {
         return key != null
                 && (key.startsWith("ARCANECORE_ASTRAL_SCAN_")
-                || key.startsWith("ARCANECORE_ASTRAL_CRAFT_"));
+                || key.startsWith("ARCANECORE_ASTRAL_CRAFT_")
+                || key.startsWith("ARCANECORE_ASTRAL_INVENTORY_"));
     }
 
     public static void onPlayerTick(EntityPlayer player) {

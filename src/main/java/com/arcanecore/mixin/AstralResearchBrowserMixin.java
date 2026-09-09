@@ -147,6 +147,10 @@ public abstract class AstralResearchBrowserMixin {
     )
     private void arcaneCore$hideLockedIcon(ResearchEntry entry, int iconX, int iconY,
                                            float zLevel, boolean blackAndWhite) {
+        if (entry != null && entry.getKey() != null
+                && entry.getKey().startsWith("ARCANECORE_ASTRAL_")) {
+            return;
+        }
         if (!AstralResearchProgression.shouldRenderIcon(arcaneCore$clientPlayer(), entry)) {
             return;
         }
@@ -285,6 +289,15 @@ public abstract class AstralResearchBrowserMixin {
             // entry without reopening the research GUI.
             research.clear();
             research.addAll(arcaneCore$allResearch);
+        }
+
+        java.util.Iterator<ResearchEntry> auxiliaryIterator = research.iterator();
+        while (auxiliaryIterator.hasNext()) {
+            ResearchEntry entry = auxiliaryIterator.next();
+            if (entry != null && entry.getKey() != null
+                    && entry.getKey().startsWith("ARCANECORE_ASTRAL_")) {
+                auxiliaryIterator.remove();
+            }
         }
 
         java.util.Iterator<ResearchEntry> iterator = research.iterator();
