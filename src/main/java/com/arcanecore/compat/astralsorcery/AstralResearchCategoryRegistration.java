@@ -469,6 +469,11 @@ public final class AstralResearchCategoryRegistration {
     }
 
     private static ItemStack craftRequirementIcon(JsonObject object) {
+        ItemStack attunedWand = AstralResearchGate.attunedWandForResearch(
+                string(object, "key"));
+        if (attunedWand != null && !attunedWand.isEmpty()) {
+            return attunedWand;
+        }
         if (STAR_METAL_ORE_RESEARCH_KEY.equals(string(object, "key"))) {
             Item item = Item.getByNameOrId("astralsorcery:itemstarmetal");
             if (item != null) {

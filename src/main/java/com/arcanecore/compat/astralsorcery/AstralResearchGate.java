@@ -65,7 +65,6 @@ public final class AstralResearchGate {
         WAND_AUGMENT_RESEARCH.put("astralsorcery.constellation.evorsio", "RESEARCHATT_WAND_EVORSIONAME");
         addParent("ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME", "CELESTIALSCANNING");
         addParent("RESEARCHWANDNAME", "ASTRALSORCERYJOURNALCLUSTERDISCOVERYNAME");
-        addParent("RESEARCHATT_WANDSNAME", "RESEARCHWANDNAME");
         addParent("RESEARCHATT_WAND_ARMARANAME", "RESEARCHATT_WANDSNAME");
         addParent("RESEARCHATT_WAND_VICIONAME", "RESEARCHATT_WANDSNAME");
         addParent("RESEARCHATT_WAND_DISCIDIANAME", "RESEARCHATT_WANDSNAME");
@@ -188,6 +187,31 @@ public final class AstralResearchGate {
     public static String wandAugmentResearchKey(ItemStack stack) {
         String augment = wandAugmentName(stack);
         return augment == null ? null : WAND_AUGMENT_RESEARCH.get(augment);
+    }
+
+    /** Builds the exact itemwand stack required by an attunement research. */
+    public static ItemStack attunedWandForResearch(String researchKey) {
+        String augment = null;
+        for (Map.Entry<String, String> entry : WAND_AUGMENT_RESEARCH.entrySet()) {
+            if (entry.getValue().equals(researchKey)) {
+                augment = entry.getKey();
+                break;
+            }
+        }
+        if (augment == null) {
+            return ItemStack.EMPTY;
+        }
+        Item item = Item.getByNameOrId("astralsorcery:itemwand");
+        if (item == null) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack result = new ItemStack(item, 1, 0);
+        NBTTagCompound astral = new NBTTagCompound();
+        astral.setString("AugmentName", augment);
+        NBTTagCompound root = new NBTTagCompound();
+        root.setTag("astralsorcery", astral);
+        result.setTagCompound(root);
+        return result;
     }
 
     public static boolean isWandAugmentResearchKey(String key) {
