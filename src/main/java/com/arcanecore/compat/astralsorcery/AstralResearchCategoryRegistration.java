@@ -453,7 +453,14 @@ public final class AstralResearchCategoryRegistration {
         if (SCAN_SAND_ORE_KEY.equals(researchKey)) return "arcane_core.astral.scan.custom_sand_ore";
         if (CRAFT_WAND_KEY.equals(researchKey)) return "arcane_core.astral.scan.resonating_wand";
         if (CRAFT_ALTAR_KEY.equals(researchKey)) return "arcane_core.astral.scan.altar";
-        if (isInventoryRequirement(researchKey)) return "arcane_core.astral.inventory_requirement";
+        if (isInventoryRequirement(researchKey)) {
+            String baseKey = researchKey.substring(INVENTORY_REQUIREMENT_PREFIX.length());
+            if (BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(baseKey)
+                    || STAR_METAL_ORE_RESEARCH_KEY.equals(baseKey)) {
+                return "arcane_core.astral.inventory_requirement.star_metal";
+            }
+            return "arcane_core.astral.inventory_requirement";
+        }
         if (researchKey != null && researchKey.startsWith(CRAFT_REQUIREMENT_PREFIX)) {
             return "arcane_core.astral.craft_requirement";
         }
