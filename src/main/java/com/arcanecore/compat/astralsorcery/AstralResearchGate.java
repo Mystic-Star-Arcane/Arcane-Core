@@ -290,8 +290,10 @@ public final class AstralResearchGate {
         if (id == null || !ASTRAL_DOMAIN.equals(id.getResourceDomain())) {
             return false;
         }
-        String path = id.getResourcePath();
-        return "blockmarble".equals(path) || "blocksootymarble".equals(path);
+        String path = id.getResourcePath().toLowerCase(Locale.ROOT);
+        // Marble and sooty marble are scan-only materials. Different Astral
+        // builds expose them as blockmarble metadata or separate item paths.
+        return path.contains("marble") || path.contains("sooty");
     }
 
     /** Used by crafting-container mixins to keep marble items movable. */

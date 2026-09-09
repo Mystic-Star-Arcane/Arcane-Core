@@ -220,7 +220,9 @@ public final class AstralResearchCategoryRegistration {
         } catch (Throwable error) {
             System.err.println("[Arcane Core] Failed to repair Astral research entries: " + error.getMessage());
         }
-    }
+            normalizeGeneratedRequirements();
+        sanitizeDiscoveryRequirements();
+}
 
     private static void registerEntries(JsonArray entries) {
         Map<String, JsonObject> byKey = new LinkedHashMap<String, JsonObject>();
