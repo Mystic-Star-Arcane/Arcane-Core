@@ -453,18 +453,39 @@ public final class AstralResearchCategoryRegistration {
         if (SCAN_SAND_ORE_KEY.equals(researchKey)) return "arcane_core.astral.scan.custom_sand_ore";
         if (CRAFT_WAND_KEY.equals(researchKey)) return "arcane_core.astral.scan.resonating_wand";
         if (CRAFT_ALTAR_KEY.equals(researchKey)) return "arcane_core.astral.scan.altar";
-        if (isInventoryRequirement(researchKey)) {
-            String baseKey = researchKey.substring(INVENTORY_REQUIREMENT_PREFIX.length());
-            if (BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(baseKey)
-                    || STAR_METAL_ORE_RESEARCH_KEY.equals(baseKey)) {
-                return "arcane_core.astral.inventory_requirement.star_metal";
-            }
+        String baseKey = arcaneCore$requirementBaseKey(researchKey);
+        if (BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(baseKey)
+                || STAR_METAL_ORE_RESEARCH_KEY.equals(baseKey)) {
+            return "arcane_core.astral.inventory_requirement.star_metal";
+        }
+        if (isInventoryRequirement(researchKey)
+                || CRYSTAL_PROPERTY_RESEARCH_KEY.equals(baseKey)
+                || CRYSTAL_GROWTH_RESEARCH_KEY.equals(baseKey)) {
             return "arcane_core.astral.inventory_requirement";
         }
         if (researchKey != null && researchKey.startsWith(CRAFT_REQUIREMENT_PREFIX)) {
             return "arcane_core.astral.craft_requirement";
         }
         return null;
+    }
+
+    private static String arcaneCore$requirementBaseKey(String researchKey) {
+        if (researchKey == null) {
+            return "";
+        }
+        String key = researchKey.trim();
+        if (key.startsWith("research.")) {
+            key = key.substring("research.".length());
+        }
+        if (key.endsWith(".name")) {
+            key = key.substring(0, key.length() - ".name".length());
+        }
+        if (key.startsWith(INVENTORY_REQUIREMENT_PREFIX)) {
+            key = key.substring(INVENTORY_REQUIREMENT_PREFIX.length());
+        } else if (key.startsWith(CRAFT_REQUIREMENT_PREFIX)) {
+            key = key.substring(CRAFT_REQUIREMENT_PREFIX.length());
+        }
+        return key;
     }
 
     public static boolean isInventoryRequirement(String researchKey) {
@@ -477,9 +498,22 @@ public final class AstralResearchCategoryRegistration {
         if (localizedKey == null) {
             return null;
         }
-        if (isInventoryRequirement(researchKey)
-                || (researchKey != null && researchKey.startsWith(CRAFT_REQUIREMENT_PREFIX))) {
+        String baseKey = arcaneCore$requirementBaseKey(researchKey);
+        boolean starMetal = BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(baseKey)
+                || STAR_METAL_ORE_RESEARCH_KEY.equals(baseKey);
+        if (starMetal) {
+            return net.minecraft.util.text.translation.I18n.translateToLocal(localizedKey);
+        }
+        boolean inventory = isInventoryRequirement(researchKey)
+                || CRYSTAL_PROPERTY_RESEARCH_KEY.equals(baseKey)
+                || CRYSTAL_GROWTH_RESEARCH_KEY.equals(baseKey);
+        boolean craft = researchKey != null
+                && researchKey.startsWith(CRAFT_REQUIREMENT_PREFIX);
+        if (inventory || craft) {
             ItemStack icon = craftRequirementIcon(researchKey);
+            if ((icon == null || icon.isEmpty()) && inventory) {
+                icon = inventoryRequirementIcon(baseKey);
+            }
             if (icon != null && !icon.isEmpty()) {
                 return net.minecraft.util.text.translation.I18n.translateToLocalFormatted(
                         localizedKey, icon.getDisplayName());
@@ -673,17 +707,14 @@ public final class AstralResearchCategoryRegistration {
     }
 
     private static ItemStack inventoryRequirementIcon(String researchKey) {
+        String baseKey = arcaneCore$requirementBaseKey(researchKey);
         String itemId = null;
-        if (STAR_METAL_ORE_RESEARCH_KEY.equals(researchKey)) {
+        if (STAR_METAL_ORE_RESEARCH_KEY.equals(baseKey)
+                || BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(baseKey)) {
             itemId = "astralsorcery:itemstarmetal";
-        } else if (CRYSTAL_PROPERTY_RESEARCH_KEY.equals(researchKey)
-                || CRYSTAL_GROWTH_RESEARCH_KEY.equals(researchKey)) {
+        } else if (CRYSTAL_PROPERTY_RESEARCH_KEY.equals(baseKey)
+                || CRYSTAL_GROWTH_RESEARCH_KEY.equals(baseKey)) {
             itemId = "astralsorcery:itemrockcrystalsimple";
-        } else if (BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(researchKey)) {
-            itemId = "astralsorcery:itemstarmetal";
-            if (Item.getByNameOrId(itemId) == null) {
-                itemId = "minecraft:magma_block";
-            }
         }
         Item item = itemId == null ? null : Item.getByNameOrId(itemId);
         return item == null ? ItemStack.EMPTY : new ItemStack(item, 1, 0);
