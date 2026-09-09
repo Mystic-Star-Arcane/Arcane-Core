@@ -610,6 +610,15 @@ public final class AstralResearchCraftProgression {
                         expected.getItem().getRegistryName().toString())) {
                     return true;
                 }
+                // ItemStack.areItemsEqual intentionally ignores NBT. That is
+                // correct for most research icons, but it would make every
+                // itemwand satisfy all five constellation-wand researches.
+                String expectedWandResearch =
+                        AstralResearchGate.wandAugmentResearchKey(expected);
+                if (expectedWandResearch != null) {
+                    return expectedWandResearch.equals(
+                            AstralResearchGate.wandAugmentResearchKey(crafted));
+                }
                 if (ItemStack.areItemsEqual(expected, crafted)) {
                     return true;
                 }
