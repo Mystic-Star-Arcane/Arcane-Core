@@ -349,6 +349,20 @@ public final class AstralResearchGate {
     }
 
     private static void completeResearch(EntityPlayer player, String key) {
+        // Never use the reflection fallback to bypass Arcane Core's strict
+        // prerequisite/action rules. This also covers a task completed before
+        // its visible research prerequisite was unlocked.
+        if (!prerequisitesComplete(player, key)) {
+            return;
+        }
+        try {
+            if (AstralResearchProgression.isActionResearch(key)
+                    && !AstralResearchProgression.hasActionCompleted(player, key)) {
+                return;
+            }
+        } catch (Throwable ignored) {
+            return;
+        }
         try {
             AstralResearchProgression.completeResearchForGate(player, key);
             return;

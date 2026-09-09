@@ -26,7 +26,6 @@
     "ThermalMachinePlacementMixin",
     "CherryWorldHelperMixin",
     "AstralCraftingGateMixin",
-    "AstralSlotCraftingGateMixin",
       "ThermalUpgradeSlotClickMixin",
       "AstralResearchPageMixin",
       "AstralResearchEntryMixin",

@@ -57,7 +57,7 @@ public final class ArcaneCore {
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
         TimeBottleIntegration.init();
-        net.minecraftforge.fml.common.FMLCommonHandler.instance().bus().register(
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.register(
                 new com.arcanecore.compat.astralsorcery.AstralResearchGateEvents());
         AstralResearchCategoryRegistration.register();
         com.arcanecore.compat.astralsorcery.AstralResearchCategoryRegistration.repairExistingAstralResearch();
