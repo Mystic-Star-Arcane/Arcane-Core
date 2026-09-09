@@ -10,6 +10,37 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(value = GuiResearchPage.class, remap = false)
 public abstract class AstralResearchPageMixin {
+    @org.spongepowered.asm.mixin.injection.Inject(
+            method = "drawRequirements",
+            at = @org.spongepowered.asm.mixin.injection.At("HEAD"),
+            require = 0,
+            remap = false
+    )
+    private void arcaneCore$fixTransmutationRequirementIcon(
+            int x, int mouseX, int mouseY,
+            thaumcraft.api.research.ResearchStage stage,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
+        if (stage == null || stage.getResearch() == null) {
+            return;
+        }
+        String[] requirements = stage.getResearch();
+        String[] icons = stage.getResearchIcon();
+        String[] normalized = icons == null
+                ? new String[requirements.length]
+                : java.util.Arrays.copyOf(icons, Math.max(icons.length, requirements.length));
+        boolean changed = false;
+        for (int index = 0; index < requirements.length; index++) {
+            if (requirements[index] != null
+                    && requirements[index].contains("RESEARCHTRANSMUTATION_ORESNAME")
+                    && !"astralsorcery:itemstarmetal".equals(normalized[index])) {
+                normalized[index] = "astralsorcery:itemstarmetal";
+                changed = true;
+            }
+        }
+        if (changed || icons == null || icons.length < requirements.length) {
+            stage.setResearchIcon(normalized);
+        }
+    }
     @Redirect(
             method = "drawRequirements",
             at = @At(

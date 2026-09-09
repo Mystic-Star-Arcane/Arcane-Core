@@ -562,10 +562,7 @@ public final class AstralResearchCategoryRegistration {
             }
         }
         if (BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(string(object, "key"))) {
-            Item item = Item.getByNameOrId("minecraft:magma");
-            if (item == null) {
-                item = Item.getByNameOrId("minecraft:magma_block");
-            }
+            Item item = Item.getByNameOrId("astralsorcery:itemstarmetal");
             if (item != null) {
                 return new ItemStack(item, 1, 0);
             }
@@ -627,7 +624,13 @@ public final class AstralResearchCategoryRegistration {
             marker.setStages(stages);
             category.research.put(key, marker);
         }
-        String localizedKey = localizedRequirementKey(key);
+        String baseKey = arcaneCore$requirementBaseKey(key);
+        boolean starMetal = key.contains(BLOCK_TRANSFORMATION_RESEARCH_KEY)
+                || BLOCK_TRANSFORMATION_RESEARCH_KEY.equals(baseKey)
+                || STAR_METAL_ORE_RESEARCH_KEY.equals(baseKey);
+        String localizedKey = starMetal
+                ? "arcane_core.astral.inventory_requirement.star_metal"
+                : localizedRequirementKey(key);
         if (localizedKey == null) {
             localizedKey = isInventoryRequirement(key)
                     ? "arcane_core.astral.inventory_requirement"
@@ -637,7 +640,13 @@ public final class AstralResearchCategoryRegistration {
         // the generic inventory format string (获取 %s) for transmutation.
         marker.setName(localizedKey);
         // Refresh the icon even when an old helper entry already existed.
-        marker.setIcons(new Object[]{icon.copy()});
+        ItemStack displayIcon = starMetal
+                ? inventoryRequirementIcon(BLOCK_TRANSFORMATION_RESEARCH_KEY)
+                : icon;
+        if (displayIcon == null || displayIcon.isEmpty()) {
+            displayIcon = icon;
+        }
+        marker.setIcons(new Object[]{displayIcon.copy()});
     }
 
     private static void addCraftRequirement(ResearchEntry entry, String requirementKey) {
