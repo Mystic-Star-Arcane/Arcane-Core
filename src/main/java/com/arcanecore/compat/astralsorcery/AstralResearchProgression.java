@@ -406,7 +406,7 @@ public final class AstralResearchProgression {
                 if (knowledge.isResearchComplete(parent.substring(1))) {
                     return false;
                 }
-            } else if (!knowledge.isResearchComplete(parent)) {
+            } else if (!isResearchAvailable(player, parent)) {
                 return false;
             }
         }
@@ -455,9 +455,22 @@ public final class AstralResearchProgression {
     }
 
     private static boolean hasResearchState(IPlayerKnowledge knowledge, String key) {
-        return knowledge.isResearchKnown(key)
+        if (knowledge.isResearchKnown(key)
                 || knowledge.isResearchComplete(key)
-                || knowledge.getResearchStage(key) > 0;
+                || knowledge.getResearchStage(key) > 0) {
+            return true;
+        }
+        try {
+            IPlayerKnowledge.EnumResearchStatus status = knowledge.getResearchStatus(key);
+            if (status != null) {
+                String name = status.name().toUpperCase(java.util.Locale.ROOT);
+                return !name.contains("UNKNOWN") && !name.contains("NONE")
+                        && !name.contains("UNRESEARCHED");
+            }
+        } catch (Throwable ignored) {
+            // Older knowledge implementations may not expose a useful status.
+        }
+        return false;
     }
 
     /**

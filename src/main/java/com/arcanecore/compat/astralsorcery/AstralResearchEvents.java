@@ -46,8 +46,31 @@ public final class AstralResearchEvents {
 
     @SubscribeEvent
     public static void unlockDiscoveryWhenClicked(ResearchEvent.Research event) {
-        // Intentionally do not cancel ResearchEvent. Vanilla and commands must
-        // be able to unlock entries in the Astral category.
+        // Let Thaumcraft perform its normal research action, then make sure
+        // the server-side knowledge state records the Astral entry as started.
+        // The crafting gate reads this same state, so a research that is already
+        // unlocked in the handbook cannot deadlock its own recipe.
+        EntityPlayer player = null;
+        String key = null;
+        try {
+            for (Field field : event.getClass().getDeclaredFields()) {
+                field.setAccessible(true);
+                Object value = field.get(event);
+                if (value instanceof EntityPlayer) {
+                    player = (EntityPlayer) value;
+                } else if (value instanceof String && key == null) {
+                    key = (String) value;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Do not interfere with the native research event on old builds.
+        }
+        if (player != null && key != null
+                && AstralResearchProgression.isAstralResearchKey(key)
+                && AstralResearchProgression.canOpen(player,
+                thaumcraft.api.research.ResearchCategories.getResearch(key))) {
+            AstralResearchProgression.beginResearch(player, key);
+        }
     }
 
 }
