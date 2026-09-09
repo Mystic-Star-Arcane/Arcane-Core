@@ -30,7 +30,8 @@
       "AstralResearchPageMixin",
       "AstralResearchEntryMixin",
       "ThaumcraftScanningManagerMixin",
-      "AstralActiveCraftingTaskMixin"
+    "AstralActiveCraftingTaskMixin",
+    "AstralResearchManagerMixin"
   ],
   "client": [
     "MekanismThreadUpgradeGuiMixin",
