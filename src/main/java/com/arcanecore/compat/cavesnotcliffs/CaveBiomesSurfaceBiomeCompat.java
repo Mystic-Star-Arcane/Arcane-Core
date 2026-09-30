@@ -216,33 +216,9 @@ public final class CaveBiomesSurfaceBiomeCompat {
             return center;
         }
 
-        // A vertical cave band can cover the center point on high terrain. Resolve
-        // nearby biomes and let the local majority decide the 2-D surface plane.
-        Object[] neighbors = new Object[24];
-        int neighborCount = 0;
-        for (int radius = 4; radius <= 8; radius += 4) {
-            for (int dx = -radius; dx <= radius; dx += 4) {
-                for (int dz = -radius; dz <= radius; dz += 4) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
-                        continue;
-                    }
-                    Object candidate = invokeNativeBiome(
-                            biomeManager, blockX + dx, surfaceY, blockZ + dz);
-                    if (candidate == null || isNativeUndergroundBiome(candidate)) {
-                        candidate = resolveNativeSurfaceClimateBiome(
-                                biomeManager, blockX + dx, surfaceY, blockZ + dz);
-                    }
-                    if (candidate != null && !isNativeUndergroundBiome(candidate)) {
-                        neighbors[neighborCount++] = candidate;
-                    }
-                }
-            }
-        }
-        Object majority = mostCommonNativeBiome(neighbors, neighborCount);
-        if (majority != null) {
-            return majority;
-        }
-
+        // The 3-D sample is inside a cave climate band. Re-sample that exact
+        // climate point with depth fixed to the surface value; horizontal voting
+        // at the same Y just spreads the cave band into the 2-D surface plane.
         Object surfaceBiome = resolveNativeSurfaceClimateBiome(
                 biomeManager, blockX, surfaceY, blockZ);
         if (surfaceBiome != null && !isNativeUndergroundBiome(surfaceBiome)) {
@@ -252,25 +228,6 @@ public final class CaveBiomesSurfaceBiomeCompat {
         // Private Caves layouts may change; never let a cave biome leak into the
         // surface ID even when neither the center nor its neighborhood resolves.
         return nativeBiomeValue("PLAINS");
-    }
-
-    private static Object mostCommonNativeBiome(Object[] candidates, int count) {
-        Object winner = null;
-        int winnerCount = 0;
-        for (int index = 0; index < count; ++index) {
-            Object candidate = candidates[index];
-            int candidateCount = 0;
-            for (int other = 0; other < count; ++other) {
-                if (candidate == candidates[other]) {
-                    candidateCount++;
-                }
-            }
-            if (candidateCount > winnerCount) {
-                winner = candidate;
-                winnerCount = candidateCount;
-            }
-        }
-        return winner;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
