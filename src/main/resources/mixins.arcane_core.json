@@ -21,6 +21,7 @@
     "CavesNotCliffsBiomeMapperMixin",
     "CavesNotCliffsNativeOreGateMixin",
     "CavesNotCliffsSurfaceColumnGenerationMixin",
+    "CavesNotCliffsSurfaceRuleBiomeMixin",
     "CavesNotCliffsNuclearWastelandSurfaceMixin",
     "CavesNotCliffsVillageBiomeMixin",
     "ReidBiomeLookupMixin",

@@ -32,10 +32,16 @@ public abstract class CaveBiomesSurfaceBiomeChunkMixin {
         Chunk chunk = (Chunk) (Object) this;
         int localX = pos.getX() & 15;
         int localZ = pos.getZ() & 15;
-        int surfaceY = chunk.getHeightValue(localX, localZ);
-        if (pos.getY() != 0
-                && (surfaceY <= net.celestiald.cavebiomes.api.WorldHeightAPI.getMinY()
-                || pos.getY() < surfaceY - 1)) {
+        boolean surfaceQuery = pos.getY() == 0
+                || CaveBiomesSurfaceBiomeCompat.isSurfacePosition(chunk, pos);
+        if (!surfaceQuery) {
+            return;
+        }
+        Biome canonical = CaveBiomesSurfaceBiomeCompat.getCanonicalSurfaceBiome(
+                chunk.getWorld(), pos.getX(), pos.getZ());
+        if (canonical != null && !ReidBiomeCompat.isErrorBiome(canonical)
+                && !CaveBiomesSurfaceBiomeCompat.isVirtualCaveBiome(canonical)) {
+            cir.setReturnValue(canonical);
             return;
         }
         Biome stored = ReidBiomeCompat.biomeAt(chunk, localX, localZ);
@@ -59,6 +65,18 @@ public abstract class CaveBiomesSurfaceBiomeChunkMixin {
             return;
         }
         Chunk chunk = (Chunk) (Object) this;
+        boolean surfaceQuery = pos.getY() == 0
+                || CaveBiomesSurfaceBiomeCompat.isSurfacePosition(chunk, pos);
+        if (!surfaceQuery) {
+            return;
+        }
+        Biome canonical = CaveBiomesSurfaceBiomeCompat.getCanonicalSurfaceBiome(
+                chunk.getWorld(), pos.getX(), pos.getZ());
+        if (canonical != null && !ReidBiomeCompat.isErrorBiome(canonical)
+                && !CaveBiomesSurfaceBiomeCompat.isVirtualCaveBiome(canonical)) {
+            cir.setReturnValue(canonical);
+            return;
+        }
         Biome resolved = cir.getReturnValue();
         if (ReidBiomeCompat.isErrorBiome(resolved)) {
             Biome actual = ReidBiomeCompat.biomeAt(chunk,
@@ -70,11 +88,6 @@ public abstract class CaveBiomesSurfaceBiomeChunkMixin {
         }
         if (resolved != null && !ReidBiomeCompat.isErrorBiome(resolved)
                 && !CaveBiomesSurfaceBiomeCompat.isVirtualCaveBiome(resolved)) {
-            return;
-        }
-        boolean surfaceQuery = pos.getY() == 0
-                || CaveBiomesSurfaceBiomeCompat.isSurfacePosition(chunk, pos);
-        if (!surfaceQuery) {
             return;
         }
         Biome repaired = CaveBiomesSurfaceBiomeCompat.recoverSurfaceBiome(

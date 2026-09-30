@@ -211,13 +211,77 @@ public final class CaveBiomesSurfaceBiomeCompat {
         if (biomeManager == null) {
             return null;
         }
+        Object center = invokeNativeBiome(biomeManager, blockX, surfaceY, blockZ);
+        if (center != null && !isNativeUndergroundBiome(center)) {
+            return center;
+        }
+
+        // A vertical cave band can cover the center point on high terrain. Resolve
+        // nearby biomes and let the local majority decide the 2-D surface plane.
+        Object[] neighbors = new Object[24];
+        int neighborCount = 0;
+        for (int radius = 4; radius <= 8; radius += 4) {
+            for (int dx = -radius; dx <= radius; dx += 4) {
+                for (int dz = -radius; dz <= radius; dz += 4) {
+                    if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) {
+                        continue;
+                    }
+                    Object candidate = invokeNativeBiome(
+                            biomeManager, blockX + dx, surfaceY, blockZ + dz);
+                    if (candidate == null || isNativeUndergroundBiome(candidate)) {
+                        candidate = resolveNativeSurfaceClimateBiome(
+                                biomeManager, blockX + dx, surfaceY, blockZ + dz);
+                    }
+                    if (candidate != null && !isNativeUndergroundBiome(candidate)) {
+                        neighbors[neighborCount++] = candidate;
+                    }
+                }
+            }
+        }
+        Object majority = mostCommonNativeBiome(neighbors, neighborCount);
+        if (majority != null) {
+            return majority;
+        }
+
         Object surfaceBiome = resolveNativeSurfaceClimateBiome(
                 biomeManager, blockX, surfaceY, blockZ);
         if (surfaceBiome != null && !isNativeUndergroundBiome(surfaceBiome)) {
             return surfaceBiome;
         }
-        // Keep generation functional if a future Caves version changes its private layout.
-        return invokeNativeBiome(biomeManager, blockX, surfaceY, blockZ);
+
+        // Private Caves layouts may change; never let a cave biome leak into the
+        // surface ID even when neither the center nor its neighborhood resolves.
+        return nativeBiomeValue("PLAINS");
+    }
+
+    private static Object mostCommonNativeBiome(Object[] candidates, int count) {
+        Object winner = null;
+        int winnerCount = 0;
+        for (int index = 0; index < count; ++index) {
+            Object candidate = candidates[index];
+            int candidateCount = 0;
+            for (int other = 0; other < count; ++other) {
+                if (candidate == candidates[other]) {
+                    candidateCount++;
+                }
+            }
+            if (candidateCount > winnerCount) {
+                winner = candidate;
+                winnerCount = candidateCount;
+            }
+        }
+        return winner;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static Object nativeBiomeValue(String name) {
+        try {
+            Class<?> type = Class.forName(
+                    "net.celestiald.cavesnotcliffs.worldgen.v118.V118Biome");
+            return Enum.valueOf((Class) type, name);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static Object resolveNativeSurfaceClimateBiome(Object biomeManager,
@@ -544,18 +608,8 @@ public final class CaveBiomesSurfaceBiomeCompat {
 
     private static Biome resolveCanonicalSurfaceBiome(World world, Chunk chunk,
             int x, int z, int localX, int localZ) {
-        // The final 2-D array is the cheapest and most authoritative result
-        // after Chunk generation. It also preserves modded surface biomes.
-        Biome stored = ReidBiomeCompat.biomeAt(chunk, localX, localZ);
-        if (stored != null && !ReidBiomeCompat.isErrorBiome(stored)
-                && !isVirtualCaveBiome(stored)) {
-            return stored;
-        }
-
-        // Caves' TerrainColumn.surfaceBiomeId is the source used to build the
-        // terrain and is therefore the only value that cannot have been
-        // polluted by a vertical biome lookup. Prefer it over storage written
-        // by compatibility layers or a provider query at an arbitrary Y.
+        // Re-resolve from the native surface column so chunks saved with a
+        // previously polluted 2-D ID do not preserve it across reloads.
         Biome nativeSurface = CavesNotCliffsNativeProjectionCompat
                 .registeredSurfaceBiomeAt(world, x, z);
         Biome projected = CavesNotCliffsNativeProjectionCompat
@@ -566,6 +620,12 @@ public final class CaveBiomesSurfaceBiomeCompat {
         if (nativeSurface != null && !ReidBiomeCompat.isErrorBiome(nativeSurface)
                 && !isVirtualCaveBiome(nativeSurface)) {
             return nativeSurface;
+        }
+
+        Biome stored = ReidBiomeCompat.biomeAt(chunk, localX, localZ);
+        if (stored != null && !ReidBiomeCompat.isErrorBiome(stored)
+                && !isVirtualCaveBiome(stored)) {
+            return stored;
         }
 
         try {
@@ -590,12 +650,18 @@ public final class CaveBiomesSurfaceBiomeCompat {
      */
     public static Biome recoverSurfaceBiome(Chunk chunk, int x, int z,
             Biome resolved) {
-        if (resolved != null && !ReidBiomeCompat.isErrorBiome(resolved)
-                && !isVirtualCaveBiome(resolved)) {
-            return resolved;
-        }
         if (chunk == null
                 || !isReliableSurfaceHeight(chunk.getHeightValue(x & 15, z & 15))) {
+            return resolved;
+        }
+
+        Biome canonical = getCanonicalSurfaceBiome(chunk.getWorld(), x, z);
+        if (canonical != null && !ReidBiomeCompat.isErrorBiome(canonical)
+                && !isVirtualCaveBiome(canonical)) {
+            return canonical;
+        }
+        if (resolved != null && !ReidBiomeCompat.isErrorBiome(resolved)
+                && !isVirtualCaveBiome(resolved)) {
             return resolved;
         }
 

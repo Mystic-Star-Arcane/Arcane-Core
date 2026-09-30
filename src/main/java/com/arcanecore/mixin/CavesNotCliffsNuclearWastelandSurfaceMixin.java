@@ -3,6 +3,7 @@ package com.arcanecore.mixin;
 import com.arcanecore.compat.cavesnotcliffs.CavesNotCliffsNativeProjectionCompat;
 import com.arcanecore.compat.cavesnotcliffs.ReidBiomeCompat;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
@@ -20,7 +21,7 @@ public abstract class CavesNotCliffsNuclearWastelandSurfaceMixin {
     @Inject(
             method = "generateChunk(II)Lnet/minecraft/world/chunk/Chunk;",
             at = @At("RETURN"),
-            require = 0,
+            require = 1,
             remap = false
     )
     private void arcaneCore$restoreNuclearSurface(int chunkX, int chunkZ,
@@ -33,11 +34,6 @@ public abstract class CavesNotCliffsNuclearWastelandSurfaceMixin {
                 .nuclearWastelandTopBlock();
         for (int localX = 0; localX < 16; ++localX) {
             for (int localZ = 0; localZ < 16; ++localZ) {
-                int height = chunk.getHeightValue(localX, localZ);
-                if (height <= net.celestiald.cavebiomes.api.WorldHeightAPI.getMinY()) {
-                    continue;
-                }
-                int surfaceY = height - 1;
                 int blockX = (chunkX << 4) + localX;
                 int blockZ = (chunkZ << 4) + localZ;
                 // The immutable native surface slot is authoritative. Stored
@@ -57,13 +53,19 @@ public abstract class CavesNotCliffsNuclearWastelandSurfaceMixin {
                     continue;
                 }
                 IBlockState top = registeredTop == null ? wasteland.topBlock : registeredTop;
-                BlockPos surface = new BlockPos(blockX, surfaceY, blockZ);
-                IBlockState current = chunk.getBlockState(surface);
-                if (current == null || current.getBlock() == net.minecraft.init.Blocks.AIR
-                        || current.getMaterial().isLiquid() || top.equals(current)) {
+                int minY = net.celestiald.cavebiomes.api.WorldHeightAPI.getMinY();
+                int maxY = net.celestiald.cavebiomes.api.WorldHeightAPI.getMaxY();
+                int surfaceY = chunk.getPrecipitationHeight(
+                        new BlockPos(blockX, minY, blockZ)).getY() - 1;
+                if (surfaceY < minY || surfaceY >= maxY) {
                     continue;
                 }
-                chunk.setBlockState(surface, top);
+                BlockPos surface = new BlockPos(blockX, surfaceY, blockZ);
+                IBlockState current = chunk.getBlockState(surface);
+                if (current != null && current.getBlock() == Blocks.SAND
+                        && !top.equals(current)) {
+                    chunk.setBlockState(surface, top);
+                }
             }
         }
     }

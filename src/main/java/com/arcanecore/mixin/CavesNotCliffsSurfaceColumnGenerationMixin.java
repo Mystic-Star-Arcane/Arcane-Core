@@ -17,7 +17,7 @@ public abstract class CavesNotCliffsSurfaceColumnGenerationMixin {
                     "Lnet/celestiald/cavesnotcliffs/worldgen/v118/V118BiomeManager;getBiome(III)"
                             + "Lnet/celestiald/cavesnotcliffs/worldgen/v118/V118Biome;",
                     ordinal = 0),
-            require = 0, remap = false)
+            require = 1, remap = false)
     @Coerce
     private Object arcaneCore$correctSurfaceSample(@Coerce Object biomeManager,
             int blockX, int surfaceY, int blockZ) {
