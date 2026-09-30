@@ -1,7 +1,6 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.compat.cavesnotcliffs.CaveBiomesSurfaceBiomeCompat;
-import com.arcanecore.compat.cavesnotcliffs.MesaPlateauBiomeGuard;
 import com.arcanecore.compat.cavesnotcliffs.ReidBiomeCompat;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.biome.Biome;
@@ -40,8 +39,6 @@ public abstract class CaveBiomesSurfaceBiomeChunkMixin {
         }
         Biome canonical = CaveBiomesSurfaceBiomeCompat.getCanonicalSurfaceBiome(
                 chunk.getWorld(), pos.getX(), pos.getZ());
-        canonical = MesaPlateauBiomeGuard.filterBiome(chunk.getWorld(),
-                pos.getX(), pos.getZ(), canonical, null);
         if (canonical != null && !ReidBiomeCompat.isErrorBiome(canonical)
                 && !CaveBiomesSurfaceBiomeCompat.isVirtualCaveBiome(canonical)) {
             cir.setReturnValue(canonical);
@@ -75,19 +72,12 @@ public abstract class CaveBiomesSurfaceBiomeChunkMixin {
         }
         Biome canonical = CaveBiomesSurfaceBiomeCompat.getCanonicalSurfaceBiome(
                 chunk.getWorld(), pos.getX(), pos.getZ());
-        canonical = MesaPlateauBiomeGuard.filterBiome(chunk.getWorld(),
-                pos.getX(), pos.getZ(), canonical, null);
         if (canonical != null && !ReidBiomeCompat.isErrorBiome(canonical)
                 && !CaveBiomesSurfaceBiomeCompat.isVirtualCaveBiome(canonical)) {
             cir.setReturnValue(canonical);
             return;
         }
         Biome resolved = cir.getReturnValue();
-        resolved = MesaPlateauBiomeGuard.filterBiome(chunk.getWorld(),
-                pos.getX(), pos.getZ(), resolved, null);
-        if (resolved != cir.getReturnValue()) {
-            cir.setReturnValue(resolved);
-        }
         if (ReidBiomeCompat.isErrorBiome(resolved)) {
             Biome actual = ReidBiomeCompat.biomeAt(chunk,
                     pos.getX() & 15, pos.getZ() & 15);

@@ -52,25 +52,6 @@ public final class MesaPlateauBiomeGuard {
         return filtered == null ? biomes : filtered;
     }
 
-    /**
-     * Applies the same one-way rule to a single surface query. The candidate
-     * is allowed only when a neighboring sample is already Badlands/Mesa;
-     * querying a Plateau F candidate never counts as support.
-     */
-    public static Biome filterBiome(World world, int x, int z, Biome candidate,
-            Biome fallback) {
-        if (!isCavesWorld(world) || !isMesaPlateauF(candidate)
-                || hasBadlandsNeighbor(world, x, z)) {
-            return candidate;
-        }
-        if (fallback != null && !isMesaPlateauF(fallback)
-                && !isBadlandsOrMesa(fallback)) {
-            return fallback;
-        }
-        Biome replacement = fallbackBiome(world, x, z);
-        return replacement == null ? PLAINS : replacement;
-    }
-
     /** Repairs stored surface IDs as a final guard for every Caves chunk-generator path. */
     public static void filterChunk(Chunk chunk) {
         if (chunk == null || !isCavesWorld(chunk.getWorld())) {
@@ -128,57 +109,6 @@ public final class MesaPlateauBiomeGuard {
             }
         }
         return false;
-    }
-
-    private static boolean hasBadlandsNeighbor(World world, int x, int z) {
-        if (world == null || world.getBiomeProvider() == null) {
-            return false;
-        }
-        BiomeProvider provider = world.getBiomeProvider();
-        for (int[] offset : NEIGHBORS) {
-            Biome neighbor = biomeAtWithoutLoading(world,
-                    x + offset[0] * 4, z + offset[1] * 4);
-            if (isBadlandsOrMesa(neighbor)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    private static Biome fallbackBiome(World world, int x, int z) {
-        if (world == null || world.getBiomeProvider() == null) {
-            return null;
-        }
-        BiomeProvider provider = world.getBiomeProvider();
-        Biome[] candidates = new Biome[NEIGHBORS.length];
-        int[] counts = new int[NEIGHBORS.length];
-        int distinct = 0;
-        for (int[] offset : NEIGHBORS) {
-            Biome neighbor = biomeAtWithoutLoading(world,
-                    x + offset[0] * 4, z + offset[1] * 4);
-            if (neighbor == null || isMesaPlateauF(neighbor)) {
-                continue;
-            }
-            int candidate = 0;
-            while (candidate < distinct && candidates[candidate] != neighbor) {
-                ++candidate;
-            }
-            if (candidate == distinct) {
-                candidates[distinct] = neighbor;
-                ++distinct;
-            }
-            ++counts[candidate];
-        }
-        if (distinct == 0) {
-            return null;
-        }
-        int winner = 0;
-        for (int index = 1; index < distinct; ++index) {
-            if (counts[index] > counts[winner]) {
-                winner = index;
-            }
-        }
-        return candidates[winner];
     }
 
     private static Biome fallbackBiome(Biome[] biomes, int width, int height, int length,
