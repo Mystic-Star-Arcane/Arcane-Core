@@ -19,7 +19,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
         remap = false, priority = 1800)
 public abstract class CavesNotCliffsNuclearWastelandSurfaceMixin {
     @Inject(
-            method = "generateChunk(II)Lnet/minecraft/world/chunk/Chunk;",
+            method = {
+                    "generateChunk(II)Lnet/minecraft/world/chunk/Chunk;",
+                    "func_185932_a(II)Lnet/minecraft/world/chunk/Chunk;"
+            },
             at = @At("RETURN"),
             require = 1,
             remap = false
