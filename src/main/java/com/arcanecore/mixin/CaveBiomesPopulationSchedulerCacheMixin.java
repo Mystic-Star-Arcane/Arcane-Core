@@ -91,41 +91,46 @@ public abstract class CaveBiomesPopulationSchedulerCacheMixin {
             }
         }
 
-        // Preserve the original candidateX-then-candidateZ order, but commit
-        // at most one complete population pass per Chunk.populate invocation.
-        // V118ChunkGenerator.populate runs the entire feature pipeline; doing
-        // all ready candidates here makes one server tick pay for a whole
-        // neighborhood and was the dominant source of the observed TPS drop.
-        for (int candidateX = -radius; candidateX <= radius; ++candidateX) {
-            for (int candidateZ = -radius; candidateZ <= radius; ++candidateZ) {
-                int candidateIndex = (candidateZ + scanRadius) * side
-                        + candidateX + scanRadius;
-                Chunk candidate = scratch.chunks[candidateIndex];
-                if (candidate == null || candidate.isTerrainPopulated()) {
-                    continue;
-                }
-                java.util.Set<Chunk> inProgress = arcaneCore$inProgress.get();
-                if (inProgress.contains(candidate)) {
-                    continue;
-                }
-                int minCol = candidateX - radius + scanRadius;
-                int maxCol = candidateX + radius + scanRadius;
-                int minRow = candidateZ - radius + scanRadius;
-                int maxRow = candidateZ + radius + scanRadius;
-                if (arcaneCore$rectangle(scratch.prefix, stride,
-                        minCol, minRow, maxCol, maxRow) == required) {
-                    if (inProgress.add(candidate)) {
-                        try {
-                            // The protected Chunk population entry point runs
-                            // checkLight, the native Caves population pass, and
-                            // Forge GameRegistry world generators in order.
-                            ((ExtendedChunkPopulationAccess) (Object) candidate)
-                                    .cavebiomes$populate(generator);
-                            // Neighboring Chunk.populate calls will drain the
-                            // remaining ready candidates on later ticks.
-                            return true;
-                        } finally {
-                            inProgress.remove(candidate);
+        // The public Chunk.populate call is made once when a chunk enters the
+        // provider. There is no later callback for the other chunks after the
+        // region becomes complete, so leaving ready candidates behind here
+        // strands them with terrainPopulated == false and produces invisible
+        // or permanently incomplete client chunks. Give the triggering chunk
+        // first chance, then drain every other ready candidate in this same
+        // completed region, matching the API scheduler's lifecycle contract.
+        for (int pass = 0; pass < 2; ++pass) {
+            for (int candidateX = -radius; candidateX <= radius; ++candidateX) {
+                for (int candidateZ = -radius; candidateZ <= radius; ++candidateZ) {
+                    boolean current = candidateX == 0 && candidateZ == 0;
+                    if ((pass == 0) != current) {
+                        continue;
+                    }
+                    int candidateIndex = (candidateZ + scanRadius) * side
+                            + candidateX + scanRadius;
+                    Chunk candidate = scratch.chunks[candidateIndex];
+                    if (candidate == null || candidate.isTerrainPopulated()) {
+                        continue;
+                    }
+                    java.util.Set<Chunk> inProgress = arcaneCore$inProgress.get();
+                    if (inProgress.contains(candidate)) {
+                        continue;
+                    }
+                    int minCol = candidateX - radius + scanRadius;
+                    int maxCol = candidateX + radius + scanRadius;
+                    int minRow = candidateZ - radius + scanRadius;
+                    int maxRow = candidateZ + radius + scanRadius;
+                    if (arcaneCore$rectangle(scratch.prefix, stride,
+                            minCol, minRow, maxCol, maxRow) == required) {
+                        if (inProgress.add(candidate)) {
+                            try {
+                                // The protected Chunk population entry point runs
+                                // checkLight, the native Caves population pass, and
+                                // Forge GameRegistry world generators in order.
+                                ((ExtendedChunkPopulationAccess) (Object) candidate)
+                                        .cavebiomes$populate(generator);
+                            } finally {
+                                inProgress.remove(candidate);
+                            }
                         }
                     }
                 }
