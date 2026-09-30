@@ -8,7 +8,11 @@ import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 
 import java.util.BitSet;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -22,8 +26,8 @@ public final class CaveBiomesSurfaceBiomeCompat {
     private static final int GENERATED_MAX_Y = 319;
     private static final int GENERATED_COLUMN_AREA = 16 * 16;
     private static final int GENERATED_HEIGHT = GENERATED_MAX_Y - GENERATED_MIN_Y + 1;
-    private static final int[] SURFACE_BIOME_SEARCH_OFFSETS =
-            new int[] {4, 8, 16, 32, 64, 128, 192};
+    private static final String CAVES_CLIMATE_SAMPLER =
+            "net.celestiald.cavesnotcliffs.worldgen.v118.V118ClimateSampler";
     private static final ThreadLocal<GeneratedSurfaceColumn> GENERATED_SURFACE =
             new ThreadLocal<GeneratedSurfaceColumn>() {
                 @Override
@@ -36,6 +40,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
             new ConcurrentHashMap<Integer, Boolean>();
     private static final Map<Class<?>, Method> NATIVE_BIOME_METHODS =
             new ConcurrentHashMap<Class<?>, Method>();
+    private static volatile NativeSurfaceClimateAccess NATIVE_SURFACE_CLIMATE_ACCESS;
     private static final Map<Chunk, SurfaceBiomeCache> SURFACE_BIOME_CACHE =
             new WeakHashMap<Chunk, SurfaceBiomeCache>();
 
@@ -200,57 +205,46 @@ public final class CaveBiomesSurfaceBiomeCompat {
         return result;
     }
 
-    /**
-     * Returns the native biome used for a generated surface cell.
-     *
-     * <p>The terrain generator asks the 3-D biome manager at the solid
-     * surface height. That height is not a valid 2-D surface climate sample:
-     * the 1.18 underground parameter range can win at exactly that Y. Keep
-     * the original query, but if it returns an underground native entry,
-     * search the nearest vertical samples for the corresponding surface
-     * entry. This method is called only for the 256 surface cells while a
-     * terrain column is being generated, never from ordinary block queries.</p>
-     */
+    /** Resolves the surface climate without allowing the vertical cave depth band to win. */
     public static Object resolveNativeSurfaceBiome(Object biomeManager,
             int blockX, int surfaceY, int blockZ) {
         if (biomeManager == null) {
             return null;
         }
-        // The terrain column already knows its final solid height. That sample
-        // is the only authoritative surface coordinate; sampling the fixed
-        // sea-level band first can select a cave biome or an unrelated ocean,
-        // river, or desert climate from the same X/Z column.
-        Object generatedSurface = invokeNativeBiome(biomeManager, blockX, surfaceY, blockZ);
-        if (generatedSurface != null && !isNativeUndergroundBiome(generatedSurface)) {
-            return generatedSurface;
+        Object surfaceBiome = resolveNativeSurfaceClimateBiome(
+                biomeManager, blockX, surfaceY, blockZ);
+        if (surfaceBiome != null && !isNativeUndergroundBiome(surfaceBiome)) {
+            return surfaceBiome;
         }
+        // Keep generation functional if a future Caves version changes its private layout.
+        return invokeNativeBiome(biomeManager, blockX, surfaceY, blockZ);
+    }
 
-        // Only use a nearby vertical sample when both authoritative samples
-        // are cave entries. Search around the generated surface, not around
-        // y=64, so a fallback cannot jump into a different climate column.
-        if (generatedSurface != null) {
-            for (int offset : SURFACE_BIOME_SEARCH_OFFSETS) {
-                int above = surfaceY + offset;
-                if (above >= GENERATED_MIN_Y && above <= GENERATED_MAX_Y) {
-                    Object candidate = invokeNativeBiome(biomeManager, blockX, above, blockZ);
-                    if (candidate != null && !isNativeUndergroundBiome(candidate)) {
-                        return candidate;
-                    }
-                }
-                int below = surfaceY - offset;
-                if (below >= GENERATED_MIN_Y && below <= GENERATED_MAX_Y) {
-                    Object candidate = invokeNativeBiome(biomeManager, blockX, below, blockZ);
-                    if (candidate != null && !isNativeUndergroundBiome(candidate)) {
-                        return candidate;
-                    }
-                }
+    private static Object resolveNativeSurfaceClimateBiome(Object biomeManager,
+            int blockX, int surfaceY, int blockZ) {
+        try {
+            NativeSurfaceClimateAccess access = getNativeSurfaceClimateAccess(biomeManager);
+            return access == null ? null
+                    : access.resolveSurfaceBiome(biomeManager, blockX, surfaceY, blockZ);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static NativeSurfaceClimateAccess getNativeSurfaceClimateAccess(Object biomeManager)
+            throws ReflectiveOperationException {
+        NativeSurfaceClimateAccess access = NATIVE_SURFACE_CLIMATE_ACCESS;
+        if (access != null && access.managerType == biomeManager.getClass()) {
+            return access;
+        }
+        synchronized (CaveBiomesSurfaceBiomeCompat.class) {
+            access = NATIVE_SURFACE_CLIMATE_ACCESS;
+            if (access == null || access.managerType != biomeManager.getClass()) {
+                access = new NativeSurfaceClimateAccess(biomeManager);
+                NATIVE_SURFACE_CLIMATE_ACCESS = access;
             }
         }
-        // Never replace a valid native result with null after reflection. If
-        // the generated surface itself is a cave entry and no nearby surface
-        // climate exists, retaining it is safer than jumping to y=64, which
-        // belongs to a different vertical layer in the same column.
-        return generatedSurface;
+        return access;
     }
 
     private static Object invokeNativeBiome(Object biomeManager,
@@ -292,6 +286,206 @@ public final class CaveBiomesSurfaceBiomeCompat {
         }
         String name = ((Enum<?>) biome).name();
         return "LUSH_CAVES".equals(name) || "DRIPSTONE_CAVES".equals(name);
+    }
+
+    /** Cached reflective bridge to Caves' quart climate sampler and surface-only index. */
+    private static final class NativeSurfaceClimateAccess {
+        private final Class<?> managerType;
+        private final Field managerSource;
+        private final Field managerSeed;
+        private final Field capturedSampler;
+        private final Field samplerBiomeTable;
+        private final Method samplerSampleQuart;
+        private final Method biomeTableEntries;
+        private final Method entryValue;
+        private final Constructor<?> targetPointConstructor;
+        private final Method targetTemperature;
+        private final Method targetHumidity;
+        private final Method targetContinentalness;
+        private final Method targetErosion;
+        private final Method targetWeirdness;
+        private final Constructor<?> parameterListConstructor;
+        private final Method parameterListFindValue;
+        private volatile Object surfaceBiomeIndex;
+
+        private NativeSurfaceClimateAccess(Object biomeManager)
+                throws ReflectiveOperationException {
+            managerType = biomeManager.getClass();
+            managerSource = accessibleField(managerType, "source");
+            managerSeed = accessibleField(managerType, "biomeZoomSeed");
+
+            ClassLoader loader = managerType.getClassLoader();
+            Class<?> samplerType = Class.forName(CAVES_CLIMATE_SAMPLER, false, loader);
+            Object source = managerSource.get(biomeManager);
+            capturedSampler = capturedField(source.getClass(), samplerType);
+            samplerBiomeTable = accessibleField(samplerType, "biomeTable");
+            samplerSampleQuart = samplerType.getDeclaredMethod(
+                    "sampleQuart", int.class, int.class, int.class);
+            samplerSampleQuart.setAccessible(true);
+
+            Class<?> biomeTableType = samplerBiomeTable.getType();
+            biomeTableEntries = biomeTableType.getDeclaredMethod("entries");
+            biomeTableEntries.setAccessible(true);
+
+            Class<?> targetPointType = samplerSampleQuart.getReturnType();
+            targetPointConstructor = targetPointType.getConstructor(long.class, long.class,
+                    long.class, long.class, long.class, long.class);
+            targetTemperature = targetPointType.getMethod("temperature");
+            targetHumidity = targetPointType.getMethod("humidity");
+            targetContinentalness = targetPointType.getMethod("continentalness");
+            targetErosion = targetPointType.getMethod("erosion");
+            targetWeirdness = targetPointType.getMethod("weirdness");
+
+            Field parameterListField = accessibleField(biomeTableType, "parameters");
+            Class<?> parameterListType = parameterListField.getType();
+            parameterListConstructor = parameterListType.getConstructor(List.class);
+            parameterListFindValue = parameterListType.getMethod("findValue", targetPointType);
+
+            Class<?> entryType = Class.forName(
+                    "net.celestiald.cavesnotcliffs.worldgen.v118.Climate$Entry", false, loader);
+            entryValue = entryType.getMethod("value");
+        }
+
+        private Object resolveSurfaceBiome(Object biomeManager,
+                int blockX, int blockY, int blockZ) throws ReflectiveOperationException {
+            Object source = managerSource.get(biomeManager);
+            Object sampler = capturedSampler.get(source);
+            long seed = managerSeed.getLong(biomeManager);
+            int shiftedX = blockX - 2;
+            int shiftedY = blockY - 2;
+            int shiftedZ = blockZ - 2;
+            int quartX = shiftedX >> 2;
+            int quartY = shiftedY >> 2;
+            int quartZ = shiftedZ >> 2;
+            int nearest = nearestCorner(seed, blockX, blockY, blockZ);
+            Object sampledTarget = samplerSampleQuart.invoke(sampler,
+                    quartX + (((nearest & 4) == 0) ? 0 : 1),
+                    quartY + (((nearest & 2) == 0) ? 0 : 1),
+                    quartZ + (((nearest & 1) == 0) ? 0 : 1));
+            Object surfaceTarget = targetPointConstructor.newInstance(
+                    ((Long) targetTemperature.invoke(sampledTarget)).longValue(),
+                    ((Long) targetHumidity.invoke(sampledTarget)).longValue(),
+                    ((Long) targetContinentalness.invoke(sampledTarget)).longValue(),
+                    ((Long) targetErosion.invoke(sampledTarget)).longValue(),
+                    0L,
+                    ((Long) targetWeirdness.invoke(sampledTarget)).longValue());
+            return parameterListFindValue.invoke(getSurfaceBiomeIndex(sampler), surfaceTarget);
+        }
+
+        private Object getSurfaceBiomeIndex(Object sampler) throws ReflectiveOperationException {
+            Object index = surfaceBiomeIndex;
+            if (index != null) {
+                return index;
+            }
+            synchronized (this) {
+                index = surfaceBiomeIndex;
+                if (index == null) {
+                    Object biomeTable = samplerBiomeTable.get(sampler);
+                    List<?> entries = (List<?>) biomeTableEntries.invoke(biomeTable);
+                    List<Object> surfaceEntries = new ArrayList<Object>(entries.size());
+                    for (Object entry : entries) {
+                        if (!isNativeUndergroundBiome(entryValue.invoke(entry))) {
+                            surfaceEntries.add(entry);
+                        }
+                    }
+                    if (surfaceEntries.isEmpty()) {
+                        return null;
+                    }
+                    index = parameterListConstructor.newInstance(surfaceEntries);
+                    surfaceBiomeIndex = index;
+                }
+            }
+            return index;
+        }
+
+        private static Field capturedField(Class<?> sourceType, Class<?> capturedType)
+                throws NoSuchFieldException {
+            for (Class<?> current = sourceType; current != null; current = current.getSuperclass()) {
+                for (Field field : current.getDeclaredFields()) {
+                    if (field.getType() == capturedType) {
+                        field.setAccessible(true);
+                        return field;
+                    }
+                }
+            }
+            throw new NoSuchFieldException("No captured climate sampler in " + sourceType);
+        }
+
+        private static Field accessibleField(Class<?> owner, String name)
+                throws NoSuchFieldException {
+            for (Class<?> current = owner; current != null; current = current.getSuperclass()) {
+                try {
+                    Field field = current.getDeclaredField(name);
+                    field.setAccessible(true);
+                    return field;
+                } catch (NoSuchFieldException ignored) {
+                    // Try the superclass in case Caves moves this state up its hierarchy.
+                }
+            }
+            throw new NoSuchFieldException(owner.getName() + "." + name);
+        }
+
+        private static int nearestCorner(long seed, int blockX, int blockY, int blockZ) {
+            int shiftedX = blockX - 2;
+            int shiftedY = blockY - 2;
+            int shiftedZ = blockZ - 2;
+            int quartX = shiftedX >> 2;
+            int quartY = shiftedY >> 2;
+            int quartZ = shiftedZ >> 2;
+            double fractionX = (shiftedX & 3) / 4.0D;
+            double fractionY = (shiftedY & 3) / 4.0D;
+            double fractionZ = (shiftedZ & 3) / 4.0D;
+            int nearest = 0;
+            double nearestDistance = Double.POSITIVE_INFINITY;
+            for (int corner = 0; corner < 8; ++corner) {
+                boolean lowerX = (corner & 4) == 0;
+                boolean lowerY = (corner & 2) == 0;
+                boolean lowerZ = (corner & 1) == 0;
+                int sampleX = lowerX ? quartX : quartX + 1;
+                int sampleY = lowerY ? quartY : quartY + 1;
+                int sampleZ = lowerZ ? quartZ : quartZ + 1;
+                double distance = fiddledDistance(seed, sampleX, sampleY, sampleZ,
+                        lowerX ? fractionX : fractionX - 1.0D,
+                        lowerY ? fractionY : fractionY - 1.0D,
+                        lowerZ ? fractionZ : fractionZ - 1.0D);
+                if (nearestDistance > distance) {
+                    nearest = corner;
+                    nearestDistance = distance;
+                }
+            }
+            return nearest;
+        }
+
+        private static double fiddledDistance(long seed, int quartX, int quartY, int quartZ,
+                double fractionX, double fractionY, double fractionZ) {
+            long mixed = seed;
+            mixed = next(mixed, quartX);
+            mixed = next(mixed, quartY);
+            mixed = next(mixed, quartZ);
+            mixed = next(mixed, quartX);
+            mixed = next(mixed, quartY);
+            mixed = next(mixed, quartZ);
+            double offsetX = fiddle(mixed);
+            mixed = next(mixed, seed);
+            double offsetY = fiddle(mixed);
+            mixed = next(mixed, seed);
+            double offsetZ = fiddle(mixed);
+            return square(fractionZ + offsetZ) + square(fractionY + offsetY)
+                    + square(fractionX + offsetX);
+        }
+
+        private static long next(long seed, long salt) {
+            return seed * (seed * 6364136223846793005L + 1442695040888963407L) + salt;
+        }
+
+        private static double fiddle(long value) {
+            double unit = Math.floorMod(value >> 24, 1024) / 1024.0D;
+            return (unit - 0.5D) * 0.9D;
+        }
+
+        private static double square(double value) {
+            return value * value;
+        }
     }
 
     /**
