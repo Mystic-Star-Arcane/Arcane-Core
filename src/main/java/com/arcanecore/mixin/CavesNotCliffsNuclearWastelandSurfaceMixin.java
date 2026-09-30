@@ -29,6 +29,8 @@ public abstract class CavesNotCliffsNuclearWastelandSurfaceMixin {
         if (chunk == null) {
             return;
         }
+        IBlockState registeredTop = CavesNotCliffsNativeProjectionCompat
+                .nuclearWastelandTopBlock();
         for (int localX = 0; localX < 16; ++localX) {
             for (int localZ = 0; localZ < 16; ++localZ) {
                 int height = chunk.getHeightValue(localX, localZ);
@@ -38,18 +40,17 @@ public abstract class CavesNotCliffsNuclearWastelandSurfaceMixin {
                 int surfaceY = height - 1;
                 int blockX = (chunkX << 4) + localX;
                 int blockZ = (chunkZ << 4) + localZ;
-                // The completed chunk projection is the cheapest authoritative
-                // surface result. Only fall back to the native column slot when
-                // the extended biome storage is unavailable or not ready yet.
-                Biome stored = ReidBiomeCompat.biomeAt(chunk, localX, localZ);
+                // The immutable native surface slot is authoritative. Stored
+                // biome storage can still contain the old overlay result when
+                // the chunk was produced before the projection table finished
+                // installing, so it must not decide the top block first.
                 Biome wasteland = CavesNotCliffsNativeProjectionCompat
-                        .resolveNuclearWasteland(stored);
+                        .resolveNuclearSurfaceBiome(this, blockX, blockZ, null);
                 if (wasteland == null) {
+                    Biome stored = ReidBiomeCompat.biomeAt(chunk, localX, localZ);
                     wasteland = CavesNotCliffsNativeProjectionCompat
-                            .resolveNuclearSurfaceBiome(this, blockX, blockZ, stored);
+                            .resolveNuclearWasteland(stored);
                 }
-                IBlockState registeredTop = CavesNotCliffsNativeProjectionCompat
-                        .nuclearWastelandTopBlock();
                 if (!CavesNotCliffsNativeProjectionCompat
                         .isNuclearWastelandBiome(wasteland)
                         || (registeredTop == null && wasteland.topBlock == null)) {

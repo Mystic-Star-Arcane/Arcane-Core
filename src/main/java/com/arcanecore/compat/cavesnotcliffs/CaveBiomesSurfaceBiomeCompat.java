@@ -216,18 +216,10 @@ public final class CaveBiomesSurfaceBiomeCompat {
         if (biomeManager == null) {
             return null;
         }
-        // Match the two-dimensional surface projection first. Sampling the
-        // generated surface height unconditionally mixes the depth axis into
-        // the surface array, while accepting a vertical cave result at y=64
-        // lets the fallback search select an unrelated ocean or desert cell.
-        Object surface = invokeNativeBiome(biomeManager, blockX, SURFACE_SAMPLE_Y, blockZ);
-        if (surface != null && !isNativeUndergroundBiome(surface)) {
-            return surface;
-        }
-
-        // If the fixed band is occupied by a vertical cave biome, the actual
-        // generated top is the next authoritative sample. In the normal case
-        // this is one extra lookup and prevents the old ocean/desert leak.
+        // The terrain column already knows its final solid height. That sample
+        // is the only authoritative surface coordinate; sampling the fixed
+        // sea-level band first can select a cave biome or an unrelated ocean,
+        // river, or desert climate from the same X/Z column.
         Object generatedSurface = invokeNativeBiome(biomeManager, blockX, surfaceY, blockZ);
         if (generatedSurface != null && !isNativeUndergroundBiome(generatedSurface)) {
             return generatedSurface;
@@ -254,10 +246,11 @@ public final class CaveBiomesSurfaceBiomeCompat {
                 }
             }
         }
-        // Never replace a valid native result with null after reflection or
-        // a provider boundary failed. The caller can still keep this native
-        // entry; returning null here can crash when it calls ordinal().
-        return generatedSurface != null ? generatedSurface : surface;
+        // Never replace a valid native result with null after reflection. If
+        // the generated surface itself is a cave entry and no nearby surface
+        // climate exists, retaining it is safer than jumping to y=64, which
+        // belongs to a different vertical layer in the same column.
+        return generatedSurface;
     }
 
     private static Object invokeNativeBiome(Object biomeManager,

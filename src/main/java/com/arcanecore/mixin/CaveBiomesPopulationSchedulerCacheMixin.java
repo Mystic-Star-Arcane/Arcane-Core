@@ -91,7 +91,11 @@ public abstract class CaveBiomesPopulationSchedulerCacheMixin {
             }
         }
 
-        // Preserve the original candidateX-then-candidateZ order.
+        // Preserve the original candidateX-then-candidateZ order, but commit
+        // at most one complete population pass per Chunk.populate invocation.
+        // V118ChunkGenerator.populate runs the entire feature pipeline; doing
+        // all ready candidates here makes one server tick pay for a whole
+        // neighborhood and was the dominant source of the observed TPS drop.
         for (int candidateX = -radius; candidateX <= radius; ++candidateX) {
             for (int candidateZ = -radius; candidateZ <= radius; ++candidateZ) {
                 int candidateIndex = (candidateZ + scanRadius) * side
@@ -117,6 +121,9 @@ public abstract class CaveBiomesPopulationSchedulerCacheMixin {
                             // Forge GameRegistry world generators in order.
                             ((ExtendedChunkPopulationAccess) (Object) candidate)
                                     .cavebiomes$populate(generator);
+                            // Neighboring Chunk.populate calls will drain the
+                            // remaining ready candidates on later ticks.
+                            return true;
                         } finally {
                             inProgress.remove(candidate);
                         }

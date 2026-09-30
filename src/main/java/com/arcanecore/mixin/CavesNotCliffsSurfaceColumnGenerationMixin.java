@@ -15,7 +15,8 @@ public abstract class CavesNotCliffsSurfaceColumnGenerationMixin {
             method = "generateUncached(II)Lnet/celestiald/cavesnotcliffs/worldgen/v118/TerrainColumn;",
             at = @At(value = "INVOKE", target =
                     "Lnet/celestiald/cavesnotcliffs/worldgen/v118/V118BiomeManager;getBiome(III)"
-                            + "Lnet/celestiald/cavesnotcliffs/worldgen/v118/V118Biome;"),
+                            + "Lnet/celestiald/cavesnotcliffs/worldgen/v118/V118Biome;",
+                    ordinal = 0),
             require = 0, remap = false)
     @Coerce
     private Object arcaneCore$correctSurfaceSample(@Coerce Object biomeManager,
