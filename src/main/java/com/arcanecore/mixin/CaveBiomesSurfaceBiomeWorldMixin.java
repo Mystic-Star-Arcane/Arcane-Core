@@ -1,6 +1,7 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.compat.cavesnotcliffs.CaveBiomesSurfaceBiomeCompat;
+import com.arcanecore.compat.cavesnotcliffs.MesaPlateauBiomeGuard;
 import com.arcanecore.compat.cavesnotcliffs.ReidBiomeCompat;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -29,6 +30,12 @@ public abstract class CaveBiomesSurfaceBiomeWorldMixin {
         }
         World world = (World) (Object) this;
         Biome resolved = cir.getReturnValue();
+        Biome filtered = MesaPlateauBiomeGuard.filterBiome(world, pos.getX(), pos.getZ(),
+                resolved, null);
+        if (filtered != resolved) {
+            cir.setReturnValue(filtered);
+            resolved = filtered;
+        }
         if (pos.getY() != 0 && !CaveBiomesSurfaceBiomeCompat.isSurfacePositionIfLoaded(
                 world, pos.getX(), pos.getY(), pos.getZ())) {
             return;
@@ -39,6 +46,8 @@ public abstract class CaveBiomesSurfaceBiomeWorldMixin {
         // result is just as wrong here as a leaked Lush Caves result.
         Biome canonical = CaveBiomesSurfaceBiomeCompat
                 .getCanonicalSurfaceBiome(world, pos.getX(), pos.getZ());
+        canonical = MesaPlateauBiomeGuard.filterBiome(world, pos.getX(), pos.getZ(),
+                canonical, resolved);
         if (canonical != null && !ReidBiomeCompat.isErrorBiome(canonical)
                 && !CaveBiomesSurfaceBiomeCompat.isVirtualCaveBiome(canonical)) {
             cir.setReturnValue(canonical);

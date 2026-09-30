@@ -19,6 +19,7 @@
     "CavesNotCliffsDisableLegacyBiomeProviderOverlayMixin",
     "CavesNotCliffsNativeBiomeDecorationMixin",
     "CavesNotCliffsBiomeMapperMixin",
+    "CavesNotCliffsMesaPlateauFGuardMixin",
     "CavesNotCliffsNativeOreGateMixin",
     "CavesNotCliffsSurfaceColumnGenerationMixin",
     "CavesNotCliffsSurfaceRuleBiomeMixin",
