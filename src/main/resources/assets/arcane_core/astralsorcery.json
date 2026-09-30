@@ -1008,9 +1008,7 @@
         "RESEARCHLINKTOOLNAME",
         "RESEARCHLENSNAME"
       ],
-      "siblings": [
-        "RESEARCHTRANSMUTATION_ORESNAME"
-      ],
+      "siblings": [],
       "meta": [
         "REVERSE",
         "HIDDEN"

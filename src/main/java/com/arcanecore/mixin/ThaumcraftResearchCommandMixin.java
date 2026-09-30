@@ -18,7 +18,7 @@ import thaumcraft.api.research.ResearchCategories;
 import thaumcraft.api.research.ResearchEntry;
 
 /** Expands /tc research so its prerequisite tree is unlocked for testing. */
-@Mixin(targets = "thaumcraft.common.lib.CommandThaumcraft", remap = false)
+@Mixin(value = thaumcraft.common.lib.CommandThaumcraft.class, remap = false)
 public abstract class ThaumcraftResearchCommandMixin {
     @Inject(method = "func_184881_a", at = @At("HEAD"), require = 0, remap = false)
     private void arcaneCore$unlockResearchTree(MinecraftServer server, ICommandSender sender,
@@ -95,4 +95,3 @@ public abstract class ThaumcraftResearchCommandMixin {
         return normalized;
     }
 }
-

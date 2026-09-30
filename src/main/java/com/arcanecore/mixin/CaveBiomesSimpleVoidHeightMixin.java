@@ -20,6 +20,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  */
 @Mixin(value = WorldHeightAPI.class, remap = false)
 public abstract class CaveBiomesSimpleVoidHeightMixin {
+    @Unique
+    private static final ClassValue<Boolean> SIMPLE_VOID_PROVIDER_CACHE = new ClassValue<Boolean>() {
+        @Override
+        protected Boolean computeValue(Class<?> providerType) {
+            return arcaneCore$isSimpleVoidProvider(providerType);
+        }
+    };
+
     private static final String SIMPLE_VOID_PROVIDER =
             "me.modmuss50.svw.world.VoidWorldProvider";
 
@@ -27,10 +35,14 @@ public abstract class CaveBiomesSimpleVoidHeightMixin {
             cancellable = true, remap = false)
     private static void arcaneCore$enableSimpleVoidHeight(
             World world, CallbackInfoReturnable<Boolean> cir) {
-        if (world != null && world.provider != null
-                && arcaneCore$isSimpleVoidProvider(world.provider.getClass())) {
-            cir.setReturnValue(Boolean.TRUE);
+        // This override belongs exclusively to Simple-Void's provider. Every
+        // other dimension, including the Overworld, keeps CaveBiomesAPI's
+        // original result.
+        if (world == null || world.provider == null
+                || !SIMPLE_VOID_PROVIDER_CACHE.get(world.provider.getClass())) {
+            return;
         }
+        cir.setReturnValue(Boolean.TRUE);
     }
 
     @Unique

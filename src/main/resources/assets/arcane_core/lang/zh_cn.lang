@@ -20,4 +20,5 @@ arcane_core.astral.scan.altar=合成星辉合成台
 arcane_core.astral.craft_requirement=合成 %s
 arcane_core.astral.inventory_requirement=获取 %s
 arcane_core.astral.inventory_requirement.star_metal=获取 星辉锭
+arcane_core.astral.scan.star_metal=扫描星辉锭
 arcane_core.astral.research_locked=需要先完成星空学的前置研究

@@ -20,4 +20,5 @@ arcane_core.astral.scan.altar=合成星辉合成台
 arcane_core.astral.craft_requirement=Craft %s
 arcane_core.astral.inventory_requirement=Obtain %s
 arcane_core.astral.inventory_requirement.star_metal=Obtain Star Metal
+arcane_core.astral.scan.star_metal=Scan Star Metal
 arcane_core.astral.research_locked=Complete the prerequisite Astronomy research first

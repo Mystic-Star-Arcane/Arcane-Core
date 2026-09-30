@@ -30,10 +30,18 @@ public abstract class AstralResearchPageMixin {
                 : java.util.Arrays.copyOf(icons, Math.max(icons.length, requirements.length));
         boolean changed = false;
         for (int index = 0; index < requirements.length; index++) {
-            if (requirements[index] != null
-                    && requirements[index].contains("RESEARCHTRANSMUTATION_ORESNAME")
-                    && !"astralsorcery:itemstarmetal".equals(normalized[index])) {
-                normalized[index] = "astralsorcery:itemstarmetal";
+            String requirement = requirements[index];
+            boolean starMetal = requirement != null
+                    && requirement.contains(AstralResearchCategoryRegistration.STAR_METAL_ORE_RESEARCH_KEY);
+            boolean magma = requirement != null
+                    && requirement.contains(AstralResearchCategoryRegistration.BLOCK_TRANSFORMATION_RESEARCH_KEY);
+            String expectedIcon = starMetal
+                    ? AstralResearchCategoryRegistration.STAR_METAL_INGOT_ICON
+                    : magma ? AstralResearchCategoryRegistration.MAGMA_BLOCK_ICON : null;
+            if (expectedIcon != null && !expectedIcon.equals(normalized[index])) {
+                // researchIcon is a texture ResourceLocation, not an item id;
+                // use the native texture of the item represented by the requirement.
+                normalized[index] = expectedIcon;
                 changed = true;
             }
         }

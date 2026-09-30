@@ -40,6 +40,7 @@ public final class AstralResearchProgression {
     private static final String MARBLE_FLAG = "arcane_core_astral_marble";
     private static final String ORE_FLAG = "arcane_core_astral_ore";
     private static final String SAND_ORE_FLAG = "arcane_core_astral_sand_ore";
+    private static final String STAR_METAL_FLAG = "arcane_core_astral_star_metal";
     private static final String WAND_FLAG = "arcane_core_astral_wand";
     private static final String ALTAR_FLAG = "arcane_core_astral_altar";
 
@@ -93,7 +94,8 @@ public final class AstralResearchProgression {
             return;
         }
 
-        AstralResearchCategoryRegistration.ensureLateCraftRequirements();
+        // Research registration is completed during mod initialization. Do
+        // not mutate ResearchCategories while the browser is rendering.
         AstralResearchCraftProgression.updateInventoryRequirements(player);
         normalizeBinaryDiscovery(player);
         completeScanRequirementsFromFlags(player);
@@ -237,6 +239,10 @@ public final class AstralResearchProgression {
             setFlag(player, PAPER_FLAG);
             completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_PAPER_KEY);
         }
+        if (isStarMetal(scanned)) {
+            setFlag(player, STAR_METAL_FLAG);
+            completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_STAR_METAL_KEY);
+        }
     }
 
     private static void observeScannedBlock(EntityPlayer player, BlockPos target) {
@@ -288,6 +294,15 @@ public final class AstralResearchProgression {
 
     private static void tryComplete(EntityPlayer player, String key) {
         if (player == null || player.world == null || player.world.isRemote || key == null) {
+            return;
+        }
+        // The iron-transmutation prerequisite may make the Star Metal entry
+        // available, but it must never complete either the visible research
+        // or its hidden scan marker. Only the real Thaumcraft scan callback
+        // sets STAR_METAL_FLAG.
+        if ((AstralResearchCategoryRegistration.STAR_METAL_RESEARCH_KEY.equals(key)
+                || AstralResearchCategoryRegistration.SCAN_STAR_METAL_KEY.equals(key))
+                && !hasFlag(player, STAR_METAL_FLAG)) {
             return;
         }
         // The action may be observed before the prerequisite research is
@@ -403,10 +418,21 @@ public final class AstralResearchProgression {
         if ("RESEARCHALTAR1NAME".equals(key)) {
             return hasFlag(player, ALTAR_FLAG);
         }
+        if (AstralResearchCategoryRegistration.STAR_METAL_RESEARCH_KEY.equals(key)) {
+            // The Star Metal research is completed only by the native scan
+            // callback. Do not let the generic marker/research check infer
+            // completion merely because its iron-transmutation parent is known.
+            return hasFlag(player, STAR_METAL_FLAG);
+        }
         if (AstralResearchGate.isWandAugmentResearchKey(key)) {
             return hasFlag(player, wandActionFlag(key));
         }
         return hasDynamicActionRequirement(player, key);
+    }
+
+    /** True only after the Star Metal ingot was observed by Thaumcraft's scanner. */
+    public static boolean hasStarMetalScan(EntityPlayer player) {
+        return hasFlag(player, STAR_METAL_FLAG);
     }
 
     private static boolean hasDynamicActionRequirement(EntityPlayer player, String key) {
@@ -472,6 +498,15 @@ public final class AstralResearchProgression {
         if (player == null || player.world == null || player.world.isRemote || key == null) {
             return;
         }
+        if ((AstralResearchCategoryRegistration.STAR_METAL_RESEARCH_KEY.equals(key)
+                || AstralResearchCategoryRegistration.SCAN_STAR_METAL_KEY.equals(key))
+                && !hasFlag(player, STAR_METAL_FLAG)) {
+            return;
+        }
+        // Iron-transmutation only unlocks the Star Metal research as a
+        // prerequisite. Neither the visible research nor its hidden scan
+        // marker may be completed until the Star Metal item was actually
+        // scanned through Thaumcraft's scanning callback.
         // A completed task must not bypass an unfinished prerequisite. Keep
         // the task marker and retry it after the prerequisite is completed.
         if (isAstralResearchKey(key) && !hasUnlockedParentResearch(player, key)) {
@@ -796,6 +831,7 @@ public final class AstralResearchProgression {
         if (hasFlag(player, MARBLE_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_MARBLE_KEY);
         if (hasFlag(player, ORE_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_ORE_KEY);
         if (hasFlag(player, SAND_ORE_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_SAND_ORE_KEY);
+        if (hasFlag(player, STAR_METAL_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.SCAN_STAR_METAL_KEY);
         if (hasFlag(player, WAND_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_WAND_KEY);
         if (hasFlag(player, ALTAR_FLAG)) completeScanRequirement(player, AstralResearchCategoryRegistration.CRAFT_ALTAR_KEY);
     }
@@ -804,9 +840,23 @@ public final class AstralResearchProgression {
         if (player == null || player.world == null || player.world.isRemote || key == null) {
             return;
         }
+        if (AstralResearchCategoryRegistration.SCAN_STAR_METAL_KEY.equals(key)
+                && !hasFlag(player, STAR_METAL_FLAG)) {
+            return;
+        }
         if (!ThaumcraftCapabilities.getKnowledge(player).isResearchComplete(key)) {
             completeResearchDirect(player, key);
         }
+    }
+
+    private static boolean isStarMetal(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            return false;
+        }
+        ItemStack target = AstralResearchCategoryRegistration.craftRequirementIcon(
+                AstralResearchCategoryRegistration.SCAN_STAR_METAL_KEY);
+        return target != null && !target.isEmpty()
+                && thaumcraft.api.ThaumcraftInvHelper.areItemStacksEqualForCrafting(stack, target);
     }
 
     private static boolean hasFlag(EntityPlayer player, String key) {

@@ -1,6 +1,6 @@
 #-------------------------------------------------------------------------------
 # @author Nyonio
-# Copyright 2017-2019
+# Copyright 2026
 # 
 # All rights reserved.
 # Distribution of the software in any form is only allowed with

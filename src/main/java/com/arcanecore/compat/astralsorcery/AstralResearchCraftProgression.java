@@ -84,6 +84,10 @@ public final class AstralResearchCraftProgression {
                 || !AstralResearchCategoryRegistration.CATEGORY.equals(entry.getCategory())) {
             return true;
         }
+        if (AstralResearchCategoryRegistration.STAR_METAL_RESEARCH_KEY.equals(entry.getKey())
+                || AstralResearchCategoryRegistration.SCAN_STAR_METAL_KEY.equals(entry.getKey())) {
+            return AstralResearchProgression.hasStarMetalScan(player);
+        }
         ResearchStage[] stages = entry.getStages();
         if (stages == null || stages.length == 0 || stages[0] == null) {
             return true;
