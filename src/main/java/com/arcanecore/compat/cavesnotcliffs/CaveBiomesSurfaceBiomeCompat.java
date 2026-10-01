@@ -7,6 +7,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.Chunk;
 import net.minecraft.world.chunk.IChunkProvider;
 
+import java.lang.ref.WeakReference;
 import java.util.BitSet;
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
@@ -20,7 +21,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Fast, non-recursive helpers for separating surface and underground biomes. */
 public final class CaveBiomesSurfaceBiomeCompat {
-    /** Caves-Not-Cliffs' fixed 1.18 surface sample layer. */
+    /** Legacy anchor used only for the depth-zero climate projection. */
     public static final int SURFACE_SAMPLE_Y = 64;
     private static final int GENERATED_MIN_Y = -64;
     private static final int GENERATED_MAX_Y = 319;
@@ -28,11 +29,29 @@ public final class CaveBiomesSurfaceBiomeCompat {
     private static final int GENERATED_HEIGHT = GENERATED_MAX_Y - GENERATED_MIN_Y + 1;
     private static final String CAVES_CLIMATE_SAMPLER =
             "net.celestiald.cavesnotcliffs.worldgen.v118.V118ClimateSampler";
+    private static final int SURFACE_VOTE_RADIUS = 4;
+    private static final int SURFACE_CACHE_BITS = 12;
+    private static final int SURFACE_CACHE_SIZE = 1 << SURFACE_CACHE_BITS;
+    private static final int SURFACE_CACHE_MASK = SURFACE_CACHE_SIZE - 1;
     private static final ThreadLocal<GeneratedSurfaceColumn> GENERATED_SURFACE =
             new ThreadLocal<GeneratedSurfaceColumn>() {
                 @Override
                 protected GeneratedSurfaceColumn initialValue() {
                     return new GeneratedSurfaceColumn();
+                }
+            };
+    private static final ThreadLocal<SurfaceVoteCache> SURFACE_VOTE_CACHE =
+            new ThreadLocal<SurfaceVoteCache>() {
+                @Override
+                protected SurfaceVoteCache initialValue() {
+                    return new SurfaceVoteCache();
+                }
+            };
+    private static final ThreadLocal<SurfaceVoteAccumulator> SURFACE_VOTES =
+            new ThreadLocal<SurfaceVoteAccumulator>() {
+                @Override
+                protected SurfaceVoteAccumulator initialValue() {
+                    return new SurfaceVoteAccumulator();
                 }
             };
 
@@ -212,23 +231,22 @@ public final class CaveBiomesSurfaceBiomeCompat {
             return null;
         }
         /*
-         * The climate axes used by Caves' surface table are mostly 2-D, but
-         * V118BiomeManager still performs a 3-D Voronoi lookup. Reusing the
-         * terrain top Y here lets a cave-band Y choose a different horizontal
-         * Voronoi corner, which is how oceans/beaches leak into inland cells.
-         * Use the same sea-level band as V118BiomeProvider, then remove only
-         * the depth axis. This keeps the horizontal climate and Voronoi choice
-         * stable while excluding Lush/Dripstone entries.
-        */
-        Object surfaceBiome = resolveNativeSurfaceClimateBiome(
-                biomeManager, blockX, SURFACE_SAMPLE_Y, blockZ);
+         * Y=64 is not a guaranteed surface layer in Caves-Not-Cliffs: its
+         * vertical climate bands can contain Lush/Dripstone at that height.
+         * Resolve the horizontal climate from a depth-zero table and vote over
+         * the local 3x3 sample instead of trusting one three-dimensional
+         * Voronoi cell. The vote also prevents a single cave-band corner from
+         * changing an entire terrain column to an ocean, beach, or desert.
+         */
+        Object surfaceBiome = resolveNativeSurfaceBiomeVote(
+                biomeManager, blockX, blockZ);
         if (surfaceBiome != null && !isNativeUndergroundBiome(surfaceBiome)) {
             return surfaceBiome;
         }
 
         // Keep an older Caves build usable if its private climate layout is
-        // unavailable to the reflective bridge. The fixed-Y native query is
-        // still preferable to the terrain-top query for the same reason above.
+        // unavailable to the reflective bridge. This is only a compatibility
+        // fallback and can never return an underground candidate.
         Object center = invokeNativeBiome(
                 biomeManager, blockX, SURFACE_SAMPLE_Y, blockZ);
         if (center != null && !isNativeUndergroundBiome(center)) {
@@ -240,23 +258,101 @@ public final class CaveBiomesSurfaceBiomeCompat {
         return nativeBiomeValue("PLAINS");
     }
 
+    private static Object resolveNativeSurfaceBiomeVote(Object biomeManager,
+            int blockX, int blockZ) {
+        NativeSurfaceClimateAccess access;
+        try {
+            access = getNativeSurfaceClimateAccess(biomeManager);
+        } catch (Throwable ignored) {
+            return null;
+        }
+        if (access == null) {
+            return null;
+        }
+
+        SurfaceVoteCache cache = SURFACE_VOTE_CACHE.get();
+        long key = surfaceCacheKey(blockX, blockZ);
+        int slot = surfaceCacheSlot(key);
+        WeakReference<Object> owner = cache.voteOwners[slot];
+        if (owner != null && owner.get() == biomeManager
+                && cache.voteKeys[slot] == key && cache.voteResolved[slot]) {
+            return cache.voteValues[slot];
+        }
+
+        SurfaceVoteAccumulator votes = SURFACE_VOTES.get();
+        votes.clear();
+
+        // Add the center first so a tie remains stable at the queried column.
+        votes.add(resolveNativeSurfaceSample(biomeManager, access,
+                cache, blockX, blockZ));
+        for (int offsetX = -SURFACE_VOTE_RADIUS;
+                offsetX <= SURFACE_VOTE_RADIUS; offsetX += SURFACE_VOTE_RADIUS) {
+            for (int offsetZ = -SURFACE_VOTE_RADIUS;
+                    offsetZ <= SURFACE_VOTE_RADIUS; offsetZ += SURFACE_VOTE_RADIUS) {
+                if (offsetX == 0 && offsetZ == 0) {
+                    continue;
+                }
+                votes.add(resolveNativeSurfaceSample(biomeManager, access,
+                        cache, blockX + offsetX, blockZ + offsetZ));
+            }
+        }
+
+        Object result = votes.best;
+        cache.voteKeys[slot] = key;
+        cache.voteOwners[slot] = new WeakReference<Object>(biomeManager);
+        cache.voteValues[slot] = result;
+        cache.voteResolved[slot] = true;
+        return result;
+    }
+
+    private static Object resolveNativeSurfaceSample(Object biomeManager,
+            NativeSurfaceClimateAccess access, SurfaceVoteCache cache,
+            int blockX, int blockZ) {
+        long key = surfaceCacheKey(blockX, blockZ);
+        int slot = surfaceCacheSlot(key);
+        WeakReference<Object> owner = cache.sampleOwners[slot];
+        if (owner != null && owner.get() == biomeManager
+                && cache.sampleKeys[slot] == key && cache.sampleResolved[slot]) {
+            return cache.sampleValues[slot];
+        }
+
+        Object result = null;
+        try {
+            // The climate point's depth is explicitly replaced with zero by
+            // NativeSurfaceClimateAccess; the Y argument only selects the
+            // horizontal climate sample and is never trusted as a biome ID.
+            result = access.resolveSurfaceBiome(biomeManager,
+                    blockX, SURFACE_SAMPLE_Y, blockZ);
+        } catch (Throwable ignored) {
+            // The caller will use the old native fallback if this bridge is
+            // unavailable in a particular Caves build.
+        }
+        cache.sampleKeys[slot] = key;
+        cache.sampleOwners[slot] = new WeakReference<Object>(biomeManager);
+        cache.sampleValues[slot] = result;
+        cache.sampleResolved[slot] = true;
+        return result;
+    }
+
+    private static long surfaceCacheKey(int blockX, int blockZ) {
+        return (((long) blockX & 0x03ffffffL) << 26)
+                | ((long) blockZ & 0x03ffffffL);
+    }
+
+    private static int surfaceCacheSlot(long key) {
+        long hash = key * -7046029254386353131L;
+        hash ^= hash >>> 33;
+        hash *= -49064778989728563L;
+        hash ^= hash >>> 29;
+        return ((int) hash) & SURFACE_CACHE_MASK;
+    }
+
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static Object nativeBiomeValue(String name) {
         try {
             Class<?> type = Class.forName(
                     "net.celestiald.cavesnotcliffs.worldgen.v118.V118Biome");
             return Enum.valueOf((Class) type, name);
-        } catch (Throwable ignored) {
-            return null;
-        }
-    }
-
-    private static Object resolveNativeSurfaceClimateBiome(Object biomeManager,
-            int blockX, int surfaceY, int blockZ) {
-        try {
-            NativeSurfaceClimateAccess access = getNativeSurfaceClimateAccess(biomeManager);
-            return access == null ? null
-                    : access.resolveSurfaceBiome(biomeManager, blockX, surfaceY, blockZ);
         } catch (Throwable ignored) {
             return null;
         }
@@ -735,6 +831,58 @@ public final class CaveBiomesSurfaceBiomeCompat {
             return stored;
         }
         return resolved;
+    }
+
+    private static final class SurfaceVoteAccumulator {
+        private final Object[] candidates = new Object[9];
+        private final int[] counts = new int[9];
+        private int size;
+        private Object best;
+        private int bestCount;
+
+        private void clear() {
+            size = 0;
+            best = null;
+            bestCount = 0;
+        }
+
+        private void add(Object candidate) {
+            if (candidate == null || isNativeUndergroundBiome(candidate)) {
+                return;
+            }
+            for (int index = 0; index < size; ++index) {
+                if (candidates[index] == candidate) {
+                    int count = ++counts[index];
+                    if (count > bestCount) {
+                        best = candidate;
+                        bestCount = count;
+                    }
+                    return;
+                }
+            }
+            candidates[size] = candidate;
+            counts[size] = 1;
+            ++size;
+            if (best == null) {
+                best = candidate;
+                bestCount = 1;
+            }
+        }
+    }
+
+    private static final class SurfaceVoteCache {
+        private final long[] voteKeys = new long[SURFACE_CACHE_SIZE];
+        private final long[] sampleKeys = new long[SURFACE_CACHE_SIZE];
+        @SuppressWarnings("unchecked")
+        private final WeakReference<Object>[] voteOwners =
+                (WeakReference<Object>[]) new WeakReference<?>[SURFACE_CACHE_SIZE];
+        @SuppressWarnings("unchecked")
+        private final WeakReference<Object>[] sampleOwners =
+                (WeakReference<Object>[]) new WeakReference<?>[SURFACE_CACHE_SIZE];
+        private final Object[] voteValues = new Object[SURFACE_CACHE_SIZE];
+        private final Object[] sampleValues = new Object[SURFACE_CACHE_SIZE];
+        private final boolean[] voteResolved = new boolean[SURFACE_CACHE_SIZE];
+        private final boolean[] sampleResolved = new boolean[SURFACE_CACHE_SIZE];
     }
 
     private static final class GeneratedSurfaceColumn {
