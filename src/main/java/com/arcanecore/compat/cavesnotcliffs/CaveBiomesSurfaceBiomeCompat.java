@@ -21,8 +21,11 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** Fast, non-recursive helpers for separating surface and underground biomes. */
 public final class CaveBiomesSurfaceBiomeCompat {
-    /** Legacy anchor used only for the depth-zero climate projection. */
+    /** Legacy anchor retained for callers compiled against the previous bridge. */
     public static final int SURFACE_SAMPLE_Y = 64;
+    /** Safe climate plane above the Caves-Not-Cliffs underground depth band. */
+    public static final int SURFACE_CLIMATE_Y = 192;
+    private static final int SURFACE_CLIMATE_CLEARANCE = 48;
     private static final int GENERATED_MIN_Y = -64;
     private static final int GENERATED_MAX_Y = 319;
     private static final int GENERATED_COLUMN_AREA = 16 * 16;
@@ -238,8 +241,9 @@ public final class CaveBiomesSurfaceBiomeCompat {
          * Voronoi cell. The vote also prevents a single cave-band corner from
          * changing an entire terrain column to an ocean, beach, or desert.
          */
+        int climateY = surfaceClimateY(surfaceY);
         Object surfaceBiome = resolveNativeSurfaceBiomeVote(
-                biomeManager, blockX, blockZ);
+                biomeManager, blockX, climateY, blockZ);
         if (surfaceBiome != null && !isNativeUndergroundBiome(surfaceBiome)) {
             return surfaceBiome;
         }
@@ -248,7 +252,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
         // unavailable to the reflective bridge. This is only a compatibility
         // fallback and can never return an underground candidate.
         Object center = invokeNativeBiome(
-                biomeManager, blockX, SURFACE_SAMPLE_Y, blockZ);
+                biomeManager, blockX, climateY, blockZ);
         if (center != null && !isNativeUndergroundBiome(center)) {
             return center;
         }
@@ -258,8 +262,22 @@ public final class CaveBiomesSurfaceBiomeCompat {
         return nativeBiomeValue("PLAINS");
     }
 
+    /**
+     * Converts the terrain top into a biome-sampling plane. The actual top is
+     * preferred because the 1.18 Voronoi lookup is three-dimensional, but a
+     * minimum high plane is required when the top happens to sit inside the
+     * Caves underground depth interval (including Y=64).
+     */
+    public static int surfaceClimateY(int surfaceY) {
+        if (surfaceY < GENERATED_MIN_Y || surfaceY > GENERATED_MAX_Y) {
+            return SURFACE_CLIMATE_Y;
+        }
+        return Math.min(GENERATED_MAX_Y,
+                Math.max(SURFACE_CLIMATE_Y, surfaceY + SURFACE_CLIMATE_CLEARANCE));
+    }
+
     private static Object resolveNativeSurfaceBiomeVote(Object biomeManager,
-            int blockX, int blockZ) {
+            int blockX, int climateY, int blockZ) {
         NativeSurfaceClimateAccess access;
         try {
             access = getNativeSurfaceClimateAccess(biomeManager);
@@ -284,7 +302,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
 
         // Add the center first so a tie remains stable at the queried column.
         votes.add(resolveNativeSurfaceSample(biomeManager, access,
-                cache, blockX, blockZ));
+                cache, blockX, climateY, blockZ));
         for (int offsetX = -SURFACE_VOTE_RADIUS;
                 offsetX <= SURFACE_VOTE_RADIUS; offsetX += SURFACE_VOTE_RADIUS) {
             for (int offsetZ = -SURFACE_VOTE_RADIUS;
@@ -293,7 +311,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
                     continue;
                 }
                 votes.add(resolveNativeSurfaceSample(biomeManager, access,
-                        cache, blockX + offsetX, blockZ + offsetZ));
+                        cache, blockX + offsetX, climateY, blockZ + offsetZ));
             }
         }
 
@@ -307,7 +325,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
 
     private static Object resolveNativeSurfaceSample(Object biomeManager,
             NativeSurfaceClimateAccess access, SurfaceVoteCache cache,
-            int blockX, int blockZ) {
+            int blockX, int climateY, int blockZ) {
         long key = surfaceCacheKey(blockX, blockZ);
         int slot = surfaceCacheSlot(key);
         WeakReference<Object> owner = cache.sampleOwners[slot];
@@ -319,10 +337,10 @@ public final class CaveBiomesSurfaceBiomeCompat {
         Object result = null;
         try {
             // The climate point's depth is explicitly replaced with zero by
-            // NativeSurfaceClimateAccess; the Y argument only selects the
-            // horizontal climate sample and is never trusted as a biome ID.
+            // NativeSurfaceClimateAccess. The high Y also keeps the 3-D
+            // Voronoi corner out of a cave band; Y=64 is never used here.
             result = access.resolveSurfaceBiome(biomeManager,
-                    blockX, SURFACE_SAMPLE_Y, blockZ);
+                    blockX, climateY, blockZ);
         } catch (Throwable ignored) {
             // The caller will use the old native fallback if this bridge is
             // unavailable in a particular Caves build.
@@ -671,10 +689,14 @@ public final class CaveBiomesSurfaceBiomeCompat {
 
     private static Biome resolveCanonicalSurfaceBiome(World world, Chunk chunk,
             int x, int z, int localX, int localZ) {
-        // Re-resolve from the fixed-Y native climate source first. This is
-        // independent of a previously saved/polluted TerrainColumn slot.
+        int surfaceY = Math.max(GENERATED_MIN_Y,
+                Math.min(GENERATED_MAX_Y, chunk.getHeightValue(localX, localZ) - 1));
+
+        // Re-resolve from the completed heightmap first. This is independent
+        // of a previously saved/polluted TerrainColumn slot and never assumes
+        // that Y=64 is outside the vertical cave bands.
         Biome nativeClimateSurface = CavesNotCliffsNativeProjectionCompat
-                .resolveNativeSurfaceBiomeAt(world, x, z);
+                .resolveNativeSurfaceBiomeAt(world, x, surfaceY, z);
         if (nativeClimateSurface != null && !isVirtualCaveBiome(nativeClimateSurface)) {
             return nativeClimateSurface;
         }
@@ -700,8 +722,6 @@ public final class CaveBiomesSurfaceBiomeCompat {
         }
 
         try {
-            int surfaceY = Math.max(GENERATED_MIN_Y,
-                    Math.min(GENERATED_MAX_Y, chunk.getHeightValue(localX, localZ) - 1));
             Biome base = world.getBiomeProvider().getBiome(
                     new BlockPos(x, surfaceY, z));
             if (base != null && !ReidBiomeCompat.isErrorBiome(base)
@@ -729,14 +749,20 @@ public final class CaveBiomesSurfaceBiomeCompat {
         int length = Math.min(256, biomeIds.length);
         for (int index = 0; index < length; ++index) {
             Biome current = ReidBiomeCompat.biomeFromId(biomeIds[index]);
-            if (!isVirtualCaveBiome(current)) {
+            if (current != null && !ReidBiomeCompat.isErrorBiome(current)
+                    && !isVirtualCaveBiome(current)
+                    && CavesNotCliffsNativeProjectionCompat.isExternalBiome(current)) {
                 continue;
             }
             int localX = index & 15;
             int localZ = (index >> 4) & 15;
+            int surfaceY = Math.max(GENERATED_MIN_Y,
+                    Math.min(GENERATED_MAX_Y,
+                            chunk.getHeightValue(localX, localZ) - 1));
             Biome surface = CavesNotCliffsNativeProjectionCompat
                     .resolveNativeSurfaceBiomeAt(world,
-                            (chunk.x << 4) + localX, (chunk.z << 4) + localZ);
+                            (chunk.x << 4) + localX, surfaceY,
+                            (chunk.z << 4) + localZ);
             if (surface != null && !ReidBiomeCompat.isErrorBiome(surface)
                     && !isVirtualCaveBiome(surface)) {
                 int id = Biome.getIdForBiome(surface);

@@ -378,6 +378,16 @@ public final class CavesNotCliffsNativeProjectionCompat {
         if (world == null) {
             return null;
         }
+        int sampleY = surfaceY(world, blockX, blockZ);
+        return resolveNativeSurfaceBiomeAt(world, blockX, sampleY, blockZ);
+    }
+
+    /** Resolves the surface projection using the caller's completed heightmap. */
+    public static Biome resolveNativeSurfaceBiomeAt(World world, int blockX,
+            int surfaceY, int blockZ) {
+        if (world == null) {
+            return null;
+        }
         Object generator;
         synchronized (CAVES_GENERATORS) {
             if (CAVES_GENERATORS.containsKey(world)) {
@@ -396,7 +406,7 @@ public final class CavesNotCliffsNativeProjectionCompat {
         }
         if (manager != null) {
             Object nativeBiome = CaveBiomesSurfaceBiomeCompat.resolveNativeSurfaceBiome(
-                    manager, blockX, CaveBiomesSurfaceBiomeCompat.SURFACE_SAMPLE_Y, blockZ);
+                    manager, blockX, surfaceY, blockZ);
             Biome mapped = registeredBiomeForNative(owner, nativeBiome);
             if (mapped != null && !CaveBiomesSurfaceBiomeCompat.isVirtualCaveBiome(mapped)) {
                 Biome projected = projectSurfaceBiome(mapped);
