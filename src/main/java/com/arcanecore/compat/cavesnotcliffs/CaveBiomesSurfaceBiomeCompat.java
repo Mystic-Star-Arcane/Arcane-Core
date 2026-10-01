@@ -808,11 +808,6 @@ public final class CaveBiomesSurfaceBiomeCompat {
         int length = Math.min(256, biomeIds.length);
         for (int index = 0; index < length; ++index) {
             Biome current = ReidBiomeCompat.biomeFromId(biomeIds[index]);
-            if (current != null && !ReidBiomeCompat.isErrorBiome(current)
-                    && !isVirtualCaveBiome(current)
-                    && CavesNotCliffsNativeProjectionCompat.isExternalBiome(current)) {
-                continue;
-            }
             int localX = index & 15;
             int localZ = (index >> 4) & 15;
             int surfaceY = Math.max(GENERATED_MIN_Y,
@@ -827,7 +822,17 @@ public final class CaveBiomesSurfaceBiomeCompat {
                 int id = Biome.getIdForBiome(surface);
                 if (id >= 0) {
                     biomeIds[index] = id;
+                    continue;
                 }
+            }
+
+            // A generated column must never persist the vertical cave result.
+            // Keep a valid external/native value only when the independent
+            // surface resolver was unavailable; otherwise a cave ID would be
+            // serialized and become authoritative after the next reload.
+            if (current != null && !ReidBiomeCompat.isErrorBiome(current)
+                    && !isVirtualCaveBiome(current)) {
+                biomeIds[index] = Biome.getIdForBiome(current);
             }
         }
     }

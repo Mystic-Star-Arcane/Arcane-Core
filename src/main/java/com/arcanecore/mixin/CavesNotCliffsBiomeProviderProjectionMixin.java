@@ -23,7 +23,12 @@ public abstract class CavesNotCliffsBiomeProviderProjectionMixin {
         }
     }
 
-    @Inject(method = {"getBiomes", "getBiomesForGeneration"},
+    @Inject(method = {
+            "getBiomes",
+            "func_76931_a",
+            "getBiomesForGeneration",
+            "func_76937_a"
+    },
             at = @At("RETURN"), cancellable = true, require = 0, remap = false)
     private void arcaneCore$projectArray(CallbackInfoReturnable<Biome[]> cir) {
         Biome[] values = cir.getReturnValue();
@@ -39,7 +44,7 @@ public abstract class CavesNotCliffsBiomeProviderProjectionMixin {
         }
     }
 
-    @Inject(method = "getBiomesToSpawnIn", at = @At("RETURN"),
+    @Inject(method = {"getBiomesToSpawnIn", "func_76932_a"}, at = @At("RETURN"),
             cancellable = true, require = 0, remap = false)
     private void arcaneCore$projectSpawnBiomes(
             CallbackInfoReturnable<List<Biome>> cir) {

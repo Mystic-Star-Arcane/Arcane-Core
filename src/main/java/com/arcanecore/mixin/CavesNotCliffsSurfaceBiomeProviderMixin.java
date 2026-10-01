@@ -17,8 +17,12 @@ import org.spongepowered.asm.mixin.injection.Redirect;
         remap = false, priority = 2500)
 public abstract class CavesNotCliffsSurfaceBiomeProviderMixin {
     @Redirect(
-            method = "getBiomes([Lnet/minecraft/world/biome/Biome;IIIIZ)"
-                    + "[Lnet/minecraft/world/biome/Biome;",
+            method = {
+                "getBiomes([Lnet/minecraft/world/biome/Biome;IIIIZ)"
+                        + "[Lnet/minecraft/world/biome/Biome;",
+                "func_76931_a([Lnet/minecraft/world/biome/Biome;IIIIZ)"
+                        + "[Lnet/minecraft/world/biome/Biome;"
+            },
             at = @At(value = "INVOKE", target =
                     "Lnet/celestiald/cavesnotcliffs/worldgen/v118/V118BiomeManager;"
                             + "getBiome(III)Lnet/celestiald/cavesnotcliffs/worldgen/v118/V118Biome;"),
@@ -36,8 +40,13 @@ public abstract class CavesNotCliffsSurfaceBiomeProviderMixin {
             method = {
                 "getBiomesForGeneration([Lnet/minecraft/world/biome/Biome;IIII)"
                         + "[Lnet/minecraft/world/biome/Biome;",
+                "func_76937_a([Lnet/minecraft/world/biome/Biome;IIII)"
+                        + "[Lnet/minecraft/world/biome/Biome;",
                 "areBiomesViable(IIILjava/util/List;)Z",
+                "func_76940_a(IIILjava/util/List;)Z",
                 "findBiomePosition(IIILjava/util/List;Ljava/util/Random;)"
+                        + "Lnet/minecraft/util/math/BlockPos;",
+                "func_180630_a(IIILjava/util/List;Ljava/util/Random;)"
                         + "Lnet/minecraft/util/math/BlockPos;"
             },
             at = @At(value = "INVOKE", target =
