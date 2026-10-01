@@ -68,10 +68,13 @@ public final class CavesNotCliffsNativeProjectionCompat {
     private static volatile Field cachedOverlayField;
     private static volatile Field cachedColumnsField;
     private static volatile Field cachedBiomesField;
+    private static volatile Field cachedBiomeManagerField;
+    private static volatile Class<?> cachedBiomeManagerOwner;
     private static volatile Method cachedRegisteredBiomeMethod;
     private static volatile Method cachedColumnMethod;
     private static volatile Method cachedSurfaceBiomeIdMethod;
     private static volatile Method cachedBiomeForIdMethod;
+    private static volatile Method cachedBiomeForNativeMethod;
     private static volatile Method cachedForWorldMethod;
     private static volatile boolean forWorldMethodChecked;
     private static volatile int cachedDesertBiomeOrdinal = Integer.MIN_VALUE;
@@ -366,6 +369,46 @@ public final class CavesNotCliffsNativeProjectionCompat {
         return registeredSurfaceBiomeAt(generator, blockX, blockZ);
     }
 
+    /**
+     * Resolves the stable two-dimensional Caves surface sample without reading
+     * TerrainColumn.surfaceBiomeId. The latter is exactly the value that may
+     * already contain a cave biome in chunks produced by an older projection.
+     */
+    public static Biome resolveNativeSurfaceBiomeAt(World world, int blockX, int blockZ) {
+        if (world == null) {
+            return null;
+        }
+        Object generator;
+        synchronized (CAVES_GENERATORS) {
+            if (CAVES_GENERATORS.containsKey(world)) {
+                generator = CAVES_GENERATORS.get(world);
+            } else {
+                generator = findCavesGenerator(world);
+                CAVES_GENERATORS.put(world, generator);
+            }
+        }
+
+        Object owner = generator;
+        Object manager = nativeBiomeManager(generator);
+        if (manager == null && world.getBiomeProvider() != null) {
+            owner = world.getBiomeProvider();
+            manager = nativeBiomeManager(owner);
+        }
+        if (manager != null) {
+            Object nativeBiome = CaveBiomesSurfaceBiomeCompat.resolveNativeSurfaceBiome(
+                    manager, blockX, CaveBiomesSurfaceBiomeCompat.SURFACE_SAMPLE_Y, blockZ);
+            Biome mapped = registeredBiomeForNative(owner, nativeBiome);
+            if (mapped != null && !CaveBiomesSurfaceBiomeCompat.isVirtualCaveBiome(mapped)) {
+                Biome projected = projectSurfaceBiome(mapped);
+                return projected == null ? mapped : projected;
+            }
+        }
+
+        Biome stored = registeredSurfaceBiomeAt(generator, blockX, blockZ);
+        return stored != null && !CaveBiomesSurfaceBiomeCompat.isVirtualCaveBiome(stored)
+                ? stored : null;
+    }
+
     /** Reads TerrainColumn.surfaceBiomeId without generating or loading chunks. */
     public static Biome registeredSurfaceBiomeAt(Object generator,
             int blockX, int blockZ) {
@@ -413,6 +456,92 @@ public final class CavesNotCliffsNativeProjectionCompat {
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static Object nativeBiomeManager(Object owner) {
+        if (owner == null) {
+            return null;
+        }
+        try {
+            Class<?> type = owner.getClass();
+            Field field = cachedBiomeManagerField;
+            if (field == null || cachedBiomeManagerOwner != type) {
+                synchronized (CavesNotCliffsNativeProjectionCompat.class) {
+                    field = cachedBiomeManagerField;
+                    if (field == null || cachedBiomeManagerOwner != type) {
+                        field = findFieldByTypeName(type,
+                                "net.celestiald.cavesnotcliffs.worldgen.v118.V118BiomeManager");
+                        if (field != null) {
+                            field.setAccessible(true);
+                        }
+                        cachedBiomeManagerField = field;
+                        cachedBiomeManagerOwner = type;
+                    }
+                }
+            }
+            if (field != null) {
+                Object value = field.get(owner);
+                if (value != null) {
+                    return value;
+                }
+            }
+            if (owner == null) {
+                return null;
+            }
+            Field columnsField = findField(owner.getClass(), "columns");
+            if (columnsField == null) {
+                return null;
+            }
+            columnsField.setAccessible(true);
+            Object columns = columnsField.get(owner);
+            if (columns == null) {
+                return null;
+            }
+            return nativeBiomeManager(columns);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Biome registeredBiomeForNative(Object owner, Object nativeBiome) {
+        if (owner == null || nativeBiome == null) {
+            return null;
+        }
+        try {
+            Field mapperField = findFieldByTypeName(owner.getClass(),
+                    "net.celestiald.cavesnotcliffs.world.V118BiomeMapper");
+            if (mapperField == null) {
+                return null;
+            }
+            mapperField.setAccessible(true);
+            Object mapper = mapperField.get(owner);
+            if (mapper == null) {
+                return null;
+            }
+            Method method = cachedBiomeForNativeMethod;
+            if (method == null || method.getDeclaringClass() != mapper.getClass()) {
+                method = findMethod(mapper.getClass(), "biomeFor", nativeBiome.getClass());
+                if (method == null) {
+                    return null;
+                }
+                cachedBiomeForNativeMethod = method;
+            }
+            Object value = method.invoke(mapper, nativeBiome);
+            return value instanceof Biome ? (Biome) value : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static Field findFieldByTypeName(Class<?> type, String typeName) {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            for (Field field : current.getDeclaredFields()) {
+                if (typeName.equals(field.getType().getName())) {
+                    return field;
+                }
+            }
+        }
+        return null;
     }
 
     /** Tests one native surface column without assuming a uniform chunk. */
@@ -851,6 +980,12 @@ public final class CavesNotCliffsNativeProjectionCompat {
             if (cachedBiomesField != null) {
                 cachedBiomesField.setAccessible(true);
             }
+            cachedBiomeManagerField = findFieldByTypeName(type,
+                    "net.celestiald.cavesnotcliffs.worldgen.v118.V118BiomeManager");
+            if (cachedBiomeManagerField != null) {
+                cachedBiomeManagerField.setAccessible(true);
+            }
+            cachedBiomeManagerOwner = type;
             for (Class<?> current = type; current != null && cachedOverlayField == null;
                     current = current.getSuperclass()) {
                 for (Field field : current.getDeclaredFields()) {
@@ -877,6 +1012,7 @@ public final class CavesNotCliffsNativeProjectionCompat {
                     : findMethod(columnType, "surfaceBiomeId", int.class, int.class);
             cachedBiomeForIdMethod = cachedBiomesField == null ? null
                     : findMethod(cachedBiomesField.getType(), "biomeFor", int.class);
+            cachedBiomeForNativeMethod = null;
             cachedGeneratorType = type;
         }
     }

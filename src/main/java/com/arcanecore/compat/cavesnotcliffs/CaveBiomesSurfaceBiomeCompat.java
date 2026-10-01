@@ -211,18 +211,28 @@ public final class CaveBiomesSurfaceBiomeCompat {
         if (biomeManager == null) {
             return null;
         }
-        Object center = invokeNativeBiome(biomeManager, blockX, surfaceY, blockZ);
-        if (center != null && !isNativeUndergroundBiome(center)) {
-            return center;
-        }
-
-        // The 3-D sample is inside a cave climate band. Re-sample that exact
-        // climate point with depth fixed to the surface value; horizontal voting
-        // at the same Y just spreads the cave band into the 2-D surface plane.
+        /*
+         * The climate axes used by Caves' surface table are mostly 2-D, but
+         * V118BiomeManager still performs a 3-D Voronoi lookup. Reusing the
+         * terrain top Y here lets a cave-band Y choose a different horizontal
+         * Voronoi corner, which is how oceans/beaches leak into inland cells.
+         * Use the same sea-level band as V118BiomeProvider, then remove only
+         * the depth axis. This keeps the horizontal climate and Voronoi choice
+         * stable while excluding Lush/Dripstone entries.
+        */
         Object surfaceBiome = resolveNativeSurfaceClimateBiome(
-                biomeManager, blockX, surfaceY, blockZ);
+                biomeManager, blockX, SURFACE_SAMPLE_Y, blockZ);
         if (surfaceBiome != null && !isNativeUndergroundBiome(surfaceBiome)) {
             return surfaceBiome;
+        }
+
+        // Keep an older Caves build usable if its private climate layout is
+        // unavailable to the reflective bridge. The fixed-Y native query is
+        // still preferable to the terrain-top query for the same reason above.
+        Object center = invokeNativeBiome(
+                biomeManager, blockX, SURFACE_SAMPLE_Y, blockZ);
+        if (center != null && !isNativeUndergroundBiome(center)) {
+            return center;
         }
 
         // Private Caves layouts may change; never let a cave biome leak into the
@@ -565,8 +575,16 @@ public final class CaveBiomesSurfaceBiomeCompat {
 
     private static Biome resolveCanonicalSurfaceBiome(World world, Chunk chunk,
             int x, int z, int localX, int localZ) {
-        // Re-resolve from the native surface column so chunks saved with a
-        // previously polluted 2-D ID do not preserve it across reloads.
+        // Re-resolve from the fixed-Y native climate source first. This is
+        // independent of a previously saved/polluted TerrainColumn slot.
+        Biome nativeClimateSurface = CavesNotCliffsNativeProjectionCompat
+                .resolveNativeSurfaceBiomeAt(world, x, z);
+        if (nativeClimateSurface != null && !isVirtualCaveBiome(nativeClimateSurface)) {
+            return nativeClimateSurface;
+        }
+
+        // Keep the native surface column as a fallback for older Caves builds
+        // whose biome manager is not reflectively accessible.
         Biome nativeSurface = CavesNotCliffsNativeProjectionCompat
                 .registeredSurfaceBiomeAt(world, x, z);
         Biome projected = CavesNotCliffsNativeProjectionCompat
@@ -598,6 +616,39 @@ public final class CaveBiomesSurfaceBiomeCompat {
             // The provider may be unavailable during the early generation pass.
         }
         return null;
+    }
+
+    /**
+     * Repairs the exact array that Caves is about to persist/network. The
+     * write seam is intentionally before REID and before the legacy byte-array
+     * fallback, so a cave result cannot be serialized and reloaded as the
+     * surface biome on the next login.
+     */
+    public static void repairSurfaceBiomeIds(Chunk chunk, int[] biomeIds) {
+        if (chunk == null || biomeIds == null || biomeIds.length == 0
+                || chunk.getWorld() == null) {
+            return;
+        }
+        World world = chunk.getWorld();
+        int length = Math.min(256, biomeIds.length);
+        for (int index = 0; index < length; ++index) {
+            Biome current = ReidBiomeCompat.biomeFromId(biomeIds[index]);
+            if (!isVirtualCaveBiome(current)) {
+                continue;
+            }
+            int localX = index & 15;
+            int localZ = (index >> 4) & 15;
+            Biome surface = CavesNotCliffsNativeProjectionCompat
+                    .resolveNativeSurfaceBiomeAt(world,
+                            (chunk.x << 4) + localX, (chunk.z << 4) + localZ);
+            if (surface != null && !ReidBiomeCompat.isErrorBiome(surface)
+                    && !isVirtualCaveBiome(surface)) {
+                int id = Biome.getIdForBiome(surface);
+                if (id >= 0) {
+                    biomeIds[index] = id;
+                }
+            }
+        }
     }
 
     /**
