@@ -25,7 +25,6 @@ public final class CaveBiomesSurfaceBiomeCompat {
     public static final int SURFACE_SAMPLE_Y = 64;
     /** Safe climate plane above the Caves-Not-Cliffs underground depth band. */
     public static final int SURFACE_CLIMATE_Y = 192;
-    private static final int SURFACE_CLIMATE_CLEARANCE = 48;
     private static final int GENERATED_MIN_Y = -64;
     private static final int GENERATED_MAX_Y = 319;
     private static final int GENERATED_COLUMN_AREA = 16 * 16;
@@ -62,6 +61,11 @@ public final class CaveBiomesSurfaceBiomeCompat {
             new ConcurrentHashMap<Integer, Boolean>();
     private static final Map<Class<?>, Method> NATIVE_BIOME_METHODS =
             new ConcurrentHashMap<Class<?>, Method>();
+    private static final Map<Class<?>, Method> NATIVE_QUART_METHODS =
+            new ConcurrentHashMap<Class<?>, Method>();
+    private static final Map<Class<?>, NativeSurfaceSamplerAccess>
+            NATIVE_SURFACE_SAMPLER_ACCESS =
+            new ConcurrentHashMap<Class<?>, NativeSurfaceSamplerAccess>();
     private static volatile NativeSurfaceClimateAccess NATIVE_SURFACE_CLIMATE_ACCESS;
     private static final Map<Chunk, SurfaceBiomeCache> SURFACE_BIOME_CACHE =
             new WeakHashMap<Chunk, SurfaceBiomeCache>();
@@ -263,17 +267,71 @@ public final class CaveBiomesSurfaceBiomeCompat {
     }
 
     /**
-     * Converts the terrain top into a biome-sampling plane. The actual top is
-     * preferred because the 1.18 Voronoi lookup is three-dimensional, but a
-     * minimum high plane is required when the top happens to sit inside the
-     * Caves underground depth interval (including Y=64).
+     * Returns the exact terrain sample height. The depth climate axis is
+     * replaced with zero by {@link NativeSurfaceClimateAccess}; moving the
+     * sample to an arbitrary high plane changes the other climate axes and can
+     * select a different surface biome. In particular, Y=64 is valid here:
+     * only its underground depth result is invalid for a surface projection.
      */
     public static int surfaceClimateY(int surfaceY) {
         if (surfaceY < GENERATED_MIN_Y || surfaceY > GENERATED_MAX_Y) {
-            return SURFACE_CLIMATE_Y;
+            return SURFACE_SAMPLE_Y;
         }
-        return Math.min(GENERATED_MAX_Y,
-                Math.max(SURFACE_CLIMATE_Y, surfaceY + SURFACE_CLIMATE_CLEARANCE));
+        return surfaceY;
+    }
+
+    /**
+     * Resolves a direct quart climate sample for a surface-only provider call.
+     * V118BiomeProvider#getBiomesForGeneration bypasses V118BiomeManager and
+     * calls V118ClimateSampler#resolveQuart directly, so the manager bridge
+     * above cannot protect that path by itself.
+     */
+    public static Object resolveNativeSurfaceBiomeFromSampler(Object sampler,
+            int quartX, int quartY, int quartZ) {
+        if (sampler == null) {
+            return null;
+        }
+        try {
+            Class<?> samplerType = sampler.getClass();
+            NativeSurfaceSamplerAccess access = NATIVE_SURFACE_SAMPLER_ACCESS
+                    .get(samplerType);
+            if (access == null) {
+                access = new NativeSurfaceSamplerAccess(sampler);
+                NativeSurfaceSamplerAccess previous = NATIVE_SURFACE_SAMPLER_ACCESS
+                        .putIfAbsent(samplerType, access);
+                if (previous != null) {
+                    access = previous;
+                }
+            }
+            Object result = access.resolve(sampler, quartX, quartY, quartZ);
+            if (result != null && !isNativeUndergroundBiome(result)) {
+                return result;
+            }
+        } catch (Throwable ignored) {
+            // Fall through to the original quart resolver for older Caves builds.
+        }
+        Object original = invokeNativeQuart(sampler, quartX, quartY, quartZ);
+        return isNativeUndergroundBiome(original) ? nativeBiomeValue("PLAINS") : original;
+    }
+
+    private static Object invokeNativeQuart(Object sampler, int quartX,
+            int quartY, int quartZ) {
+        try {
+            Class<?> type = sampler.getClass();
+            Method method = NATIVE_QUART_METHODS.get(type);
+            if (method == null) {
+                method = type.getDeclaredMethod("resolveQuart", int.class,
+                        int.class, int.class);
+                method.setAccessible(true);
+                Method previous = NATIVE_QUART_METHODS.putIfAbsent(type, method);
+                if (previous != null) {
+                    method = previous;
+                }
+            }
+            return method.invoke(sampler, quartX, quartY, quartZ);
+        } catch (Throwable ignored) {
+            return null;
+        }
     }
 
     private static Object resolveNativeSurfaceBiomeVote(Object biomeManager,
@@ -289,7 +347,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
         }
 
         SurfaceVoteCache cache = SURFACE_VOTE_CACHE.get();
-        long key = surfaceCacheKey(blockX, blockZ);
+        long key = surfaceCacheKey(blockX, climateY, blockZ);
         int slot = surfaceCacheSlot(key);
         WeakReference<Object> owner = cache.voteOwners[slot];
         if (owner != null && owner.get() == biomeManager
@@ -326,7 +384,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
     private static Object resolveNativeSurfaceSample(Object biomeManager,
             NativeSurfaceClimateAccess access, SurfaceVoteCache cache,
             int blockX, int climateY, int blockZ) {
-        long key = surfaceCacheKey(blockX, blockZ);
+        long key = surfaceCacheKey(blockX, climateY, blockZ);
         int slot = surfaceCacheSlot(key);
         WeakReference<Object> owner = cache.sampleOwners[slot];
         if (owner != null && owner.get() == biomeManager
@@ -352,9 +410,10 @@ public final class CaveBiomesSurfaceBiomeCompat {
         return result;
     }
 
-    private static long surfaceCacheKey(int blockX, int blockZ) {
-        return (((long) blockX & 0x03ffffffL) << 26)
-                | ((long) blockZ & 0x03ffffffL);
+    private static long surfaceCacheKey(int blockX, int climateY, int blockZ) {
+        return (((long) blockX & 0x03ffffffL) << 36)
+                | (((long) blockZ & 0x03ffffffL) << 10)
+                | ((long) (climateY + 64) & 0x03ffL);
     }
 
     private static int surfaceCacheSlot(long key) {
@@ -857,6 +916,100 @@ public final class CaveBiomesSurfaceBiomeCompat {
             return stored;
         }
         return resolved;
+    }
+
+    /** Reflective surface-only adapter for V118ClimateSampler#resolveQuart. */
+    private static final class NativeSurfaceSamplerAccess {
+        private final Field samplerBiomeTable;
+        private final Method samplerSampleQuart;
+        private final Method biomeTableEntries;
+        private final Method entryValue;
+        private final Constructor<?> targetPointConstructor;
+        private final Method targetTemperature;
+        private final Method targetHumidity;
+        private final Method targetContinentalness;
+        private final Method targetErosion;
+        private final Method targetWeirdness;
+        private final Constructor<?> parameterListConstructor;
+        private final Method parameterListFindValue;
+        private volatile Object surfaceBiomeIndex;
+
+        private NativeSurfaceSamplerAccess(Object sampler)
+                throws ReflectiveOperationException {
+            Class<?> samplerType = sampler.getClass();
+            ClassLoader loader = samplerType.getClassLoader();
+            samplerBiomeTable = NativeSurfaceClimateAccess.accessibleField(
+                    samplerType, "biomeTable");
+            samplerSampleQuart = samplerType.getDeclaredMethod(
+                    "sampleQuart", int.class, int.class, int.class);
+            samplerSampleQuart.setAccessible(true);
+
+            Class<?> biomeTableType = samplerBiomeTable.getType();
+            biomeTableEntries = biomeTableType.getDeclaredMethod("entries");
+            biomeTableEntries.setAccessible(true);
+
+            Class<?> targetPointType = samplerSampleQuart.getReturnType();
+            targetPointConstructor = targetPointType.getConstructor(long.class, long.class,
+                    long.class, long.class, long.class, long.class);
+            targetTemperature = targetPointType.getMethod("temperature");
+            targetHumidity = targetPointType.getMethod("humidity");
+            targetContinentalness = targetPointType.getMethod("continentalness");
+            targetErosion = targetPointType.getMethod("erosion");
+            targetWeirdness = targetPointType.getMethod("weirdness");
+
+            Field parameterListField = NativeSurfaceClimateAccess.accessibleField(
+                    biomeTableType, "parameters");
+            Class<?> parameterListType = parameterListField.getType();
+            parameterListConstructor = parameterListType.getConstructor(List.class);
+            parameterListFindValue = parameterListType.getMethod("findValue", targetPointType);
+
+            Class<?> entryType = Class.forName(
+                    "net.celestiald.cavesnotcliffs.worldgen.v118.Climate$Entry",
+                    false, loader);
+            entryValue = entryType.getMethod("value");
+        }
+
+        private Object resolve(Object sampler, int quartX, int quartY, int quartZ)
+                throws ReflectiveOperationException {
+            Object sampledTarget = samplerSampleQuart.invoke(sampler,
+                    quartX, quartY, quartZ);
+            Object surfaceTarget = targetPointConstructor.newInstance(
+                    ((Long) targetTemperature.invoke(sampledTarget)).longValue(),
+                    ((Long) targetHumidity.invoke(sampledTarget)).longValue(),
+                    ((Long) targetContinentalness.invoke(sampledTarget)).longValue(),
+                    ((Long) targetErosion.invoke(sampledTarget)).longValue(),
+                    0L,
+                    ((Long) targetWeirdness.invoke(sampledTarget)).longValue());
+            return parameterListFindValue.invoke(getSurfaceBiomeIndex(sampler),
+                    surfaceTarget);
+        }
+
+        private Object getSurfaceBiomeIndex(Object sampler)
+                throws ReflectiveOperationException {
+            Object index = surfaceBiomeIndex;
+            if (index != null) {
+                return index;
+            }
+            synchronized (this) {
+                index = surfaceBiomeIndex;
+                if (index == null) {
+                    Object biomeTable = samplerBiomeTable.get(sampler);
+                    List<?> entries = (List<?>) biomeTableEntries.invoke(biomeTable);
+                    List<Object> surfaceEntries = new ArrayList<Object>(entries.size());
+                    for (Object entry : entries) {
+                        if (!isNativeUndergroundBiome(entryValue.invoke(entry))) {
+                            surfaceEntries.add(entry);
+                        }
+                    }
+                    if (surfaceEntries.isEmpty()) {
+                        return null;
+                    }
+                    index = parameterListConstructor.newInstance(surfaceEntries);
+                    surfaceBiomeIndex = index;
+                }
+            }
+            return index;
+        }
     }
 
     private static final class SurfaceVoteAccumulator {
