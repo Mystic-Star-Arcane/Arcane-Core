@@ -38,6 +38,9 @@ public final class AstralResearchGateEvents {
     public void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         EntityPlayer player = event.getEntityPlayer();
         ItemStack held = player.getHeldItem(event.getHand());
+        if (AstralResearchGate.isUnrestrictedKnowledgeShareStack(held)) {
+            return;
+        }
         boolean placingBlock = held != null && !held.isEmpty()
                 && held.getItem() instanceof ItemBlock;
         boolean targetLocked = AstralResearchGate.isResearchLocked(

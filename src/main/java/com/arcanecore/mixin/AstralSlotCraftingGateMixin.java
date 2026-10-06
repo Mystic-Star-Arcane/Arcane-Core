@@ -15,6 +15,9 @@ public abstract class AstralSlotCraftingGateMixin {
     @Inject(method = "onTake", at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$blockLockedAstralCraft(EntityPlayer player, ItemStack stack,
             CallbackInfoReturnable<ItemStack> callback) {
+        if (AstralResearchGate.isUnrestrictedKnowledgeShareStack(stack)) {
+            return;
+        }
         if (AstralResearchGate.isUnrestrictedMarbleStack(stack)) {
             return;
         }

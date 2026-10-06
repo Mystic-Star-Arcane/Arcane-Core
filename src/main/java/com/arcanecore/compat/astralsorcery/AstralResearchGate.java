@@ -87,7 +87,7 @@ public final class AstralResearchGate {
     /** Gate for using an Astral item: prerequisite and its own research. */
     public static boolean isResearchUseLocked(EntityPlayer player, ItemStack stack) {
         if (player == null || !isAstralStack(stack) || !isAstralLoaded()
-                || isMarbleStack(stack)) {
+                || isMarbleStack(stack) || isUnrestrictedKnowledgeShareStack(stack)) {
             return false;
         }
         return isUseLockedForKeys(player, resolveResearchKeys(stack));
@@ -96,7 +96,7 @@ public final class AstralResearchGate {
     /** Gate for crafting: prerequisite only; the output may complete its own research. */
     public static boolean isResearchCraftingLocked(EntityPlayer player, ItemStack stack) {
         if (player == null || !isAstralStack(stack) || !isAstralLoaded()
-                || isMarbleStack(stack)) {
+                || isMarbleStack(stack) || isUnrestrictedKnowledgeShareStack(stack)) {
             return false;
         }
         return isPrerequisiteLockedForKeys(player, resolveResearchKeys(stack));
@@ -131,6 +131,15 @@ public final class AstralResearchGate {
 
     public static boolean isConstellationPaper(ItemStack stack) {
         return registryId(stack).equals("astralsorcery:itemconstellationpaper");
+    }
+
+    /**
+     * Knowledge sharing is the progression-independent delivery mechanism for
+     * research. It must remain usable even when the scroll's own Astral
+     * research entry has not been unlocked yet.
+     */
+    public static boolean isUnrestrictedKnowledgeShareStack(ItemStack stack) {
+        return "astralsorcery:itemknowledgeshare".equals(registryId(stack));
     }
 
     /** Completes the research associated with a newly crafted or collected item. */
