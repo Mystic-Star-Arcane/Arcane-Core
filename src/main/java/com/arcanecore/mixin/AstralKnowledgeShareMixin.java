@@ -16,7 +16,7 @@ public abstract class AstralKnowledgeShareMixin {
     @Inject(method = "setKnowledge", at = @At("RETURN"), remap = false, require = 1)
     private void arcaneCore$captureThaumcraftAstralResearch(
             ItemStack stack, EntityPlayer player, PlayerProgress progress, CallbackInfo callbackInfo) {
-        AstralKnowledgeShareCompat.capture(stack, player);
+        AstralKnowledgeShareCompat.capture(stack, player, progress);
     }
 
     @Inject(method = "tryGiveKnowledge", at = @At("TAIL"), remap = false, require = 1)

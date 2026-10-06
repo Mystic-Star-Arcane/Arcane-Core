@@ -119,6 +119,68 @@ public final class AstralResearchCategoryRegistration {
     }
 
     /**
+     * Converts Astral Sorcery's native progression groups into the entries
+     * represented by Arcane Core's Thaumcraft ASTRALSORCERY category.
+     *
+     * Astral's knowledge-share item stores progression ids, not individual
+     * journal nodes.  The compatibility category mirrors those same groups,
+     * so a scroll containing a native progression must be expanded to the
+     * matching visible entries before it is copied into Thaumcraft knowledge.
+     * The JSON key set remains authoritative: no guessed or unrelated research
+     * key can be written to a scroll.
+     */
+    public static Set<String> importedAstralResearchForNativeProgression(int[] progressionIds) {
+        ensureImportedResearchMetadata();
+        Set<String> result = new LinkedHashSet<String>();
+        if (progressionIds == null) {
+            return result;
+        }
+        for (int progressionId : progressionIds) {
+            ResearchProgression progression = ResearchProgression.getById(progressionId);
+            if (progression == null) {
+                continue;
+            }
+
+            String clusterKey = nativeProgressionClusterKey(progression);
+            if (clusterKey != null && isImportedAstralResearchKey(clusterKey)) {
+                result.add(clusterKey);
+            }
+
+            List<ResearchNode> nodes = progression.getResearchNodes();
+            if (nodes == null) {
+                continue;
+            }
+            for (ResearchNode node : nodes) {
+                String key = nativeResearchKey(node);
+                if (key != null && isImportedAstralResearchKey(key)) {
+                    result.add(key);
+                }
+            }
+        }
+        return result;
+    }
+
+    private static String nativeProgressionClusterKey(ResearchProgression progression) {
+        if (progression == null) {
+            return null;
+        }
+        return "ASTRALSORCERYJOURNALCLUSTER" + progression.name() + "NAME";
+    }
+
+    private static String nativeResearchKey(ResearchNode node) {
+        if (node == null || node.getSimpleName() == null
+                || node.getSimpleName().trim().isEmpty()) {
+            return null;
+        }
+        // The compatibility JSON has to retain this historical key because
+        // the source Astral node ATT_TRAIT is represented by RESEARCH_1.
+        if ("ATT_TRAIT".equals(node.getSimpleName())) {
+            return "RESEARCH_1";
+        }
+        return "RESEARCH" + node.getSimpleName() + "NAME";
+    }
+
+    /**
      * Checks both the live registry and the static import list. The latter is
      * needed during the small initialization window before all entries exist.
      */

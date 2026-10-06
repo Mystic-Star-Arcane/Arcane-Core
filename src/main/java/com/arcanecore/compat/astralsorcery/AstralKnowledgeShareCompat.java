@@ -1,5 +1,6 @@
 package com.arcanecore.compat.astralsorcery;
 
+import hellfirepvp.astralsorcery.common.data.research.PlayerProgress;
 import hellfirepvp.astralsorcery.common.util.nbt.NBTHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -13,6 +14,8 @@ import thaumcraft.api.capabilities.ThaumcraftCapabilities;
 import thaumcraft.api.research.ResearchCategories;
 import thaumcraft.api.research.ResearchEntry;
 
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.Set;
 
 /** Shares the Thaumcraft research entries imported into Astral Sorcery's chapter. */
@@ -27,8 +30,14 @@ public final class AstralKnowledgeShareCompat {
     private AstralKnowledgeShareCompat() {
     }
 
-    /** Stores only the sender's entries from the Astral Sorcery Thaumcraft category. */
-    public static void capture(ItemStack stack, EntityPlayer player) {
+    /**
+     * Stores the sender's imported Thaumcraft entries and expands the native
+     * Astral progression ids contained by the same scroll.  Native Astral
+     * progress is passed directly from ItemKnowledgeShare.setKnowledge;
+     * querying Thaumcraft alone would miss it because the two progress stores
+     * are independent.
+     */
+    public static void capture(ItemStack stack, EntityPlayer player, PlayerProgress progress) {
         if (!isServerPlayer(player) || stack == null || stack.isEmpty()
                 || !Loader.isModLoaded("thaumcraft")) {
             return;
@@ -46,7 +55,19 @@ public final class AstralKnowledgeShareCompat {
 
         NBTTagCompound persistent = NBTHelper.getPersistentData(stack);
         NBTTagCompound shared = new NBTTagCompound();
-        NBTTagList entries = new NBTTagList();
+        Map<String, NBTTagCompound> serializedEntries = new LinkedHashMap<String, NBTTagCompound>();
+
+        // Native Astral progress is the authoritative source for the entries
+        // mirrored from the Astral journal.  Mark those entries complete
+        // directly; applying them later must not walk the Thaumcraft parent
+        // graph and unlock CELESTIALSCANNING or any other unshared research.
+        if (progress != null) {
+            NBTTagCompound nativeProgress = new NBTTagCompound();
+            progress.storeKnowledge(nativeProgress);
+            addNativeEntries(serializedEntries,
+                    nativeProgress.getIntArray("research"));
+        }
+
         Set<String> researchList = knowledge.getResearchList();
         if (researchList != null) {
             for (String key : researchList) {
@@ -57,8 +78,16 @@ public final class AstralKnowledgeShareCompat {
                 serialized.setString(KEY_TAG, key);
                 serialized.setInteger(STAGE_TAG, Math.max(0, knowledge.getResearchStage(key)));
                 serialized.setBoolean(COMPLETE_TAG, knowledge.isResearchComplete(key));
-                entries.appendTag(serialized);
+                // Native Astral progress was added first and must not be
+                // downgraded by an older/incomplete Thaumcraft mirror entry.
+                if (!serializedEntries.containsKey(key)) {
+                    serializedEntries.put(key, serialized);
+                }
             }
+        }
+        NBTTagList entries = new NBTTagList();
+        for (NBTTagCompound serialized : serializedEntries.values()) {
+            entries.appendTag(serialized);
         }
         shared.setTag(RESEARCH_LIST_TAG, entries);
         persistent.setTag(SHARE_TAG, shared);
@@ -75,11 +104,29 @@ public final class AstralKnowledgeShareCompat {
             return;
         }
         NBTTagCompound persistent = NBTHelper.getPersistentData(stack);
-        if (!persistent.hasKey(SHARE_TAG, Constants.NBT.TAG_COMPOUND)) {
-            return;
+        NBTTagList entries = new NBTTagList();
+        Set<String> serializedKeys = new java.util.HashSet<String>();
+        if (persistent.hasKey(SHARE_TAG, Constants.NBT.TAG_COMPOUND)) {
+            NBTTagCompound shared = persistent.getCompoundTag(SHARE_TAG);
+            NBTTagList savedEntries = shared.getTagList(RESEARCH_LIST_TAG, Constants.NBT.TAG_COMPOUND);
+            for (int index = 0; index < savedEntries.tagCount(); index++) {
+                NBTTagCompound saved = savedEntries.getCompoundTagAt(index);
+                String key = saved.getString(KEY_TAG);
+                if (serializedKeys.add(key)) {
+                    entries.appendTag(saved);
+                }
+            }
         }
-        NBTTagCompound shared = persistent.getCompoundTag(SHARE_TAG);
-        NBTTagList entries = shared.getTagList(RESEARCH_LIST_TAG, Constants.NBT.TAG_COMPOUND);
+
+        // Support scrolls written before the compatibility tag existed.  The
+        // vanilla item always stores native Astral progress in knowledgeTag.
+        // This also makes native and compatibility data additive rather than
+        // replacing one another.
+        if (persistent.hasKey("knowledgeTag", Constants.NBT.TAG_COMPOUND)) {
+            NBTTagCompound nativeKnowledge = persistent.getCompoundTag("knowledgeTag");
+            addNativeEntries(entries, serializedKeys,
+                    nativeKnowledge.getIntArray("research"));
+        }
         if (entries.tagCount() == 0) {
             return;
         }
@@ -161,8 +208,44 @@ public final class AstralKnowledgeShareCompat {
         if (player == null || key == null || !isShareableAstralResearch(key)) {
             return false;
         }
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge != null && knowledge.isResearchComplete(key)) {
+            // Thaumcraft knowledge is synchronized to the client, while the
+            // private entity marker below is not guaranteed to be.  A complete
+            // imported entry therefore remains visible after a reconnect.
+            return true;
+        }
         NBTTagCompound granted = player.getEntityData().getCompoundTag(GRANTED_TAG);
         return granted.getBoolean(key);
+    }
+
+    private static void addNativeEntries(Map<String, NBTTagCompound> target,
+                                         int[] progressionIds) {
+        for (String key : AstralResearchCategoryRegistration
+                .importedAstralResearchForNativeProgression(progressionIds)) {
+            NBTTagCompound serialized = new NBTTagCompound();
+            serialized.setString(KEY_TAG, key);
+            serialized.setInteger(STAGE_TAG,
+                    AstralResearchCategoryRegistration.importedAstralResearchStageCount(key) + 1);
+            serialized.setBoolean(COMPLETE_TAG, true);
+            target.put(key, serialized);
+        }
+    }
+
+    private static void addNativeEntries(NBTTagList target, Set<String> existingKeys,
+                                         int[] progressionIds) {
+        for (String key : AstralResearchCategoryRegistration
+                .importedAstralResearchForNativeProgression(progressionIds)) {
+            if (!existingKeys.add(key)) {
+                continue;
+            }
+            NBTTagCompound serialized = new NBTTagCompound();
+            serialized.setString(KEY_TAG, key);
+            serialized.setInteger(STAGE_TAG,
+                    AstralResearchCategoryRegistration.importedAstralResearchStageCount(key) + 1);
+            serialized.setBoolean(COMPLETE_TAG, true);
+            target.appendTag(serialized);
+        }
     }
 
     private static boolean markGranted(EntityPlayer player, String key) {
