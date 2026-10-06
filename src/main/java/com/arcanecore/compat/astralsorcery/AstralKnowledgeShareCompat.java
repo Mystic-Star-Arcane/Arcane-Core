@@ -14,7 +14,6 @@ import thaumcraft.api.capabilities.IPlayerKnowledge;
 import thaumcraft.api.capabilities.ThaumcraftCapabilities;
 import thaumcraft.api.research.ResearchCategories;
 import thaumcraft.api.research.ResearchEntry;
-import thaumcraft.common.lib.CommandThaumcraft;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -210,11 +209,14 @@ public final class AstralKnowledgeShareCompat {
     }
 
     /**
-     * Unlocks the imported ASTRALSORCERY chapter using Thaumcraft's own
-     * recursive completion routine.  Directly setting a stage/flag is not
-     * equivalent to a real research grant in Thaumcraft: the command path
-     * also updates completion state, child-page flags, and client-visible
-     * research data.  This mirrors Thaumic Tinkerer ItemShareBook.
+     * Unlocks the imported ASTRALSORCERY chapter without traversing the
+     * imported parent/sibling graph.  The Arcane Core entries intentionally
+     * mirror Astral Sorcery's journal, whose sibling links can point back to
+     * a parent entry.  Thaumcraft's recursive grant routine therefore cannot
+     * be used here: a creative full scroll would recurse forever on those
+     * cycles.  A creative scroll is already an explicit full grant, so each
+     * imported entry is completed directly and only the matching chapter is
+     * touched.
      */
     public static void applyCreativeFullUnlock(ItemStack stack, EntityPlayer player) {
         if (!isServerPlayer(player) || stack == null || stack.isEmpty()
@@ -233,13 +235,50 @@ public final class AstralKnowledgeShareCompat {
             if (entry == null) {
                 continue;
             }
-            CommandThaumcraft.giveRecursiveResearch(player, key);
-            markGranted(player, key);
-            granted++;
+            if (grantResearchDirectly(player, key, entry)) {
+                granted++;
+            }
         }
         if (granted > 0 && player instanceof EntityPlayerMP) {
             ThaumcraftCapabilities.getKnowledge(player).sync((EntityPlayerMP) player);
         }
+    }
+
+    /**
+     * Completes one imported entry without invoking Thaumcraft's recursive
+     * prerequisite walker.  This is deliberately the same stage/flag shape
+     * used by normal share-scroll application below, but it never grants a
+     * parent or sibling that is not itself part of the imported chapter.
+     */
+    private static boolean grantResearchDirectly(EntityPlayer player, String key,
+                                                  ResearchEntry entry) {
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge == null || key == null || entry == null) {
+            return false;
+        }
+
+        boolean changed = false;
+        if (!knowledge.isResearchKnown(key) && knowledge.addResearch(key)) {
+            changed = true;
+        }
+
+        int stageCount = entry.getStages() == null ? 0 : entry.getStages().length;
+        if (stageCount <= 0) {
+            stageCount = AstralResearchCategoryRegistration
+                    .importedAstralResearchStageCount(key);
+        }
+        int completeStage = stageCount + 1;
+        if (knowledge.getResearchStage(key) < completeStage
+                && knowledge.setResearchStage(key, completeStage)) {
+            changed = true;
+        }
+        if (knowledge.setResearchFlag(key, IPlayerKnowledge.EnumResearchFlag.RESEARCH)) {
+            changed = true;
+        }
+        if (markGranted(player, key)) {
+            changed = true;
+        }
+        return changed;
     }
 
     public static boolean isShareableAstralResearch(String key) {
