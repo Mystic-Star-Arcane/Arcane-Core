@@ -15,8 +15,11 @@ import thaumcraft.api.research.ResearchCategories;
 import thaumcraft.api.research.ResearchEntry;
 
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.List;
+import hellfirepvp.astralsorcery.common.data.research.ResearchManager;
 
 /** Shares the Thaumcraft research entries imported into Astral Sorcery's chapter. */
 public final class AstralKnowledgeShareCompat {
@@ -91,6 +94,13 @@ public final class AstralKnowledgeShareCompat {
         }
         shared.setTag(RESEARCH_LIST_TAG, entries);
         persistent.setTag(SHARE_TAG, shared);
+
+        // The native Astral item only serializes its own progression ids.
+        // Include the corresponding ids for completed Arcane Core research so
+        // the normal Astral merge path also works for a scroll inscribed from
+        // Thaumcraft research.
+        mergeNativeProgressionIntoKnowledgeTag(persistent,
+                completedResearchKeys(serializedEntries.values()));
     }
 
     /**
@@ -183,6 +193,12 @@ public final class AstralKnowledgeShareCompat {
         if (changed && player instanceof EntityPlayerMP) {
             knowledge.sync((EntityPlayerMP) player);
         }
+
+        // Older scrolls may contain only arcane_core_astral_research and were
+        // created before the reverse native mapping was added.  Apply their
+        // corresponding Astral progression groups directly, without using
+        // unsafeForceGiveResearch (which would recursively unlock parents).
+        applyNativeProgressionFromEntries(entries, player);
     }
 
     public static boolean isShareableAstralResearch(String key) {
@@ -246,6 +262,87 @@ public final class AstralKnowledgeShareCompat {
             serialized.setBoolean(COMPLETE_TAG, true);
             target.appendTag(serialized);
         }
+    }
+
+    private static Set<String> completedResearchKeys(
+            Iterable<NBTTagCompound> serializedEntries) {
+        Set<String> result = new LinkedHashSet<String>();
+        if (serializedEntries == null) {
+            return result;
+        }
+        for (NBTTagCompound serialized : serializedEntries) {
+            if (serialized == null) {
+                continue;
+            }
+            String key = serialized.getString(KEY_TAG);
+            if (isShareableAstralResearch(key) && isSerializedComplete(serialized, key)) {
+                result.add(key);
+            }
+        }
+        return result;
+    }
+
+    private static boolean isSerializedComplete(NBTTagCompound serialized, String key) {
+        if (serialized.getBoolean(COMPLETE_TAG)) {
+            return true;
+        }
+        if (serialized.hasKey(COMPLETE_TAG)) {
+            return false;
+        }
+        int stageCount = AstralResearchCategoryRegistration
+                .importedAstralResearchStageCount(key);
+        return stageCount > 0 && serialized.getInteger(STAGE_TAG) > stageCount;
+    }
+
+    private static void mergeNativeProgressionIntoKnowledgeTag(
+            NBTTagCompound persistent, Set<String> completedKeys) {
+        if (persistent == null || completedKeys == null || completedKeys.isEmpty()
+                || !persistent.hasKey("knowledgeTag", Constants.NBT.TAG_COMPOUND)) {
+            return;
+        }
+        NBTTagCompound nativeKnowledge = persistent.getCompoundTag("knowledgeTag");
+        Set<Integer> progressionIds = new LinkedHashSet<Integer>();
+        for (int progressionId : nativeKnowledge.getIntArray("research")) {
+            progressionIds.add(progressionId);
+        }
+        progressionIds.addAll(AstralResearchCategoryRegistration
+                .nativeProgressionIdsForImportedResearch(completedKeys));
+        int[] merged = new int[progressionIds.size()];
+        int index = 0;
+        for (Integer progressionId : progressionIds) {
+            merged[index++] = progressionId;
+        }
+        nativeKnowledge.setIntArray("research", merged);
+        persistent.setTag("knowledgeTag", nativeKnowledge);
+    }
+
+    private static void applyNativeProgressionFromEntries(NBTTagList entries,
+                                                           EntityPlayer player) {
+        if (!(player instanceof EntityPlayerMP) || entries == null
+                || entries.tagCount() == 0) {
+            return;
+        }
+        List<NBTTagCompound> serializedEntries = new java.util.ArrayList<NBTTagCompound>();
+        for (int index = 0; index < entries.tagCount(); index++) {
+            serializedEntries.add(entries.getCompoundTagAt(index));
+        }
+        Set<String> completedKeys = completedResearchKeys(serializedEntries);
+        Set<Integer> progressionIds = AstralResearchCategoryRegistration
+                .nativeProgressionIdsForImportedResearch(completedKeys);
+        if (progressionIds.isEmpty()) {
+            return;
+        }
+
+        NBTTagCompound nativeKnowledge = new NBTTagCompound();
+        int[] ids = new int[progressionIds.size()];
+        int index = 0;
+        for (Integer progressionId : progressionIds) {
+            ids[index++] = progressionId;
+        }
+        nativeKnowledge.setIntArray("research", ids);
+        PlayerProgress nativeProgress = new PlayerProgress();
+        nativeProgress.loadKnowledge(nativeKnowledge);
+        ResearchManager.mergeApplyPlayerprogress(nativeProgress, player);
     }
 
     private static boolean markGranted(EntityPlayer player, String key) {

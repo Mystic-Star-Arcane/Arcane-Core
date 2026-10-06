@@ -160,6 +160,47 @@ public final class AstralResearchCategoryRegistration {
         return result;
     }
 
+    /**
+     * Resolves imported Thaumcraft entries back to Astral Sorcery's native
+     * progression groups.  This is the reverse of
+     * {@link #importedAstralResearchForNativeProgression(int[])} and is used
+     * when an Arcane Core research entry was unlocked directly in Thaumcraft.
+     *
+     * The returned ids are progression groups, not a guessed prerequisite
+     * closure.  The knowledge-share path can therefore grant exactly the
+     * corresponding Astral group without silently granting its parents.
+     */
+    public static Set<Integer> nativeProgressionIdsForImportedResearch(
+            Iterable<String> researchKeys) {
+        ensureImportedResearchMetadata();
+        Set<Integer> result = new LinkedHashSet<Integer>();
+        if (researchKeys == null) {
+            return result;
+        }
+        for (String key : researchKeys) {
+            if (!isImportedAstralResearchKey(key)) {
+                continue;
+            }
+            for (ResearchProgression progression : ResearchProgression.values()) {
+                if (nativeProgressionClusterKey(progression).equals(key)) {
+                    result.add(progression.getProgressId());
+                    continue;
+                }
+                List<ResearchNode> nodes = progression.getResearchNodes();
+                if (nodes == null) {
+                    continue;
+                }
+                for (ResearchNode node : nodes) {
+                    if (key.equals(nativeResearchKey(node))) {
+                        result.add(progression.getProgressId());
+                        break;
+                    }
+                }
+            }
+        }
+        return result;
+    }
+
     private static String nativeProgressionClusterKey(ResearchProgression progression) {
         if (progression == null) {
             return null;
