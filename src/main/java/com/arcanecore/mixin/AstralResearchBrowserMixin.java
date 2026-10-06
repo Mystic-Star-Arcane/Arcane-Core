@@ -135,6 +135,40 @@ public abstract class AstralResearchBrowserMixin {
         }
     }
 
+    /**
+     * Thaumcraft hides a child when any parent is hidden, even if the child
+     * was delivered directly by a knowledge-share scroll. Let only those
+     * explicitly delivered Astral entries bypass that display-only parent
+     * walk; ordinary Astral research keeps its normal prerequisite visibility.
+     */
+    @Inject(method = "isVisible", at = @At("HEAD"), cancellable = true,
+            require = 0, remap = false)
+    private void arcaneCore$showSharedAstralResearch(ResearchEntry entry,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> callbackInfo) {
+        if (entry != null && AstralResearchProgression.isAstralResearch(entry)
+                && AstralResearchProgression.canOpen(arcaneCore$clientPlayer(), entry)) {
+            // canOpen includes the per-player share-granted marker. It also
+            // permits natively completed entries without changing the normal
+            // rule for unshared, incomplete research.
+            if (com.arcanecore.compat.astralsorcery.AstralKnowledgeShareCompat
+                    .wasGrantedByShare(arcaneCore$clientPlayer(), entry.getKey())) {
+                callbackInfo.setReturnValue(true);
+            }
+        }
+    }
+
+    /** Treat a directly shared entry as openable for its visual state as well. */
+    @Inject(method = "canUnlockResearch", at = @At("HEAD"), cancellable = true,
+            require = 0, remap = false)
+    private void arcaneCore$allowSharedAstralResearch(ResearchEntry entry,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Boolean> callbackInfo) {
+        if (entry != null && AstralResearchProgression.isAstralResearch(entry)
+                && com.arcanecore.compat.astralsorcery.AstralKnowledgeShareCompat
+                .wasGrantedByShare(arcaneCore$clientPlayer(), entry.getKey())) {
+            callbackInfo.setReturnValue(true);
+        }
+    }
+
     @Redirect(
             method = "genResearchBackgroundZoomable",
             at = @At(

@@ -15,9 +15,12 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -76,8 +79,108 @@ public final class AstralResearchCategoryRegistration {
             "minecraft:textures/blocks/magma.png";
     private static boolean registered;
     private static long nextCraftRequirementCheck;
+    private static volatile Set<String> importedAstralResearchKeys;
+    private static volatile Map<String, Integer> importedAstralResearchStageCounts;
 
     private AstralResearchCategoryRegistration() {
+    }
+
+    /**
+     * Returns the keys that Arcane Core imports from Astral Sorcery's journal.
+     *
+     * The runtime Thaumcraft registry is intentionally not the only source of
+     * truth here. A knowledge-share scroll can be inscribed while the
+     * compatibility category is still being repaired, so filtering solely on
+     * ResearchCategories would silently discard every Astral entry.
+     */
+    public static Set<String> importedAstralResearchKeys() {
+        ensureImportedResearchMetadata();
+        return importedAstralResearchKeys == null
+                ? Collections.<String>emptySet()
+                : Collections.unmodifiableSet(importedAstralResearchKeys);
+    }
+
+    public static boolean isImportedAstralResearchKey(String key) {
+        if (key == null || key.trim().isEmpty() || key.startsWith("ARCANECORE_ASTRAL_")) {
+            return false;
+        }
+        ensureImportedResearchMetadata();
+        return importedAstralResearchKeys != null && importedAstralResearchKeys.contains(key);
+    }
+
+    /** Returns the number of stages in the imported JSON entry, or zero. */
+    public static int importedAstralResearchStageCount(String key) {
+        ensureImportedResearchMetadata();
+        if (importedAstralResearchStageCounts == null || key == null) {
+            return 0;
+        }
+        Integer count = importedAstralResearchStageCounts.get(key);
+        return count == null ? 0 : count;
+    }
+
+    /**
+     * Checks both the live registry and the static import list. The latter is
+     * needed during the small initialization window before all entries exist.
+     */
+    public static boolean isAstralResearchKey(String key) {
+        if (key == null || key.trim().isEmpty() || key.startsWith("ARCANECORE_ASTRAL_")) {
+            return false;
+        }
+        // The imported journal is authoritative. A pre-existing entry with
+        // the same key must not make a genuine Astral entry disappear just
+        // because another registration pass assigned its category later.
+        if (isImportedAstralResearchKey(key)) {
+            return true;
+        }
+        try {
+            ResearchEntry entry = ResearchCategories.getResearch(key);
+            if (entry != null) {
+                return CATEGORY.equalsIgnoreCase(entry.getCategory());
+            }
+        } catch (Throwable ignored) {
+            // The registry may be iterated during a late initialization hook.
+        }
+        return false;
+    }
+
+    private static void ensureImportedResearchMetadata() {
+        if (importedAstralResearchKeys != null && importedAstralResearchStageCounts != null) {
+            return;
+        }
+        synchronized (AstralResearchCategoryRegistration.class) {
+            if (importedAstralResearchKeys != null && importedAstralResearchStageCounts != null) {
+                return;
+            }
+            Set<String> keys = new LinkedHashSet<String>();
+            Map<String, Integer> stageCounts = new LinkedHashMap<String, Integer>();
+            try {
+                JsonObject root = readRoot();
+                JsonArray entries = root == null ? null : root.getAsJsonArray("entries");
+                if (entries != null) {
+                    for (JsonElement element : entries) {
+                        if (element == null || !element.isJsonObject()) {
+                            continue;
+                        }
+                        JsonObject object = element.getAsJsonObject();
+                        String key = string(object, "key");
+                        String category = string(object, "category");
+                        if (key == null || key.trim().isEmpty()
+                                || category == null
+                                || !CATEGORY.equalsIgnoreCase(category.trim())) {
+                            continue;
+                        }
+                        keys.add(key);
+                        JsonArray stages = object.getAsJsonArray("stages");
+                        stageCounts.put(key, stages == null ? 0 : stages.size());
+                    }
+                }
+            } catch (Throwable error) {
+                System.err.println("[Arcane Core] Failed to read Astral research key metadata: "
+                        + error.getMessage());
+            }
+            importedAstralResearchKeys = keys;
+            importedAstralResearchStageCounts = stageCounts;
+        }
     }
 
     public static void register() {

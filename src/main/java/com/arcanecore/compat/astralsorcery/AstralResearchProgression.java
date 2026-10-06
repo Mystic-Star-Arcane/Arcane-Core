@@ -48,7 +48,9 @@ public final class AstralResearchProgression {
     }
 
     public static boolean isAstralResearch(ResearchEntry entry) {
-        return entry != null && AstralResearchCategoryRegistration.CATEGORY.equals(entry.getCategory());
+        return entry != null
+                && (AstralResearchCategoryRegistration.CATEGORY.equalsIgnoreCase(entry.getCategory())
+                || AstralResearchCategoryRegistration.isImportedAstralResearchKey(entry.getKey()));
     }
 
     public static boolean canOpen(EntityPlayer player, ResearchEntry entry) {
@@ -56,6 +58,9 @@ public final class AstralResearchProgression {
         if (!isAstralResearch(entry)) return true;
         if (isAuxiliaryRequirement(entry.getKey())) return false;
         if (player == null) return false;
+        if (AstralKnowledgeShareCompat.wasGrantedByShare(player, entry.getKey())) {
+            return true;
+        }
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
         if (knowledge.isResearchComplete(entry.getKey())) {
             return true;
@@ -68,6 +73,9 @@ public final class AstralResearchProgression {
         if (!isAstralResearch(entry)) return true;
         if (isAuxiliaryRequirement(entry.getKey())) return false;
         if (player == null) return false;
+        if (AstralKnowledgeShareCompat.wasGrantedByShare(player, entry.getKey())) {
+            return true;
+        }
         IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
         if (knowledge.isResearchComplete(entry.getKey())) {
             return true;
@@ -321,7 +329,7 @@ public final class AstralResearchProgression {
     }
 
     public static boolean isAstralResearchKey(String key) {
-        return key != null && isAstralResearch(ResearchCategories.getResearch(key));
+        return AstralResearchCategoryRegistration.isAstralResearchKey(key);
     }
 
     public static boolean isActionResearch(String key) {
