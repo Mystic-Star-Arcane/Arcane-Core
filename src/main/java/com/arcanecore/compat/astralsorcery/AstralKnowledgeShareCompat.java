@@ -1,6 +1,7 @@
 package com.arcanecore.compat.astralsorcery;
 
 import hellfirepvp.astralsorcery.common.data.research.PlayerProgress;
+import hellfirepvp.astralsorcery.common.data.research.ResearchProgression;
 import hellfirepvp.astralsorcery.common.item.ItemKnowledgeShare;
 import hellfirepvp.astralsorcery.common.util.nbt.NBTHelper;
 import net.minecraft.entity.player.EntityPlayer;
@@ -242,6 +243,76 @@ public final class AstralKnowledgeShareCompat {
         if (granted > 0 && player instanceof EntityPlayerMP) {
             ThaumcraftCapabilities.getKnowledge(player).sync((EntityPlayerMP) player);
         }
+    }
+
+    /**
+     * Mirrors a completed Arcane Core Thaumcraft entry back into Astral
+     * Sorcery's native progression.  This is used by both the normal
+     * Thaumcraft completion path and the command compatibility path, so it
+     * also covers external share books that call CommandThaumcraft directly.
+     *
+     * Only imported ASTRALSORCERY entries are accepted.  In particular,
+     * CELESTIALSCANNING and other Thaumcraft prerequisites do not implicitly
+     * grant the Astral chapter.
+     */
+    public static void syncNativeProgressionFromResearch(EntityPlayer player,
+                                                          String researchKey) {
+        if (!(player instanceof EntityPlayerMP) || !isServerPlayer(player)
+                || researchKey == null || researchKey.trim().isEmpty()
+                || !Loader.isModLoaded("astralsorcery")
+                || !Loader.isModLoaded("thaumcraft")) {
+            return;
+        }
+
+        String key = researchKey.trim();
+        int at = key.indexOf('@');
+        if (at >= 0) {
+            key = key.substring(0, at);
+        }
+        if (!isShareableAstralResearch(key)) {
+            return;
+        }
+
+        IPlayerKnowledge knowledge = ThaumcraftCapabilities.getKnowledge(player);
+        if (knowledge == null || !knowledge.isResearchComplete(key)) {
+            return;
+        }
+
+        Set<String> completedKeys = new LinkedHashSet<String>();
+        completedKeys.add(key);
+        Set<Integer> progressionIds = AstralResearchCategoryRegistration
+                .nativeProgressionIdsForImportedResearch(completedKeys);
+        if (progressionIds.isEmpty()) {
+            return;
+        }
+
+        // Avoid repeatedly saving/synchronizing the native capability when
+        // Thaumcraft revisits an already-complete entry during recursive
+        // grants or when a share book contains duplicate research ids.
+        Set<Integer> missingIds = new LinkedHashSet<Integer>();
+        PlayerProgress current = ResearchManager.getProgress(player,
+                net.minecraftforge.fml.relauncher.Side.SERVER);
+        for (Integer progressionId : progressionIds) {
+            ResearchProgression progression = ResearchProgression.getById(progressionId);
+            if (progression != null && (current == null
+                    || !current.getResearchProgression().contains(progression))) {
+                missingIds.add(progressionId);
+            }
+        }
+        if (missingIds.isEmpty()) {
+            return;
+        }
+
+        NBTTagCompound nativeKnowledge = new NBTTagCompound();
+        int[] ids = new int[missingIds.size()];
+        int index = 0;
+        for (Integer progressionId : missingIds) {
+            ids[index++] = progressionId;
+        }
+        nativeKnowledge.setIntArray("research", ids);
+        PlayerProgress nativeProgress = new PlayerProgress();
+        nativeProgress.loadKnowledge(nativeKnowledge);
+        ResearchManager.mergeApplyPlayerprogress(nativeProgress, player);
     }
 
     /**

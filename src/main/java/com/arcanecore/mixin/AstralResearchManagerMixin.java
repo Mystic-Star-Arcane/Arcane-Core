@@ -1,6 +1,7 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.compat.astralsorcery.AstralResearchProgression;
+import com.arcanecore.compat.astralsorcery.AstralKnowledgeShareCompat;
 import net.minecraft.entity.player.EntityPlayer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -11,6 +12,25 @@ import thaumcraft.common.lib.research.ResearchManager;
 /** Prevents Astral action research from completing before its real action. */
 @Mixin(value = ResearchManager.class, remap = false)
 public abstract class AstralResearchManagerMixin {
+    /**
+     * A knowledge-share book and the normal Thaumcraft command both finish
+     * research through this method.  Once an imported ASTRALSORCERY entry is
+     * complete, mirror its matching native Astral progression as well.
+     */
+    @Inject(method = "completeResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;)Z",
+            at = @At("RETURN"), require = 0, remap = false)
+    private static void arcaneCore$syncNativeResearch(EntityPlayer player, String key,
+            CallbackInfoReturnable<Boolean> callback) {
+        AstralKnowledgeShareCompat.syncNativeProgressionFromResearch(player, key);
+    }
+
+    @Inject(method = "completeResearch(Lnet/minecraft/entity/player/EntityPlayer;Ljava/lang/String;Z)Z",
+            at = @At("RETURN"), require = 0, remap = false)
+    private static void arcaneCore$syncNativeResearchWithFlag(EntityPlayer player, String key,
+            boolean sync, CallbackInfoReturnable<Boolean> callback) {
+        AstralKnowledgeShareCompat.syncNativeProgressionFromResearch(player, key);
+    }
+
     /**
      * The research GUI uses the one-argument progression method. Native
      * completion uses the boolean overload internally, so leave that method

@@ -1,5 +1,6 @@
 package com.arcanecore.mixin;
 
+import com.arcanecore.compat.astralsorcery.AstralKnowledgeShareCompat;
 import java.util.LinkedHashSet;
 import java.util.Set;
 
@@ -79,6 +80,7 @@ public abstract class ThaumcraftResearchCommandMixin {
         if (player instanceof EntityPlayerMP) {
             knowledge.sync((EntityPlayerMP) player);
         }
+        AstralKnowledgeShareCompat.syncNativeProgressionFromResearch(player, key);
     }
 
     private static String normalizeResearchKey(String key) {
