@@ -1,6 +1,7 @@
 package com.arcanecore.compat.astralsorcery;
 
 import hellfirepvp.astralsorcery.common.data.research.PlayerProgress;
+import hellfirepvp.astralsorcery.common.item.ItemKnowledgeShare;
 import hellfirepvp.astralsorcery.common.util.nbt.NBTHelper;
 import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.entity.player.EntityPlayerMP;
@@ -116,7 +117,25 @@ public final class AstralKnowledgeShareCompat {
         NBTTagCompound persistent = NBTHelper.getPersistentData(stack);
         NBTTagList entries = new NBTTagList();
         Set<String> serializedKeys = new java.util.HashSet<String>();
-        if (persistent.hasKey(SHARE_TAG, Constants.NBT.TAG_COMPOUND)) {
+        if (isCreativeKnowledgeShare(stack)) {
+            // The creative-tab scroll does not contain knowledgeTag or the
+            // custom compatibility tag. Astral Sorcery handles it as a
+            // special full-unlock item and calls forceMaximizeAll directly.
+            // Mirror that same scope here: unlock every entry represented by
+            // Arcane Core's ASTRALSORCERY chapter, and nothing outside it.
+            for (String key : AstralResearchCategoryRegistration
+                    .importedAstralResearchKeys()) {
+                if (!isShareableAstralResearch(key) || !serializedKeys.add(key)) {
+                    continue;
+                }
+                NBTTagCompound serialized = new NBTTagCompound();
+                serialized.setString(KEY_TAG, key);
+                serialized.setInteger(STAGE_TAG,
+                        AstralResearchCategoryRegistration.importedAstralResearchStageCount(key) + 1);
+                serialized.setBoolean(COMPLETE_TAG, true);
+                entries.appendTag(serialized);
+            }
+        } else if (persistent.hasKey(SHARE_TAG, Constants.NBT.TAG_COMPOUND)) {
             NBTTagCompound shared = persistent.getCompoundTag(SHARE_TAG);
             NBTTagList savedEntries = shared.getTagList(RESEARCH_LIST_TAG, Constants.NBT.TAG_COMPOUND);
             for (int index = 0; index < savedEntries.tagCount(); index++) {
@@ -262,6 +281,12 @@ public final class AstralKnowledgeShareCompat {
             serialized.setBoolean(COMPLETE_TAG, true);
             target.appendTag(serialized);
         }
+    }
+
+    private static boolean isCreativeKnowledgeShare(ItemStack stack) {
+        return stack != null && !stack.isEmpty()
+                && stack.getItem() instanceof ItemKnowledgeShare
+                && ((ItemKnowledgeShare) stack.getItem()).isCreative(stack);
     }
 
     private static Set<String> completedResearchKeys(
