@@ -50,6 +50,7 @@
     "CherryWorldHelperMixin",
     "AstralCraftingGateMixin",
     "AstralSlotCraftingGateMixin",
+    "AstralKnowledgeShareMixin",
     "ThermalUpgradeSlotClickMixin",
     "AstralResearchPageMixin",
     "AstralResearchEntryMixin",

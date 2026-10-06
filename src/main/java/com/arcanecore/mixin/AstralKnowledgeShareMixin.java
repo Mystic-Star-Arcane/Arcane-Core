@@ -1,0 +1,27 @@
+package com.arcanecore.mixin;
+
+import com.arcanecore.compat.astralsorcery.AstralKnowledgeShareCompat;
+import hellfirepvp.astralsorcery.common.data.research.PlayerProgress;
+import hellfirepvp.astralsorcery.common.item.ItemKnowledgeShare;
+import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Extends Astral Sorcery's knowledge share scroll with its Thaumcraft chapter. */
+@Mixin(value = ItemKnowledgeShare.class, remap = false)
+public abstract class AstralKnowledgeShareMixin {
+    @Inject(method = "setKnowledge", at = @At("RETURN"), remap = false, require = 1)
+    private void arcaneCore$captureThaumcraftAstralResearch(
+            ItemStack stack, EntityPlayer player, PlayerProgress progress, CallbackInfo callbackInfo) {
+        AstralKnowledgeShareCompat.capture(stack, player);
+    }
+
+    @Inject(method = "tryGiveKnowledge", at = @At("TAIL"), remap = false, require = 1)
+    private void arcaneCore$applyThaumcraftAstralResearch(
+            ItemStack stack, EntityPlayer player, CallbackInfo callbackInfo) {
+        AstralKnowledgeShareCompat.apply(stack, player);
+    }
+}
