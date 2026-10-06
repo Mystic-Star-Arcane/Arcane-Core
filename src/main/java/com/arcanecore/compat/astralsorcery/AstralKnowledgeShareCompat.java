@@ -14,6 +14,7 @@ import thaumcraft.api.capabilities.IPlayerKnowledge;
 import thaumcraft.api.capabilities.ThaumcraftCapabilities;
 import thaumcraft.api.research.ResearchCategories;
 import thaumcraft.api.research.ResearchEntry;
+import thaumcraft.common.lib.CommandThaumcraft;
 
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -114,28 +115,16 @@ public final class AstralKnowledgeShareCompat {
                 || !Loader.isModLoaded("thaumcraft")) {
             return;
         }
+        // Creative full scrolls are handled by the HEAD injection below. The
+        // original Astral method has already selected its force-maximize path;
+        // there is no serialized knowledge to process in this branch.
+        if (isCreativeKnowledgeShare(stack)) {
+            return;
+        }
         NBTTagCompound persistent = NBTHelper.getPersistentData(stack);
         NBTTagList entries = new NBTTagList();
         Set<String> serializedKeys = new java.util.HashSet<String>();
-        if (isCreativeKnowledgeShare(stack)) {
-            // The creative-tab scroll does not contain knowledgeTag or the
-            // custom compatibility tag. Astral Sorcery handles it as a
-            // special full-unlock item and calls forceMaximizeAll directly.
-            // Mirror that same scope here: unlock every entry represented by
-            // Arcane Core's ASTRALSORCERY chapter, and nothing outside it.
-            for (String key : AstralResearchCategoryRegistration
-                    .importedAstralResearchKeys()) {
-                if (!isShareableAstralResearch(key) || !serializedKeys.add(key)) {
-                    continue;
-                }
-                NBTTagCompound serialized = new NBTTagCompound();
-                serialized.setString(KEY_TAG, key);
-                serialized.setInteger(STAGE_TAG,
-                        AstralResearchCategoryRegistration.importedAstralResearchStageCount(key) + 1);
-                serialized.setBoolean(COMPLETE_TAG, true);
-                entries.appendTag(serialized);
-            }
-        } else if (persistent.hasKey(SHARE_TAG, Constants.NBT.TAG_COMPOUND)) {
+        if (persistent.hasKey(SHARE_TAG, Constants.NBT.TAG_COMPOUND)) {
             NBTTagCompound shared = persistent.getCompoundTag(SHARE_TAG);
             NBTTagList savedEntries = shared.getTagList(RESEARCH_LIST_TAG, Constants.NBT.TAG_COMPOUND);
             for (int index = 0; index < savedEntries.tagCount(); index++) {
@@ -218,6 +207,39 @@ public final class AstralKnowledgeShareCompat {
         // corresponding Astral progression groups directly, without using
         // unsafeForceGiveResearch (which would recursively unlock parents).
         applyNativeProgressionFromEntries(entries, player);
+    }
+
+    /**
+     * Unlocks the imported ASTRALSORCERY chapter using Thaumcraft's own
+     * recursive completion routine.  Directly setting a stage/flag is not
+     * equivalent to a real research grant in Thaumcraft: the command path
+     * also updates completion state, child-page flags, and client-visible
+     * research data.  This mirrors Thaumic Tinkerer ItemShareBook.
+     */
+    public static void applyCreativeFullUnlock(ItemStack stack, EntityPlayer player) {
+        if (!isServerPlayer(player) || stack == null || stack.isEmpty()
+                || !isCreativeKnowledgeShare(stack) || !Loader.isModLoaded("thaumcraft")) {
+            return;
+        }
+        AstralResearchCategoryRegistration.register();
+        AstralResearchCategoryRegistration.repairExistingAstralResearch();
+        int granted = 0;
+        for (String key : AstralResearchCategoryRegistration
+                .importedAstralResearchKeys()) {
+            if (!isShareableAstralResearch(key)) {
+                continue;
+            }
+            ResearchEntry entry = ResearchCategories.getResearch(key);
+            if (entry == null) {
+                continue;
+            }
+            CommandThaumcraft.giveRecursiveResearch(player, key);
+            markGranted(player, key);
+            granted++;
+        }
+        if (granted > 0 && player instanceof EntityPlayerMP) {
+            ThaumcraftCapabilities.getKnowledge(player).sync((EntityPlayerMP) player);
+        }
     }
 
     public static boolean isShareableAstralResearch(String key) {

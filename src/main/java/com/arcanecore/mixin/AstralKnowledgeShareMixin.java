@@ -24,4 +24,16 @@ public abstract class AstralKnowledgeShareMixin {
             ItemStack stack, EntityPlayer player, CallbackInfo callbackInfo) {
         AstralKnowledgeShareCompat.apply(stack, player);
     }
+
+    /**
+     * The creative-tab full scroll returns through Astral Sorcery's special
+     * branch and has no knowledgeTag.  Run the compatibility unlock before
+     * that branch returns, using the same recursive Thaumcraft grant path as
+     * the established knowledge-share book implementation.
+     */
+    @Inject(method = "tryGiveKnowledge", at = @At("HEAD"), remap = false, require = 1)
+    private void arcaneCore$applyCreativeAstralResearch(
+            ItemStack stack, EntityPlayer player, CallbackInfo callbackInfo) {
+        AstralKnowledgeShareCompat.applyCreativeFullUnlock(stack, player);
+    }
 }
