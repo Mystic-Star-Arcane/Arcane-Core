@@ -1,6 +1,7 @@
 package com.arcanecore.client;
 
 import com.arcanecore.ArcaneCore;
+import com.arcanecore.compat.energizexp.EnerGizeXPClientCompat;
 import com.arcanecore.config.ArcaneCoreConfig;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
@@ -20,6 +21,7 @@ public final class ArcaneCoreClient {
         register(ArcaneCore.AUTO_SCRIBING_TOOLS);
         for (Item item : ArcaneCore.RECEPTION_COILS) register(item);
         for (Item item : ArcaneCore.PARALLEL_AUGMENTS) register(item);
+        EnerGizeXPClientCompat.registerUltimateModel();
     }
 
     private static void register(Item item) {
