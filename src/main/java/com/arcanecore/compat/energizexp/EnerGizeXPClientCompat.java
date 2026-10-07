@@ -5,6 +5,7 @@ import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
+import net.minecraft.client.renderer.BlockModelShapes;
 import net.minecraft.client.renderer.block.statemap.StateMapperBase;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
@@ -48,6 +49,18 @@ public final class EnerGizeXPClientCompat {
         }
     }
 
+    /** Ensures the mapper is installed before ModelLoader enumerates blocks. */
+    public static void registerUltimateBlockStateMapper(BlockModelShapes shapes) {
+        if (shapes == null) {
+            return;
+        }
+        ResourceLocation id = new ResourceLocation(EnerGizeXPConvertorCompat.ULTIMATE_ID);
+        Block block = Block.REGISTRY.getObject(id);
+        if (block != null) {
+            shapes.registerBlockWithStateMapper(block, ultimateStateMapper(id));
+        }
+    }
+
     /**
      * Repairs the state entries after all model loaders and disk caches have
      * populated the baked registry.  The item model is already known to work,
@@ -64,8 +77,7 @@ public final class EnerGizeXPClientCompat {
         // ModelBakeEvent is fired immediately before Forge rebuilds
         // BlockModelShapes.  Register the same state-aware mapper here too,
         // so resource reloads retain the four directional variants.
-        event.getModelManager().getBlockModelShapes().registerBlockWithStateMapper(
-                block, ultimateStateMapper(id));
+        registerUltimateBlockStateMapper(event.getModelManager().getBlockModelShapes());
 
         IRegistry<ModelResourceLocation, IBakedModel> models = event.getModelRegistry();
         ModelResourceLocation itemLocation = new ModelResourceLocation(id, "inventory");

@@ -78,6 +78,7 @@
     "AstralResearchBrowserMixin",
     "EnerGizeXPCreativeTabMixin",
     "EnerGizeXPClientProxyMixin",
+    "ArcaneCoreModelLoaderMixin",
     "ArcaneCoreUltimateBlockModelMixin",
     "TransparentMachineBlockRenderMixin",
     "TransparentMachineTextureMixin"
