@@ -17,7 +17,12 @@ public final class EnerGizeXPClientCompat {
     }
 
     public static void registerUltimateModel() {
-        Block block = EnerGizeXPConvertorCompat.getUltimateBlock();
+        ResourceLocation id = new ResourceLocation(EnerGizeXPConvertorCompat.ULTIMATE_ID);
+        // Model registration must use the object that Forge actually put in
+        // the registry.  The compatibility getter can create a detached
+        // fallback object when the optional mod's registry event has not
+        // completed yet; mapping that object leaves the placed block unmapped.
+        Block block = Block.REGISTRY.getObject(id);
         if (block != null) {
             // The dynamically-created block can have a registry name that is
             // different from the asset namespace.  StateMap derives the model
@@ -27,19 +32,19 @@ public final class EnerGizeXPClientCompat {
                 @Override
                 protected ModelResourceLocation getModelResourceLocation(IBlockState state) {
                     return new ModelResourceLocation(
-                            new ResourceLocation("energizexp", "xpconv_ultimate"),
+                            id,
                             variant(state));
                 }
             });
         }
 
-        Item item = EnerGizeXPConvertorCompat.getUltimateItem();
+        Item item = Item.REGISTRY.getObject(id);
         if (item != null) {
             ModelLoader.setCustomModelResourceLocation(
                     item,
                     0,
                     new ModelResourceLocation(
-                            new ResourceLocation("energizexp", "xpconv_ultimate"),
+                            id,
                             "inventory"));
         }
     }
