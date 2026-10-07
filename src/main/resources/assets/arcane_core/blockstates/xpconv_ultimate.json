@@ -1,0 +1,8 @@
+{
+  "variants": {
+    "facing=north": { "model": "arcane_core:xpconv_ultimate", "y": 0 },
+    "facing=south": { "model": "arcane_core:xpconv_ultimate", "y": 180 },
+    "facing=west": { "model": "arcane_core:xpconv_ultimate", "y": 270 },
+    "facing=east": { "model": "arcane_core:xpconv_ultimate", "y": 90 }
+  }
+}

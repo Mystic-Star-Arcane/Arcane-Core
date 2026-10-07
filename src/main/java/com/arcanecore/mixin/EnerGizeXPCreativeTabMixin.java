@@ -1,5 +1,6 @@
 package com.arcanecore.mixin;
 
+import com.arcanecore.ArcaneCore;
 import com.arcanecore.compat.energizexp.EnerGizeXPDisabledContent;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.init.Items;
@@ -32,10 +33,11 @@ public abstract class EnerGizeXPCreativeTabMixin {
         CreativeTabs tab = (CreativeTabs) (Object) this;
         Set<Item> already = new HashSet<>();
 
-        addRegisteredItem(items, already, "xpconv_basic");
-        addRegisteredItem(items, already, "xpconv_advanced");
-        addRegisteredItem(items, already, "xpconv_elite");
-        addRegisteredItem(items, already, "xpconv_ultimate");
+        addRegisteredItem(items, already, new ResourceLocation("energizexp", "xpconv_basic"));
+        addRegisteredItem(items, already, new ResourceLocation("energizexp", "xpconv_advanced"));
+        addRegisteredItem(items, already, new ResourceLocation("energizexp", "xpconv_elite"));
+        addRegisteredItem(items, already,
+                new ResourceLocation(ArcaneCore.MOD_ID, "xpconv_ultimate"));
 
         for (Item item : Item.REGISTRY) {
             if (item != Items.AIR
@@ -49,8 +51,8 @@ public abstract class EnerGizeXPCreativeTabMixin {
     }
 
     private static void addRegisteredItem(
-            NonNullList<ItemStack> items, Set<Item> already, String path) {
-        Item item = Item.REGISTRY.getObject(new ResourceLocation("energizexp", path));
+            NonNullList<ItemStack> items, Set<Item> already, ResourceLocation id) {
+        Item item = Item.REGISTRY.getObject(id);
         if (item != null && item != Items.AIR && !EnerGizeXPDisabledContent.isDisabled(item)) {
             items.add(new ItemStack(item));
             already.add(item);

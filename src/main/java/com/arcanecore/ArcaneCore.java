@@ -3,9 +3,11 @@ package com.arcanecore;
 import com.arcanecore.config.ArcaneCoreConfig;
 import com.arcanecore.config.AugmentDefinition;
 import com.arcanecore.compat.astralsorcery.AstralResearchCategoryRegistration;
+import com.arcanecore.compat.energizexp.EnerGizeXPConvertorCompat;
 import com.arcanecore.item.ItemAutoScribingTools;
 import com.arcanecore.item.ItemParallelAugment;
 import com.arcanecore.item.ItemReceptionCoilAugment;
+import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.FMLCommonHandler;
@@ -74,7 +76,13 @@ public final class ArcaneCore {
         }
 
         @SubscribeEvent
+        public static void registerBlocks(RegistryEvent.Register<Block> event) {
+            EnerGizeXPConvertorCompat.registerUltimateBlock(event.getRegistry());
+        }
+
+        @SubscribeEvent
         public static void registerItems(RegistryEvent.Register<Item> event) {
+            EnerGizeXPConvertorCompat.registerUltimateItem(event.getRegistry());
             AUTO_SCRIBING_TOOLS = new ItemAutoScribingTools();
             event.getRegistry().register(AUTO_SCRIBING_TOOLS);
             RECEPTION_COILS.clear();

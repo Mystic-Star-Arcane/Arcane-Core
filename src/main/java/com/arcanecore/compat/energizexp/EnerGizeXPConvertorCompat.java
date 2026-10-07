@@ -1,5 +1,6 @@
 package com.arcanecore.compat.energizexp;
 
+import com.arcanecore.ArcaneCore;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
@@ -41,7 +42,7 @@ public final class EnerGizeXPConvertorCompat {
     private static final String XP_GUI_CLASS =
             "mods.favoslav.energizexp.client.gui.XpConvGui";
 
-    public static final String ULTIMATE_ID = "energizexp:xpconv_ultimate";
+    public static final String ULTIMATE_ID = ArcaneCore.MOD_ID + ":xpconv_ultimate";
     private static final String ULTIMATE_TITLE = "xpconv_ultimate";
     private static final int ULTIMATE_CAPACITY_XP = 12000;
     private static final int ULTIMATE_MAX_ENERGY = 100000;
@@ -382,6 +383,11 @@ public final class EnerGizeXPConvertorCompat {
                 ULTIMATE_ENERGY_PER_CYCLE,
                 3);
         ultimateItem = (Item) invoke(ultimateBlock, "getItemBlock");
+        ResourceLocation id = new ResourceLocation(ULTIMATE_ID);
+        ultimateBlock.setRegistryName(id);
+        ultimateItem.setRegistryName(id);
+        ultimateBlock.setUnlocalizedName(ArcaneCore.MOD_ID + ".xpconv_ultimate");
+        ultimateItem.setUnlocalizedName(ArcaneCore.MOD_ID + ".xpconv_ultimate");
     }
 
     private static void normalizeUltimate(TileEntity tile) throws Exception {
