@@ -27,22 +27,22 @@ import org.spongepowered.asm.mixin.Unique;
 public abstract class CaveBiomesPopulationSchedulerCacheMixin {
     @Unique
     private static final ThreadLocal<ArcanePopulationScratch> arcaneCore$scratch =
-            new ThreadLocal<ArcanePopulationScratch>() {
-                @Override
-                protected ArcanePopulationScratch initialValue() {
-                    return new ArcanePopulationScratch();
-                }
-            };
+            ThreadLocal.withInitial(CaveBiomesPopulationSchedulerCacheMixin::arcaneCore$newScratch);
 
     @Unique
     private static final ThreadLocal<java.util.Set<Chunk>> arcaneCore$inProgress =
-            new ThreadLocal<java.util.Set<Chunk>>() {
-                @Override
-                protected java.util.Set<Chunk> initialValue() {
-                    return java.util.Collections.newSetFromMap(
-                            new java.util.IdentityHashMap<Chunk, Boolean>());
-                }
-            };
+            ThreadLocal.withInitial(CaveBiomesPopulationSchedulerCacheMixin::arcaneCore$newInProgress);
+
+    @Unique
+    private static ArcanePopulationScratch arcaneCore$newScratch() {
+        return new ArcanePopulationScratch();
+    }
+
+    @Unique
+    private static java.util.Set<Chunk> arcaneCore$newInProgress() {
+        return java.util.Collections.newSetFromMap(
+                new java.util.IdentityHashMap<Chunk, Boolean>());
+    }
 
     /**
      * Replaces the provider-based population entry point without recursively
@@ -151,13 +151,16 @@ public abstract class CaveBiomesPopulationSchedulerCacheMixin {
     }
 
     @Unique
-    private static final class ArcanePopulationScratch {
-        private int side;
-        private int stride;
-        private int[] prefix = new int[0];
-        private Chunk[] chunks = new Chunk[0];
+    static final class ArcanePopulationScratch {
+        int side;
+        int stride;
+        int[] prefix = new int[0];
+        Chunk[] chunks = new Chunk[0];
 
-        private void ensure(int requestedSide, int requestedStride) {
+        ArcanePopulationScratch() {
+        }
+
+        void ensure(int requestedSide, int requestedStride) {
             if (requestedSide == side && requestedStride == stride) {
                 return;
             }

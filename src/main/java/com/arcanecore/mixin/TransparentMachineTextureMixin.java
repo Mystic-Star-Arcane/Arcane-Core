@@ -4,36 +4,42 @@ import com.arcanecore.compat.TransparentMachineBlockCompat;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.IResource;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-
-import java.util.List;
+import org.spongepowered.asm.mixin.gen.Invoker;
 
 /** Applies a deterministic 50% alpha texture to the two requested sprites. */
-@Mixin(value = TextureAtlasSprite.class, remap = false, priority = 1800)
+@Pseudo
+@Mixin(targets = "net.minecraft.client.renderer.texture.TextureAtlasSprite",
+        remap = false, priority = 1800)
 public abstract class TransparentMachineTextureMixin {
     private static final int MAX_ALPHA = 128;
 
-    @Shadow
-    protected List<int[][]> framesTextureData;
+    @Invoker(value = "func_94215_i", remap = false)
+    protected abstract String arcaneCore$getIconName();
+
+    @Invoker(value = "func_110967_i", remap = false)
+    protected abstract int arcaneCore$getFrameCount();
+
+    @Invoker(value = "func_147965_a", remap = false)
+    protected abstract int[][] arcaneCore$getFrameTextureData(int index);
 
     @Inject(
-            method = "loadSpriteFrames(Lnet/minecraft/client/resources/IResource;I)V",
+            method = "func_188539_a(Lnet/minecraft/client/resources/IResource;I)V",
             at = @At("TAIL"),
-            require = 1,
+            require = 0,
             remap = false
     )
     private void arcaneCore$applyTransparentTexture(
             IResource resource, int mipmapLevels, CallbackInfo callbackInfo) {
-        TextureAtlasSprite sprite = (TextureAtlasSprite) (Object) this;
-        if (!TransparentMachineBlockCompat.isTargetTexture(sprite.getIconName())
-                || framesTextureData == null) {
+        if (!TransparentMachineBlockCompat.isTargetTexture(arcaneCore$getIconName())) {
             return;
         }
 
-        for (int[][] frame : framesTextureData) {
+        for (int frameIndex = 0; frameIndex < arcaneCore$getFrameCount(); ++frameIndex) {
+            int[][] frame = arcaneCore$getFrameTextureData(frameIndex);
             if (frame == null) {
                 continue;
             }

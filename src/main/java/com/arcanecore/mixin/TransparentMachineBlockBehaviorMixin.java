@@ -6,18 +6,20 @@ import net.minecraft.block.state.IBlockState;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.IBlockAccess;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /** Makes only the requested external machine blocks non-opaque on both sides. */
-@Mixin(value = Block.class, remap = false, priority = 1800)
+@Pseudo
+@Mixin(targets = "net.minecraft.block.Block", remap = false, priority = 1800)
 public abstract class TransparentMachineBlockBehaviorMixin {
     @Inject(
-            method = "isFullBlock(Lnet/minecraft/block/state/IBlockState;)Z",
+            method = "func_149730_j(Lnet/minecraft/block/state/IBlockState;)Z",
             at = @At("HEAD"),
             cancellable = true,
-            require = 1,
+            require = 0,
             remap = false
     )
     private void arcaneCore$transparentIsFullBlock(
@@ -28,10 +30,10 @@ public abstract class TransparentMachineBlockBehaviorMixin {
     }
 
     @Inject(
-            method = "isFullCube(Lnet/minecraft/block/state/IBlockState;)Z",
+            method = "func_149686_d(Lnet/minecraft/block/state/IBlockState;)Z",
             at = @At("HEAD"),
             cancellable = true,
-            require = 1,
+            require = 0,
             remap = false
     )
     private void arcaneCore$transparentIsFullCube(
@@ -42,10 +44,10 @@ public abstract class TransparentMachineBlockBehaviorMixin {
     }
 
     @Inject(
-            method = "isOpaqueCube(Lnet/minecraft/block/state/IBlockState;)Z",
+            method = "func_149662_c(Lnet/minecraft/block/state/IBlockState;)Z",
             at = @At("HEAD"),
             cancellable = true,
-            require = 1,
+            require = 0,
             remap = false
     )
     private void arcaneCore$transparentIsOpaqueCube(
@@ -56,10 +58,10 @@ public abstract class TransparentMachineBlockBehaviorMixin {
     }
 
     @Inject(
-            method = "getLightOpacity(Lnet/minecraft/block/state/IBlockState;)I",
+            method = "func_149717_k(Lnet/minecraft/block/state/IBlockState;)I",
             at = @At("HEAD"),
             cancellable = true,
-            require = 1,
+            require = 0,
             remap = false
     )
     private void arcaneCore$transparentLightOpacity(
@@ -74,7 +76,7 @@ public abstract class TransparentMachineBlockBehaviorMixin {
                     + "Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I",
             at = @At("HEAD"),
             cancellable = true,
-            require = 1,
+            require = 0,
             remap = false
     )
     private void arcaneCore$transparentWorldLightOpacity(
