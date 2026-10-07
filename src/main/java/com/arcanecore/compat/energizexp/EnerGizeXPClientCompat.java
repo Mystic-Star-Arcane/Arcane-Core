@@ -27,16 +27,13 @@ public final class EnerGizeXPClientCompat {
         // completed yet; mapping that object leaves the placed block unmapped.
         Block block = Block.REGISTRY.getObject(id);
         if (block != null) {
-            // The dynamically-created block can have a registry name that is
-            // different from the asset namespace.  StateMap derives the model
-            // location from that registry name, so bind every state explicitly
-            // to the model supplied by EnerGizeXP.
+            // Use the item model as the block model key as well.  The model
+            // itself is the full block model, while using one stable key
+            // avoids missing facing entries in parallel model-loader caches.
             ModelLoader.setCustomStateMapper(block, new StateMapperBase() {
                 @Override
                 protected ModelResourceLocation getModelResourceLocation(IBlockState state) {
-                    return new ModelResourceLocation(
-                            id,
-                            variant(state));
+                    return new ModelResourceLocation(id, "inventory");
                 }
             });
         }
