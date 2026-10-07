@@ -62,7 +62,8 @@
     "EnerGizeXPRegistryMixin",
     "EnerGizeXPRecipeMixin",
     "EnerGizeXPLifecycleMixin",
-    "EnerGizeXPWorldGenMixin"
+    "EnerGizeXPWorldGenMixin",
+    "TransparentMachineBlockBehaviorMixin"
   ],
   "client": [
     "CaveBiomesFastClientHeightMapMixin",
@@ -73,7 +74,9 @@
     "BotaniverseSparkRendererColorMixin",
     "AstralResearchBrowserMixin",
     "EnerGizeXPCreativeTabMixin",
-    "EnerGizeXPClientProxyMixin"
+    "EnerGizeXPClientProxyMixin",
+    "TransparentMachineBlockRenderMixin",
+    "TransparentMachineTextureMixin"
   ],
   "server": []
 }
