@@ -20,6 +20,9 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
     }
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.endsWith(".XNetControllerPowerMixin")) {
+            return Loader.isModLoaded("xnet");
+        }
         if (mixinClassName.endsWith(".CherryWorldHelperMixin")) {
             return Loader.isModLoaded("suikecherry");
         }

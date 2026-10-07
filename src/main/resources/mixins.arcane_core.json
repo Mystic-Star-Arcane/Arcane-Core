@@ -57,7 +57,8 @@
     "ThaumcraftScanningManagerMixin",
     "AstralActiveCraftingTaskMixin",
     "ThaumcraftResearchCommandMixin",
-    "AstralResearchManagerMixin"
+    "AstralResearchManagerMixin",
+    "XNetControllerPowerMixin"
   ],
   "client": [
     "CaveBiomesFastClientHeightMapMixin",
