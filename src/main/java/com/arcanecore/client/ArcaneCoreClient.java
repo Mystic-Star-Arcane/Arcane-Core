@@ -5,6 +5,7 @@ import com.arcanecore.compat.energizexp.EnerGizeXPClientCompat;
 import com.arcanecore.config.ArcaneCoreConfig;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
+import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.common.Mod;
@@ -22,6 +23,11 @@ public final class ArcaneCoreClient {
         for (Item item : ArcaneCore.RECEPTION_COILS) register(item);
         for (Item item : ArcaneCore.PARALLEL_AUGMENTS) register(item);
         EnerGizeXPClientCompat.registerUltimateModel();
+    }
+
+    @SubscribeEvent
+    public static void repairBakedModels(ModelBakeEvent event) {
+        EnerGizeXPClientCompat.repairUltimateBakedModels(event);
     }
 
     private static void register(Item item) {

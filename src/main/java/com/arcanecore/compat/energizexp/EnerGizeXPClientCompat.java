@@ -1,12 +1,15 @@
 package com.arcanecore.compat.energizexp;
 
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
+import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.block.statemap.StateMapperBase;
 import net.minecraft.item.Item;
 import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.registry.IRegistry;
+import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.model.ModelLoader;
 
 import java.util.Map;
@@ -46,6 +49,36 @@ public final class EnerGizeXPClientCompat {
                     new ModelResourceLocation(
                             id,
                             "inventory"));
+        }
+    }
+
+    /**
+     * Repairs the state entries after all model loaders and disk caches have
+     * populated the baked registry.  The item model is already known to work,
+     * so it is a reliable fallback for a newly registered block whose state
+     * entries were omitted by a third-party model cache.
+     */
+    public static void repairUltimateBakedModels(ModelBakeEvent event) {
+        ResourceLocation id = new ResourceLocation(EnerGizeXPConvertorCompat.ULTIMATE_ID);
+        Block block = Block.REGISTRY.getObject(id);
+        if (block == null) {
+            return;
+        }
+
+        IRegistry<ModelResourceLocation, IBakedModel> models = event.getModelRegistry();
+        ModelResourceLocation itemLocation = new ModelResourceLocation(id, "inventory");
+        IBakedModel itemModel = models.getObject(itemLocation);
+        if (itemModel == null || itemModel == event.getModelManager().getMissingModel()) {
+            return;
+        }
+
+        for (IBlockState state : block.getBlockState().getValidStates()) {
+            ModelResourceLocation stateLocation =
+                    new ModelResourceLocation(id, variant(state));
+            IBakedModel stateModel = models.getObject(stateLocation);
+            if (stateModel == null || stateModel == event.getModelManager().getMissingModel()) {
+                models.putObject(stateLocation, itemModel);
+            }
         }
     }
 
