@@ -62,6 +62,12 @@ public final class EnerGizeXPClientCompat {
             return;
         }
 
+        // ModelBakeEvent is fired immediately before Forge rebuilds
+        // BlockModelShapes.  Registering only through ModelLoader leaves the
+        // already-created BlockStateMapper unaware of this late block.
+        event.getModelManager().getBlockModelShapes().registerBlockWithStateMapper(
+                block, ultimateStateMapper(id));
+
         IRegistry<ModelResourceLocation, IBakedModel> models = event.getModelRegistry();
         ModelResourceLocation itemLocation = new ModelResourceLocation(id, "inventory");
         IBakedModel itemModel = models.getObject(itemLocation);
@@ -92,5 +98,14 @@ public final class EnerGizeXPClientCompat {
             result.append(property.getName(entry.getValue()));
         }
         return result.length() == 0 ? "normal" : result.toString();
+    }
+
+    private static StateMapperBase ultimateStateMapper(final ResourceLocation id) {
+        return new StateMapperBase() {
+            @Override
+            protected ModelResourceLocation getModelResourceLocation(IBlockState state) {
+                return new ModelResourceLocation(id, "inventory");
+            }
+        };
     }
 }
