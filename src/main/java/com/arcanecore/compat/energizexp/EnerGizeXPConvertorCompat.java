@@ -288,6 +288,14 @@ public final class EnerGizeXPConvertorCompat {
         return ultimateItem;
     }
 
+    public static Block getUltimateBlock() {
+        try {
+            ensureUltimateContent();
+        } catch (Throwable ignored) {
+        }
+        return ultimateBlock;
+    }
+
     public static void addUltimateToCreativeTab(
             CreativeTabs tab, net.minecraft.util.NonNullList<ItemStack> items) {
         Item item = getUltimateItem();
