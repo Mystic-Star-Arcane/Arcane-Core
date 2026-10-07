@@ -58,7 +58,11 @@
     "AstralActiveCraftingTaskMixin",
     "ThaumcraftResearchCommandMixin",
     "AstralResearchManagerMixin",
-    "XNetControllerPowerMixin"
+    "XNetControllerPowerMixin",
+    "EnerGizeXPRegistryMixin",
+    "EnerGizeXPRecipeMixin",
+    "EnerGizeXPLifecycleMixin",
+    "EnerGizeXPWorldGenMixin"
   ],
   "client": [
     "CaveBiomesFastClientHeightMapMixin",
@@ -67,7 +71,9 @@
     "ThermalUpgradeTabAugmentMixin",
     "BotaniaSparkRendererColorMixin",
     "BotaniverseSparkRendererColorMixin",
-    "AstralResearchBrowserMixin"
+    "AstralResearchBrowserMixin",
+    "EnerGizeXPCreativeTabMixin",
+    "EnerGizeXPClientProxyMixin"
   ],
   "server": []
 }

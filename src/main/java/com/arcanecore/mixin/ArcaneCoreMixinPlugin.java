@@ -23,6 +23,9 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
         if (mixinClassName.endsWith(".XNetControllerPowerMixin")) {
             return Loader.isModLoaded("xnet");
         }
+        if (mixinClassName.contains(".EnerGizeXP")) {
+            return Loader.isModLoaded("energizexp");
+        }
         if (mixinClassName.endsWith(".CherryWorldHelperMixin")) {
             return Loader.isModLoaded("suikecherry");
         }
