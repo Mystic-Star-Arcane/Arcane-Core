@@ -71,7 +71,7 @@ public final class EnerGizeXPClientCompat {
 
         for (IBlockState state : block.getBlockState().getValidStates()) {
             ModelResourceLocation stateLocation =
-                    new ModelResourceLocation(id, variant(state));
+                    new ModelResourceLocation(id, variantForState(state));
             IBakedModel stateModel = models.getObject(stateLocation);
             if (stateModel == null || stateModel == event.getModelManager().getMissingModel()) {
                 models.putObject(stateLocation, itemModel);
@@ -80,7 +80,7 @@ public final class EnerGizeXPClientCompat {
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static String variant(IBlockState state) {
+    public static String variantForState(IBlockState state) {
         StringBuilder result = new StringBuilder();
         for (Map.Entry<IProperty<?>, Comparable<?>> entry : state.getProperties().entrySet()) {
             if (result.length() > 0) {
