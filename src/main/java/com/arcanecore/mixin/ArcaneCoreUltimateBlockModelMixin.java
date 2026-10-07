@@ -1,6 +1,7 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.compat.energizexp.EnerGizeXPConvertorCompat;
+import com.arcanecore.compat.energizexp.EnerGizeXPClientCompat;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.client.renderer.BlockModelShapes;
 import net.minecraft.client.renderer.block.model.IBakedModel;
@@ -36,7 +37,11 @@ public abstract class ArcaneCoreUltimateBlockModelMixin {
 
         ModelManager manager = ((BlockModelShapes) (Object) this).getModelManager();
         ResourceLocation id = new ResourceLocation(EnerGizeXPConvertorCompat.ULTIMATE_ID);
-        IBakedModel model = manager.getModel(new ModelResourceLocation(id, "inventory"));
+        IBakedModel model = manager.getModel(new ModelResourceLocation(
+                id, EnerGizeXPClientCompat.variantForState(state)));
+        if (model == null || model == manager.getMissingModel()) {
+            model = manager.getModel(new ModelResourceLocation(id, "inventory"));
+        }
         if (model != null && model != manager.getMissingModel()) {
             callbackInfo.setReturnValue(model);
         }

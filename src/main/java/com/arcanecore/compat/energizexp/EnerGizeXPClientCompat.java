@@ -27,13 +27,12 @@ public final class EnerGizeXPClientCompat {
         // completed yet; mapping that object leaves the placed block unmapped.
         Block block = Block.REGISTRY.getObject(id);
         if (block != null) {
-            // Use the item model as the block model key as well.  The model
-            // itself is the full block model, while using one stable key
-            // avoids missing facing entries in parallel model-loader caches.
+            // Keep the block-state variant in the model key so Forge applies
+            // the rotations declared by assets/arcane_core/blockstates.
             ModelLoader.setCustomStateMapper(block, new StateMapperBase() {
                 @Override
                 protected ModelResourceLocation getModelResourceLocation(IBlockState state) {
-                    return new ModelResourceLocation(id, "inventory");
+                    return new ModelResourceLocation(id, variantForState(state));
                 }
             });
         }
@@ -63,8 +62,8 @@ public final class EnerGizeXPClientCompat {
         }
 
         // ModelBakeEvent is fired immediately before Forge rebuilds
-        // BlockModelShapes.  Registering only through ModelLoader leaves the
-        // already-created BlockStateMapper unaware of this late block.
+        // BlockModelShapes.  Register the same state-aware mapper here too,
+        // so resource reloads retain the four directional variants.
         event.getModelManager().getBlockModelShapes().registerBlockWithStateMapper(
                 block, ultimateStateMapper(id));
 
@@ -104,7 +103,7 @@ public final class EnerGizeXPClientCompat {
         return new StateMapperBase() {
             @Override
             protected ModelResourceLocation getModelResourceLocation(IBlockState state) {
-                return new ModelResourceLocation(id, "inventory");
+                return new ModelResourceLocation(id, variantForState(state));
             }
         };
     }
