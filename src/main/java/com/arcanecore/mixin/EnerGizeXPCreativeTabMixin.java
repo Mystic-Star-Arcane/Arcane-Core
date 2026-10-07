@@ -35,6 +35,7 @@ public abstract class EnerGizeXPCreativeTabMixin {
         addRegisteredItem(items, already, "xpconv_basic");
         addRegisteredItem(items, already, "xpconv_advanced");
         addRegisteredItem(items, already, "xpconv_elite");
+        addRegisteredItem(items, already, "xpconv_ultimate");
 
         for (Item item : Item.REGISTRY) {
             if (item != Items.AIR

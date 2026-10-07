@@ -63,6 +63,10 @@
     "EnerGizeXPRecipeMixin",
     "EnerGizeXPLifecycleMixin",
     "EnerGizeXPWorldGenMixin",
+    "EnerGizeXPConvertorMixin",
+    "EnerGizeXPUltimateBlockMixin",
+    "EnerGizeXPRegistryUltimateMixin",
+    "EnerGizeXPGuiHandlerMixin",
     "TransparentMachineBlockBehaviorMixin"
   ],
   "client": [
@@ -75,6 +79,7 @@
     "AstralResearchBrowserMixin",
     "EnerGizeXPCreativeTabMixin",
     "EnerGizeXPClientProxyMixin",
+    "EnerGizeXPClientRegistryMixin",
     "TransparentMachineBlockRenderMixin",
     "TransparentMachineTextureMixin"
   ],
