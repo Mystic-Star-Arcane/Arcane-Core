@@ -31,7 +31,16 @@ import java.util.Map;
 
 /** Client-only model registration for the Ultimate converter. */
 public final class EnerGizeXPClientCompat {
+    /**
+     * The block and item are registered by Arcane Core.  Keep this namespace
+     * for every block-state key; using the optional mod's namespace here
+     * leaves BlockModelShapes with a key which does not belong to the actual
+     * registered block and produces the purple missing model.
+     */
     private static final ResourceLocation ULTIMATE_MODEL_ID =
+            new ResourceLocation(EnerGizeXPConvertorCompat.ULTIMATE_ID);
+
+    private static final ResourceLocation ENERGIZEXP_GEOMETRY_ID =
             new ResourceLocation("energizexp", "xpconv_ultimate");
 
     private EnerGizeXPClientCompat() {
@@ -122,9 +131,9 @@ public final class EnerGizeXPClientCompat {
     }
 
     /**
-     * Returns the model key used by the block-state mapper.  The block is
-     * registered by Arcane Core, but its actual four-way model is supplied by
-     * EnerGizeXP, so the model namespace must remain energizexp.
+     * Returns the model key used by the block-state mapper.  The model key
+     * must use the namespace of the registered Arcane Core block so it is the
+     * same key that BlockModelShapes stores for the placed block state.
      */
     public static ModelResourceLocation modelLocationForState(IBlockState state) {
         return new ModelResourceLocation(ULTIMATE_MODEL_ID, variantForState(state));
@@ -133,7 +142,7 @@ public final class EnerGizeXPClientCompat {
     private static IBakedModel bakeDirectionalModel(IBlockState state) {
         try {
             // Loading the variant through the blockstate loader preserves the
-            // y rotation from energizexp:blockstates/xpconv_ultimate.json.
+            // y rotation from arcane_core:blockstates/xpconv_ultimate.json.
             IModel variant = ModelLoaderRegistry.getModel(modelLocationForState(state));
             if (variant != ModelLoaderRegistry.getMissingModel()) {
                 IBakedModel baked = variant.bake(
@@ -175,14 +184,15 @@ public final class EnerGizeXPClientCompat {
         // directly also survives resource-loader implementations that do not
         // resolve the Arcane Core wrapper model during a parallel bake.
         model = loadModel(new ResourceLocation(
-                ULTIMATE_MODEL_ID.getResourceDomain(),
-                "block/" + ULTIMATE_MODEL_ID.getResourcePath()));
+                ENERGIZEXP_GEOMETRY_ID.getResourceDomain(),
+                "block/" + ENERGIZEXP_GEOMETRY_ID.getResourcePath()));
         if (model != null) {
             return model;
         }
 
         return loadModel(new ResourceLocation(
-                "energizexp", "item/xpconv_ultimate"));
+                ULTIMATE_MODEL_ID.getResourceDomain(),
+                "item/" + ULTIMATE_MODEL_ID.getResourcePath()));
     }
 
     private static IModel loadModel(ResourceLocation location) {
