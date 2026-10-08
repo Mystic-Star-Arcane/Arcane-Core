@@ -36,8 +36,8 @@ public abstract class ArcaneCoreUltimateBlockModelMixin {
 
         ModelManager manager = ((BlockModelShapes) (Object) this).getModelManager();
         ResourceLocation id = new ResourceLocation(EnerGizeXPConvertorCompat.ULTIMATE_ID);
-        IBakedModel model = manager.getModel(new ModelResourceLocation(
-                id, EnerGizeXPClientCompat.variantForState(state)));
+        IBakedModel model = manager.getModel(
+                EnerGizeXPClientCompat.modelLocationForState(state));
         if (model != null && model != manager.getMissingModel()) {
             callbackInfo.setReturnValue(model);
             return;
@@ -49,7 +49,8 @@ public abstract class ArcaneCoreUltimateBlockModelMixin {
         // missing-model block.
         model = manager.getModel(new ModelResourceLocation(id, "inventory"));
         if (model != null && model != manager.getMissingModel()) {
-            callbackInfo.setReturnValue(model);
+            callbackInfo.setReturnValue(
+                    EnerGizeXPClientCompat.rotateInventoryModel(model, state));
         }
     }
 }

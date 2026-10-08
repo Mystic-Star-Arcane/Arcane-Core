@@ -3,6 +3,7 @@ package com.arcanecore.compat.energizexp;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.client.renderer.block.model.IBakedModel;
 import net.minecraft.client.renderer.block.model.ModelRotation;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.block.Block;
 import net.minecraft.block.properties.IProperty;
@@ -14,14 +15,25 @@ import net.minecraft.util.EnumFacing;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.registry.IRegistry;
 import net.minecraftforge.client.event.ModelBakeEvent;
+import net.minecraftforge.client.model.BakedModelWrapper;
 import net.minecraftforge.client.model.IModel;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.client.model.ModelLoaderRegistry;
+import net.minecraftforge.client.model.pipeline.IVertexConsumer;
+import net.minecraftforge.client.model.pipeline.TRSRTransformer;
+import net.minecraftforge.client.model.pipeline.UnpackedBakedQuad;
+import net.minecraftforge.common.model.TRSRTransformation;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Map;
 
 /** Client-only model registration for the Ultimate converter. */
 public final class EnerGizeXPClientCompat {
+    private static final ResourceLocation ULTIMATE_MODEL_ID =
+            new ResourceLocation("energizexp", "xpconv_ultimate");
+
     private EnerGizeXPClientCompat() {
     }
 
@@ -34,11 +46,11 @@ public final class EnerGizeXPClientCompat {
         Block block = Block.REGISTRY.getObject(id);
         if (block != null) {
             // Keep the block-state variant in the model key so Forge applies
-            // the rotations declared by assets/arcane_core/blockstates.
+            // the rotations declared by EnerGizeXP's blockstate file.
             ModelLoader.setCustomStateMapper(block, new StateMapperBase() {
                 @Override
                 protected ModelResourceLocation getModelResourceLocation(IBlockState state) {
-                    return new ModelResourceLocation(id, variantForState(state));
+                    return modelLocationForState(state);
                 }
             });
         }
@@ -95,28 +107,13 @@ public final class EnerGizeXPClientCompat {
 
         ModelResourceLocation inventoryLocation = new ModelResourceLocation(id, "inventory");
         IBakedModel inventoryModel = models.getObject(inventoryLocation);
-        IModel source = loadUltimateBlockModel(id);
 
         for (IBlockState state : block.getBlockState().getValidStates()) {
-            ModelResourceLocation location =
-                    new ModelResourceLocation(id, variantForState(state));
-            IBakedModel replacement = null;
-            try {
-                ModelRotation rotation = rotationForState(state);
-                if (source != null && rotation != null) {
-                    replacement = source.bake(
-                            rotation,
-                            DefaultVertexFormats.BLOCK,
-                            ModelLoader.defaultTextureGetter());
-                }
-            } catch (Throwable ignored) {
-                // Some parallel model loaders reject a second bake during
-                // ModelBakeEvent.  Use the already baked inventory model
-                // below instead of exposing Forge's purple missing model.
-            }
+            ModelResourceLocation location = modelLocationForState(state);
+            IBakedModel replacement = bakeDirectionalModel(state);
 
             if (!isUsableModel(replacement, missingModel)) {
-                replacement = inventoryModel;
+                replacement = rotateInventoryModel(inventoryModel, state);
             }
             if (isUsableModel(replacement, missingModel)) {
                 models.putObject(location, replacement);
@@ -124,9 +121,52 @@ public final class EnerGizeXPClientCompat {
         }
     }
 
-    private static IModel loadUltimateBlockModel(ResourceLocation id) {
+    /**
+     * Returns the model key used by the block-state mapper.  The block is
+     * registered by Arcane Core, but its actual four-way model is supplied by
+     * EnerGizeXP, so the model namespace must remain energizexp.
+     */
+    public static ModelResourceLocation modelLocationForState(IBlockState state) {
+        return new ModelResourceLocation(ULTIMATE_MODEL_ID, variantForState(state));
+    }
+
+    private static IBakedModel bakeDirectionalModel(IBlockState state) {
+        try {
+            // Loading the variant through the blockstate loader preserves the
+            // y rotation from energizexp:blockstates/xpconv_ultimate.json.
+            IModel variant = ModelLoaderRegistry.getModel(modelLocationForState(state));
+            if (variant != ModelLoaderRegistry.getMissingModel()) {
+                IBakedModel baked = variant.bake(
+                        variant.getDefaultState(),
+                        DefaultVertexFormats.BLOCK,
+                        ModelLoader.defaultTextureGetter());
+                if (baked != null) {
+                    return baked;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Fall through to the direct model bake below.
+        }
+
+        try {
+            IModel source = loadUltimateBlockModel();
+            ModelRotation rotation = rotationForState(state);
+            if (source != null && rotation != null) {
+                return source.bake(
+                        rotation,
+                        DefaultVertexFormats.BLOCK,
+                        ModelLoader.defaultTextureGetter());
+            }
+        } catch (Throwable ignored) {
+            // The rotated inventory model below is the final safe fallback.
+        }
+        return null;
+    }
+
+    private static IModel loadUltimateBlockModel() {
         IModel model = loadModel(new ResourceLocation(
-                id.getResourceDomain(), "block/" + id.getResourcePath()));
+                ULTIMATE_MODEL_ID.getResourceDomain(),
+                "block/" + ULTIMATE_MODEL_ID.getResourcePath()));
         if (model != null) {
             return model;
         }
@@ -134,14 +174,15 @@ public final class EnerGizeXPClientCompat {
         // The actual geometry is supplied by EnerGizeXP.  Loading it
         // directly also survives resource-loader implementations that do not
         // resolve the Arcane Core wrapper model during a parallel bake.
-        model = loadModel(new ResourceLocation("energizexp",
-                "block/" + id.getResourcePath()));
+        model = loadModel(new ResourceLocation(
+                ULTIMATE_MODEL_ID.getResourceDomain(),
+                "block/" + ULTIMATE_MODEL_ID.getResourcePath()));
         if (model != null) {
             return model;
         }
 
         return loadModel(new ResourceLocation(
-                id.getResourceDomain(), "item/" + id.getResourcePath()));
+                "energizexp", "item/xpconv_ultimate"));
     }
 
     private static IModel loadModel(ResourceLocation location) {
@@ -157,6 +198,100 @@ public final class EnerGizeXPClientCompat {
         return model != null
                 && model != missingModel
                 && model != ModelLoaderRegistry.getMissingModel();
+    }
+
+    /**
+     * The inventory model has the correct geometry but no block-state
+     * rotation.  Rotate its baked quads when it is used as a last-resort
+     * block model, instead of mapping all four states to the same geometry.
+     */
+    public static IBakedModel rotateInventoryModel(IBakedModel inventoryModel,
+                                                    IBlockState state) {
+        ModelRotation rotation = rotationForState(state);
+        if (inventoryModel == null || rotation == null) {
+            return inventoryModel;
+        }
+        return new RotatedBakedModel(inventoryModel, rotation);
+    }
+
+    private static final class RotatedBakedModel
+            extends BakedModelWrapper<IBakedModel> {
+        private final TRSRTransformation transform;
+        private final TRSRTransformation inverse;
+
+        private RotatedBakedModel(IBakedModel originalModel, ModelRotation rotation) {
+            super(originalModel);
+            this.transform = TRSRTransformation.from(rotation);
+            this.inverse = transform.inverse();
+        }
+
+        @Override
+        public List<BakedQuad> getQuads(
+                IBlockState state, EnumFacing side, long rand) {
+            EnumFacing sourceSide = side == null ? null : inverse.rotate(side);
+            List<BakedQuad> source = originalModel.getQuads(state, sourceSide, rand);
+            if (source == null || source.isEmpty()) {
+                return Collections.emptyList();
+            }
+
+            List<BakedQuad> result = new ArrayList<BakedQuad>(source.size());
+            for (BakedQuad quad : source) {
+                result.add(rotateQuad(quad));
+            }
+            return result;
+        }
+
+        private BakedQuad rotateQuad(BakedQuad quad) {
+            UnpackedBakedQuad.Builder builder =
+                    new UnpackedBakedQuad.Builder(DefaultVertexFormats.BLOCK);
+            IVertexConsumer consumer = new TRSRTransformer(
+                    new RotatedOrientationConsumer(builder, transform), transform);
+            quad.pipe(consumer);
+            return builder.build();
+        }
+    }
+
+    private static final class RotatedOrientationConsumer implements IVertexConsumer {
+        private final IVertexConsumer delegate;
+        private final TRSRTransformation transform;
+
+        private RotatedOrientationConsumer(
+                IVertexConsumer delegate, TRSRTransformation transform) {
+            this.delegate = delegate;
+            this.transform = transform;
+        }
+
+        @Override
+        public net.minecraft.client.renderer.vertex.VertexFormat getVertexFormat() {
+            return delegate.getVertexFormat();
+        }
+
+        @Override
+        public void setQuadTint(int tint) {
+            delegate.setQuadTint(tint);
+        }
+
+        @Override
+        public void setQuadOrientation(EnumFacing orientation) {
+            delegate.setQuadOrientation(
+                    orientation == null ? null : transform.rotate(orientation));
+        }
+
+        @Override
+        public void setApplyDiffuseLighting(boolean diffuse) {
+            delegate.setApplyDiffuseLighting(diffuse);
+        }
+
+        @Override
+        public void setTexture(
+                net.minecraft.client.renderer.texture.TextureAtlasSprite texture) {
+            delegate.setTexture(texture);
+        }
+
+        @Override
+        public void put(int element, float... data) {
+            delegate.put(element, data);
+        }
     }
 
     @SuppressWarnings("rawtypes")
@@ -202,7 +337,7 @@ public final class EnerGizeXPClientCompat {
         return new StateMapperBase() {
             @Override
             protected ModelResourceLocation getModelResourceLocation(IBlockState state) {
-                return new ModelResourceLocation(id, variantForState(state));
+                return modelLocationForState(state);
             }
         };
     }
