@@ -231,7 +231,12 @@ public final class EnerGizeXPClientCompat {
 
         private RotatedBakedModel(IBakedModel originalModel, ModelRotation rotation) {
             super(originalModel);
-            this.transform = TRSRTransformation.from(rotation);
+            // Baked quad positions use the block-corner coordinate system
+            // (0..1), while ModelRotation is defined around the block center.
+            // Convert the transform before applying it; otherwise east,
+            // south and west rotate around (0, 0, 0) and move by whole blocks.
+            this.transform = TRSRTransformation.blockCenterToCorner(
+                    TRSRTransformation.from(rotation));
             this.inverse = transform.inverse();
         }
 
