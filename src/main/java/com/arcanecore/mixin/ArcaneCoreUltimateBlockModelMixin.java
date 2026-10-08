@@ -40,6 +40,16 @@ public abstract class ArcaneCoreUltimateBlockModelMixin {
                 id, EnerGizeXPClientCompat.variantForState(state)));
         if (model != null && model != manager.getMissingModel()) {
             callbackInfo.setReturnValue(model);
+            return;
+        }
+
+        // A parallel/third-party model cache can still omit the directional
+        // key even though the inventory model was baked successfully.  Do
+        // not let that cache turn a placed Ultimate converter into a purple
+        // missing-model block.
+        model = manager.getModel(new ModelResourceLocation(id, "inventory"));
+        if (model != null && model != manager.getMissingModel()) {
+            callbackInfo.setReturnValue(model);
         }
     }
 }

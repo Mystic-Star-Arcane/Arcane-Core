@@ -93,51 +93,70 @@ public final class EnerGizeXPClientCompat {
             return;
         }
 
+        ModelResourceLocation inventoryLocation = new ModelResourceLocation(id, "inventory");
+        IBakedModel inventoryModel = models.getObject(inventoryLocation);
         IModel source = loadUltimateBlockModel(id);
-        if (source == null || source == ModelLoaderRegistry.getMissingModel()) {
-            return;
-        }
 
         for (IBlockState state : block.getBlockState().getValidStates()) {
-            ModelRotation rotation = rotationForState(state);
-            if (rotation == null) {
-                continue;
-            }
-
+            ModelResourceLocation location =
+                    new ModelResourceLocation(id, variantForState(state));
+            IBakedModel replacement = null;
             try {
-                IBakedModel baked = source.bake(
-                        rotation,
-                        DefaultVertexFormats.BLOCK,
-                        ModelLoader.defaultTextureGetter());
-                if (baked != null && baked != missingModel) {
-                    models.putObject(
-                            new ModelResourceLocation(id, variantForState(state)),
-                            baked);
+                ModelRotation rotation = rotationForState(state);
+                if (source != null && rotation != null) {
+                    replacement = source.bake(
+                            rotation,
+                            DefaultVertexFormats.BLOCK,
+                            ModelLoader.defaultTextureGetter());
                 }
             } catch (Throwable ignored) {
-                // Leave Forge's normal model result in place if another
-                // renderer supplies an incompatible model implementation.
+                // Some parallel model loaders reject a second bake during
+                // ModelBakeEvent.  Use the already baked inventory model
+                // below instead of exposing Forge's purple missing model.
+            }
+
+            if (!isUsableModel(replacement, missingModel)) {
+                replacement = inventoryModel;
+            }
+            if (isUsableModel(replacement, missingModel)) {
+                models.putObject(location, replacement);
             }
         }
     }
 
     private static IModel loadUltimateBlockModel(ResourceLocation id) {
-        ResourceLocation blockModel = new ResourceLocation(
-                id.getResourceDomain(), "block/" + id.getResourcePath());
-        try {
-            IModel model = ModelLoaderRegistry.getModel(blockModel);
-            if (model != ModelLoaderRegistry.getMissingModel()) {
-                return model;
-            }
-        } catch (Throwable ignored) {
+        IModel model = loadModel(new ResourceLocation(
+                id.getResourceDomain(), "block/" + id.getResourcePath()));
+        if (model != null) {
+            return model;
         }
 
+        // The actual geometry is supplied by EnerGizeXP.  Loading it
+        // directly also survives resource-loader implementations that do not
+        // resolve the Arcane Core wrapper model during a parallel bake.
+        model = loadModel(new ResourceLocation("energizexp",
+                "block/" + id.getResourcePath()));
+        if (model != null) {
+            return model;
+        }
+
+        return loadModel(new ResourceLocation(
+                id.getResourceDomain(), "item/" + id.getResourcePath()));
+    }
+
+    private static IModel loadModel(ResourceLocation location) {
         try {
-            IModel model = ModelLoaderRegistry.getModel(id);
+            IModel model = ModelLoaderRegistry.getModel(location);
             return model == ModelLoaderRegistry.getMissingModel() ? null : model;
         } catch (Throwable ignored) {
             return null;
         }
+    }
+
+    private static boolean isUsableModel(IBakedModel model, IBakedModel missingModel) {
+        return model != null
+                && model != missingModel
+                && model != ModelLoaderRegistry.getMissingModel();
     }
 
     @SuppressWarnings("rawtypes")
