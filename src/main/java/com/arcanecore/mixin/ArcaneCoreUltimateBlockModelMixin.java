@@ -14,10 +14,9 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Provides a final block-rendering fallback for the Arcane Core Ultimate
- * converter.  Some parallel/third-party model loaders can leave the block
- * state cache pointing at the missing model even though the item model was
- * baked successfully.
+ * Resolves the directional model directly from the actual block state.  The
+ * inventory model is deliberately not used as a fallback because it has no
+ * placement rotation.
  */
 @Mixin(value = BlockModelShapes.class, remap = false)
 public abstract class ArcaneCoreUltimateBlockModelMixin {
@@ -39,9 +38,6 @@ public abstract class ArcaneCoreUltimateBlockModelMixin {
         ResourceLocation id = new ResourceLocation(EnerGizeXPConvertorCompat.ULTIMATE_ID);
         IBakedModel model = manager.getModel(new ModelResourceLocation(
                 id, EnerGizeXPClientCompat.variantForState(state)));
-        if (model == null || model == manager.getMissingModel()) {
-            model = manager.getModel(new ModelResourceLocation(id, "inventory"));
-        }
         if (model != null && model != manager.getMissingModel()) {
             callbackInfo.setReturnValue(model);
         }
