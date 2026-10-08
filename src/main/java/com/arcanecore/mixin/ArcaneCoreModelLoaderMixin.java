@@ -3,6 +3,8 @@ package com.arcanecore.mixin;
 import com.arcanecore.compat.energizexp.EnerGizeXPClientCompat;
 import net.minecraft.client.renderer.BlockModelShapes;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.TextureMap;
+import net.minecraft.client.resources.IResourceManager;
 import net.minecraftforge.client.model.ModelLoader;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -14,6 +16,22 @@ import java.lang.reflect.Field;
 /** Installs the Ultimate block-state mapper before Forge loads block models. */
 @Mixin(ModelLoader.class)
 public abstract class ArcaneCoreModelLoaderMixin {
+    @Inject(
+            method = "<init>(Lnet/minecraft/client/resources/IResourceManager;"
+                    + "Lnet/minecraft/client/renderer/texture/TextureMap;"
+                    + "Lnet/minecraft/client/renderer/BlockModelShapes;)V",
+            at = @At("RETURN"),
+            require = 0,
+            remap = false
+    )
+    private void arcaneCore$registerUltimateStateMapperAfterConstruction(
+            IResourceManager resourceManager,
+            TextureMap textureMap,
+            BlockModelShapes shapes,
+            CallbackInfo callbackInfo) {
+        EnerGizeXPClientCompat.registerUltimateBlockStateMapper(shapes);
+    }
+
     @Inject(method = "func_188640_b", at = @At("HEAD"), require = 0, remap = false)
     private void arcaneCore$registerUltimateStateMapper(CallbackInfo callbackInfo) {
         BlockModelShapes shapes = findBlockModelShapes((Object) this);
