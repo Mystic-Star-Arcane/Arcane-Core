@@ -4,6 +4,7 @@ import com.arcanecore.ArcaneCore;
 import net.minecraft.block.Block;
 import net.minecraft.creativetab.CreativeTabs;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.init.Items;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
@@ -227,6 +228,39 @@ public final class EnerGizeXPConvertorCompat {
         }
         ResourceLocation id = ((Block) value).getRegistryName();
         return id != null && ULTIMATE_ID.equals(id.toString());
+    }
+
+    /**
+     * Returns the ItemBlock belonging to an XP converter block.
+     *
+     * The original EnerGizeXP blocks create their ItemBlock in the block
+     * constructor, while the Ultimate block is created reflectively by this
+     * compatibility layer. Looking the item up by the block's registry name
+     * handles both cases and avoids falling back to an unrelated item when a
+     * registry is still being assembled.
+     */
+    public static Item getConverterDropItem(Block block) {
+        if (block == null) {
+            return Items.AIR;
+        }
+
+        ResourceLocation id = block.getRegistryName();
+        if (id != null) {
+            Item registered = Item.REGISTRY.getObject(id);
+            if (registered != null && registered != Items.AIR) {
+                return registered;
+            }
+
+            if (ULTIMATE_ID.equals(id.toString())) {
+                Item ultimate = getUltimateItem();
+                if (ultimate != null && ultimate != Items.AIR) {
+                    return ultimate;
+                }
+            }
+        }
+
+        Item fallback = Item.getItemFromBlock(block);
+        return fallback == null ? Items.AIR : fallback;
     }
 
     public static TileEntity createUltimateTile() {

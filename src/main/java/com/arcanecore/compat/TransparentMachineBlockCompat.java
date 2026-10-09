@@ -28,6 +28,33 @@ public final class TransparentMachineBlockCompat {
         return registryName != null && isTarget(registryName.toString());
     }
 
+    /**
+     * Returns whether this is one of the XP converter blocks whose gameplay
+     * properties are intentionally kept identical to vanilla iron blocks.
+     *
+     * This is deliberately separate from {@link #isTarget(Block)} because the
+     * latter also includes the NuclearCraft bin and AE2FC fluid assembler,
+     * which must not inherit XP converter drops or tool requirements.
+     */
+    public static boolean isXpConverter(IBlockState state) {
+        return state != null && isXpConverter(state.getBlock());
+    }
+
+    public static boolean isXpConverter(Block block) {
+        if (block == null) {
+            return false;
+        }
+        ResourceLocation registryName = block.getRegistryName();
+        return registryName != null && isXpConverter(registryName.toString());
+    }
+
+    private static boolean isXpConverter(String registryName) {
+        return ARCANE_CORE_XP_CONV_ULTIMATE.equals(registryName)
+                || ENERGIZEXP_XP_CONV_BASIC.equals(registryName)
+                || ENERGIZEXP_XP_CONV_ADVANCED.equals(registryName)
+                || ENERGIZEXP_XP_CONV_ELITE.equals(registryName);
+    }
+
     private static boolean isTarget(String registryName) {
         return NUCLEARCRAFT_BIN.equals(registryName)
                 || AE2FC_FLUID_ASSEMBLER.equals(registryName)

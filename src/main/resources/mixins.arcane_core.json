@@ -65,6 +65,7 @@
     "EnerGizeXPWorldGenMixin",
     "EnerGizeXPConvertorMixin",
     "EnerGizeXPUltimateBlockMixin",
+    "EnerGizeXPBlockPropertiesMixin",
     "EnerGizeXPGuiHandlerMixin",
     "TransparentMachineBlockBehaviorMixin",
     "TransparentAEBaseBlockBehaviorMixin"
