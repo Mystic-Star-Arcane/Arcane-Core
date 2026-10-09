@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Routes the requested external machine blocks through Forge's translucent layer. */
+/** Applies AE2-style CUTOUT rendering while allowing a translucent submodel. */
 @Pseudo
 @Mixin(targets = "net.minecraft.block.Block", remap = false, priority = 1800)
 public abstract class TransparentMachineBlockRenderMixin {
@@ -24,21 +24,24 @@ public abstract class TransparentMachineBlockRenderMixin {
     private void arcaneCore$transparentRenderLayer(
             CallbackInfoReturnable<BlockRenderLayer> callbackInfo) {
         if (TransparentMachineBlockCompat.isTarget((Block) (Object) this)) {
-            callbackInfo.setReturnValue(BlockRenderLayer.TRANSLUCENT);
+            callbackInfo.setReturnValue(BlockRenderLayer.CUTOUT);
         }
     }
 
     @Inject(
-            method = "func_149751_l(Lnet/minecraft/block/state/IBlockState;)Z",
+            method = "canRenderInLayer(Lnet/minecraft/block/state/IBlockState;"
+                    + "Lnet/minecraft/util/BlockRenderLayer;)Z",
             at = @At("HEAD"),
             cancellable = true,
             require = 0,
             remap = false
     )
-    private void arcaneCore$transparentMaterial(
-            IBlockState state, CallbackInfoReturnable<Boolean> callbackInfo) {
+    private void arcaneCore$allowCutoutAndTranslucentLayers(
+            IBlockState state, BlockRenderLayer layer,
+            CallbackInfoReturnable<Boolean> callbackInfo) {
         if (TransparentMachineBlockCompat.isTarget(state)) {
-            callbackInfo.setReturnValue(true);
+            callbackInfo.setReturnValue(layer == BlockRenderLayer.CUTOUT
+                    || layer == BlockRenderLayer.TRANSLUCENT);
         }
     }
 }

@@ -66,7 +66,8 @@
     "EnerGizeXPConvertorMixin",
     "EnerGizeXPUltimateBlockMixin",
     "EnerGizeXPGuiHandlerMixin",
-    "TransparentMachineBlockBehaviorMixin"
+    "TransparentMachineBlockBehaviorMixin",
+    "TransparentAEBaseBlockBehaviorMixin"
   ],
   "client": [
     "CaveBiomesFastClientHeightMapMixin",
@@ -80,8 +81,7 @@
     "EnerGizeXPClientProxyMixin",
     "ArcaneCoreModelLoaderMixin",
     "ArcaneCoreUltimateBlockModelMixin",
-    "TransparentMachineBlockRenderMixin",
-    "TransparentMachineTextureMixin"
+    "TransparentMachineBlockRenderMixin"
   ],
   "server": []
 }
