@@ -48,6 +48,12 @@ public final class EnerGizeXPConvertorCompat {
     private static final int ULTIMATE_MAX_ENERGY = 100000;
     private static final int ULTIMATE_ENERGY_PER_CYCLE = 5000;
     private static final int ULTIMATE_LEVELS_PER_CYCLE = 50;
+    // Match EnerGizeXP's machine casing/lead blocks instead of inheriting
+    // Block's zero-hardness and unset-harvest defaults from XpConvBlock.
+    private static final float ULTIMATE_HARDNESS = 5.0F;
+    private static final float ULTIMATE_RESISTANCE = 10.0F;
+    private static final String ULTIMATE_HARVEST_TOOL = "pickaxe";
+    private static final int ULTIMATE_HARVEST_LEVEL = 0;
     private static final String LEVEL_QUEUE_TAG = "ArcaneCoreLevelQueue";
 
     private static final Map<TileEntity, LevelQueue> LEVEL_QUEUES =
@@ -388,6 +394,9 @@ public final class EnerGizeXPConvertorCompat {
         ultimateItem.setRegistryName(id);
         ultimateBlock.setUnlocalizedName(ArcaneCore.MOD_ID + ".xpconv_ultimate");
         ultimateItem.setUnlocalizedName(ArcaneCore.MOD_ID + ".xpconv_ultimate");
+        ultimateBlock.setHardness(ULTIMATE_HARDNESS);
+        ultimateBlock.setResistance(ULTIMATE_RESISTANCE);
+        ultimateBlock.setHarvestLevel(ULTIMATE_HARVEST_TOOL, ULTIMATE_HARVEST_LEVEL);
     }
 
     private static void normalizeUltimate(TileEntity tile) throws Exception {
