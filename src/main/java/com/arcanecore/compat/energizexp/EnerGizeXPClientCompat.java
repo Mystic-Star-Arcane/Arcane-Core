@@ -35,6 +35,7 @@ import javax.vecmath.Matrix4f;
 public final class EnerGizeXPClientCompat {
     private static final ResourceLocation ULTIMATE_MODEL_ID =
             new ResourceLocation("energizexp", "xpconv_ultimate");
+    private static volatile IBakedModel unrotatedModelCache;
 
     private EnerGizeXPClientCompat() {
     }
@@ -87,6 +88,7 @@ public final class EnerGizeXPClientCompat {
      * way, hiding the real model-loading problem.
      */
     public static void repairUltimateBakedModels(ModelBakeEvent event) {
+        unrotatedModelCache = null;
         registerUltimateBlockStateMapper(event.getModelManager().getBlockModelShapes());
         bakeUltimateDirectionalModels(event.getModelRegistry(), event.getModelManager().getMissingModel());
     }
@@ -107,20 +109,52 @@ public final class EnerGizeXPClientCompat {
             return;
         }
 
-        ModelResourceLocation inventoryLocation = new ModelResourceLocation(id, "inventory");
-        IBakedModel inventoryModel = models.getObject(inventoryLocation);
+        IBakedModel inventoryModel = getUnrotatedInventoryModel(
+                models,
+                missingModel);
+        if (!isUsableModel(inventoryModel, missingModel)) {
+            return;
+        }
 
         for (IBlockState state : block.getBlockState().getValidStates()) {
             ModelResourceLocation location = modelLocationForState(state);
-            IBakedModel replacement = bakeDirectionalModel(state);
-
-            if (!isUsableModel(replacement, missingModel)) {
-                replacement = rotateInventoryModel(inventoryModel, state);
-            }
+            IBakedModel replacement = rotateInventoryModel(inventoryModel, state);
             if (isUsableModel(replacement, missingModel)) {
                 models.putObject(location, replacement);
             }
         }
+    }
+
+    private static IBakedModel getUnrotatedInventoryModel(
+            IRegistry<ModelResourceLocation, IBakedModel> models,
+            IBakedModel missingModel) {
+        ResourceLocation id = new ResourceLocation(EnerGizeXPConvertorCompat.ULTIMATE_ID);
+        IBakedModel inventoryModel = models.getObject(
+                new ModelResourceLocation(id, "inventory"));
+        if (isUsableModel(inventoryModel, missingModel)) {
+            return inventoryModel;
+        }
+        return bakeUnrotatedInventoryModel(missingModel);
+    }
+
+    /**
+     * Resolves the placed-block model without ever loading the rotated
+     * blockstate variant as geometry.  This is also used by the BlockModelShapes
+     * fallback, because a stale directional entry can otherwise win over the
+     * corrected center-rotation path.
+     */
+    public static IBakedModel resolveUltimateModel(
+            IBlockState state,
+            IBakedModel inventoryModel,
+            IBakedModel missingModel) {
+        IBakedModel base = inventoryModel;
+        if (!isUsableModel(base, missingModel)) {
+            base = bakeUnrotatedInventoryModel(missingModel);
+        }
+        if (!isUsableModel(base, missingModel)) {
+            return null;
+        }
+        return rotateInventoryModel(base, state);
     }
 
     /**
@@ -132,53 +166,50 @@ public final class EnerGizeXPClientCompat {
         return new ModelResourceLocation(ULTIMATE_MODEL_ID, variantForState(state));
     }
 
-    private static IBakedModel bakeDirectionalModel(IBlockState state) {
-        try {
-            // Loading the variant through the blockstate loader preserves the
-            // y rotation from energizexp:blockstates/xpconv_ultimate.json.
-            IModel variant = ModelLoaderRegistry.getModel(modelLocationForState(state));
-            if (variant != ModelLoaderRegistry.getMissingModel()) {
-                IBakedModel baked = variant.bake(
-                        variant.getDefaultState(),
-                        DefaultVertexFormats.BLOCK,
-                        ModelLoader.defaultTextureGetter());
-                if (baked != null) {
-                    return baked;
-                }
-            }
-        } catch (Throwable ignored) {
-            // Fall through to the direct model bake below.
+    private static IBakedModel bakeUnrotatedInventoryModel(IBakedModel missingModel) {
+        IBakedModel cached = unrotatedModelCache;
+        if (isUsableModel(cached, missingModel)) {
+            return cached;
         }
 
         try {
             IModel source = loadUltimateBlockModel();
-            ModelRotation rotation = rotationForState(state);
-            if (source != null && rotation != null) {
-                return source.bake(
-                        rotation,
-                        DefaultVertexFormats.BLOCK,
-                        ModelLoader.defaultTextureGetter());
+            if (source == null) {
+                return null;
+            }
+            IBakedModel baked = source.bake(
+                    source.getDefaultState(),
+                    DefaultVertexFormats.BLOCK,
+                    ModelLoader.defaultTextureGetter());
+            if (isUsableModel(baked, missingModel)) {
+                unrotatedModelCache = baked;
+                return baked;
             }
         } catch (Throwable ignored) {
-            // The rotated inventory model below is the final safe fallback.
+            // Keep the normal missing-model behavior if an optional model is
+            // unavailable during a resource reload.
         }
         return null;
     }
 
     private static IModel loadUltimateBlockModel() {
         IModel model = loadModel(new ResourceLocation(
+                EnerGizeXPConvertorCompat.ULTIMATE_ID.split(":")[0],
+                "block/xpconv_ultimate"));
+        if (model != null) {
+            return model;
+        }
+
+        model = loadModel(new ResourceLocation(
                 ULTIMATE_MODEL_ID.getResourceDomain(),
                 "block/" + ULTIMATE_MODEL_ID.getResourcePath()));
         if (model != null) {
             return model;
         }
 
-        // The actual geometry is supplied by EnerGizeXP.  Loading it
-        // directly also survives resource-loader implementations that do not
-        // resolve the Arcane Core wrapper model during a parallel bake.
         model = loadModel(new ResourceLocation(
-                ULTIMATE_MODEL_ID.getResourceDomain(),
-                "block/" + ULTIMATE_MODEL_ID.getResourcePath()));
+                EnerGizeXPConvertorCompat.ULTIMATE_ID.split(":")[0],
+                "item/xpconv_ultimate"));
         if (model != null) {
             return model;
         }
@@ -211,6 +242,9 @@ public final class EnerGizeXPClientCompat {
                                                     IBlockState state) {
         ModelRotation rotation = rotationForState(state);
         if (inventoryModel == null || rotation == null) {
+            return inventoryModel;
+        }
+        if (rotation == ModelRotation.X0_Y0) {
             return inventoryModel;
         }
         return new RotatedBakedModel(inventoryModel, rotation);

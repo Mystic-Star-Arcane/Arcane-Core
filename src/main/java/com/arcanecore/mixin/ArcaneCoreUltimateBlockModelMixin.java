@@ -14,9 +14,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 /**
- * Resolves the directional model directly from the actual block state.  The
- * inventory model is deliberately not used as a fallback because it has no
- * placement rotation.
+ * Resolves the Ultimate converter from one unrotated model and applies the
+ * placement rotation around the block center.
  */
 @Mixin(value = BlockModelShapes.class, remap = false)
 public abstract class ArcaneCoreUltimateBlockModelMixin {
@@ -36,21 +35,23 @@ public abstract class ArcaneCoreUltimateBlockModelMixin {
 
         ModelManager manager = ((BlockModelShapes) (Object) this).getModelManager();
         ResourceLocation id = new ResourceLocation(EnerGizeXPConvertorCompat.ULTIMATE_ID);
-        IBakedModel model = manager.getModel(
-                EnerGizeXPClientCompat.modelLocationForState(state));
+        IBakedModel inventoryModel = manager.getModel(new ModelResourceLocation(id, "inventory"));
+        IBakedModel model = EnerGizeXPClientCompat.resolveUltimateModel(
+                state,
+                inventoryModel,
+                manager.getMissingModel());
         if (model != null && model != manager.getMissingModel()) {
             callbackInfo.setReturnValue(model);
             return;
         }
 
-        // A parallel/third-party model cache can still omit the directional
-        // key even though the inventory model was baked successfully.  Do
-        // not let that cache turn a placed Ultimate converter into a purple
-        // missing-model block.
-        model = manager.getModel(new ModelResourceLocation(id, "inventory"));
+        // Preserve a successfully baked directional entry as the final
+        // compatibility fallback if the source model is unavailable during a
+        // resource reload.  This branch is never used when the normal model
+        // or our direct source bake is available.
+        model = manager.getModel(EnerGizeXPClientCompat.modelLocationForState(state));
         if (model != null && model != manager.getMissingModel()) {
-            callbackInfo.setReturnValue(
-                    EnerGizeXPClientCompat.rotateInventoryModel(model, state));
+            callbackInfo.setReturnValue(model);
         }
     }
 }
