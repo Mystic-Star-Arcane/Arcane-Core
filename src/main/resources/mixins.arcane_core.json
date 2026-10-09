@@ -68,7 +68,8 @@
     "EnerGizeXPBlockPropertiesMixin",
     "EnerGizeXPGuiHandlerMixin",
     "TransparentMachineBlockBehaviorMixin",
-    "TransparentAEBaseBlockBehaviorMixin"
+    "TransparentAEBaseBlockBehaviorMixin",
+    "AE2FluidCraftMolecularAssemblerMixin"
   ],
   "client": [
     "CaveBiomesFastClientHeightMapMixin",
