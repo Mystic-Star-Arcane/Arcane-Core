@@ -1,6 +1,7 @@
 package com.arcanecore.compat.ae2fc;
 
 import appeng.api.networking.crafting.ICraftingPatternDetails;
+import appeng.api.implementations.ICraftingPatternItem;
 import appeng.api.storage.data.IAEItemStack;
 import net.minecraft.inventory.InventoryCrafting;
 import net.minecraft.item.ItemStack;
@@ -28,9 +29,6 @@ public final class AE2FluidCraftMolecularCompat {
             "com.glodblock.github.common.item.ItemFluidCraftEncodedPattern";
     private static final String FAKE_ITEM_REGISTER =
             "com.glodblock.github.common.item.fake.FakeItemRegister";
-
-    private static final String IAE_ITEM_STACK =
-            "appeng.api.storage.data.IAEItemStack";
 
     private static volatile Class<?> fluidDetailsClass;
     private static volatile Class<?> fluidPatternItemClass;
@@ -62,6 +60,32 @@ public final class AE2FluidCraftMolecularCompat {
         }
         final Class<?> type = getFluidPatternItemClass();
         return type != null && type.isInstance(stack.getItem());
+    }
+
+    /**
+     * Returns true for an encoded crafting pattern that can be executed by a
+     * 3x3 assembler.  Processing patterns are intentionally excluded: the
+     * self assembler is a crafting machine, not a generic processing CPU.
+     */
+    public static boolean isSupportedCraftingPattern(final ItemStack stack) {
+        if (stack == null || stack.isEmpty() || !(stack.getItem() instanceof ICraftingPatternItem)
+                || !stack.hasTagCompound()) {
+            return false;
+        }
+        return stack.getTagCompound().getBoolean("crafting");
+    }
+
+    /** Resolves any ordinary AE2 crafting pattern without changing it. */
+    public static ICraftingPatternDetails getPatternDetails(final ItemStack pattern,
+                                                              final World world) {
+        if (!isSupportedCraftingPattern(pattern) || world == null) {
+            return null;
+        }
+        try {
+            return ((ICraftingPatternItem) pattern.getItem()).getPatternForItem(pattern, world);
+        } catch (final Throwable ignored) {
+            return null;
+        }
     }
 
     /** Rebuilds AE2FluidCraft's details from a saved encoded pattern. */

@@ -69,7 +69,9 @@
     "EnerGizeXPGuiHandlerMixin",
     "TransparentMachineBlockBehaviorMixin",
     "TransparentAEBaseBlockBehaviorMixin",
-    "AE2FluidCraftMolecularAssemblerMixin"
+    "AE2FluidCraftMolecularAssemblerMixin",
+    "AE2FluidCraftSelfAssemblerMixin",
+    "AE2FluidCraftSelfAssemblerPatternSlotMixin"
   ],
   "client": [
     "CaveBiomesFastClientHeightMapMixin",
