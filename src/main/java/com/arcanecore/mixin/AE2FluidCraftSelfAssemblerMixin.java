@@ -1,6 +1,7 @@
 package com.arcanecore.mixin;
 
 import appeng.api.networking.crafting.ICraftingPatternDetails;
+import appeng.api.networking.GridFlags;
 import appeng.api.storage.data.IAEItemStack;
 import appeng.tile.grid.AENetworkInvTile;
 import appeng.tile.inventory.AppEngInternalInventory;
@@ -28,6 +29,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "com.glodblock.github.common.tile.TileFluidAssembler", remap = false)
 public abstract class AE2FluidCraftSelfAssemblerMixin {
+
+    /** Make the fluid assembler a normal one-channel ME network device. */
+    @Inject(method = "<init>()V", at = @At("RETURN"), require = 1, remap = false)
+    private void arcaneCore$requireChannel(final CallbackInfo callbackInfo) {
+        ((AENetworkInvTile) (Object) this).getProxy().setFlags(GridFlags.REQUIRE_CHANNEL);
+    }
 
     @Shadow @Final
     public AppEngInternalInventory gridInv;
