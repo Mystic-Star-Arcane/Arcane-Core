@@ -71,7 +71,12 @@
     "TransparentAEBaseBlockBehaviorMixin",
     "AE2FluidCraftMolecularAssemblerMixin",
     "AE2FluidCraftSelfAssemblerMixin",
-    "AE2FluidCraftSelfAssemblerPatternSlotMixin"
+    "AE2FluidCraftSelfAssemblerPatternSlotMixin",
+    "ThaumcraftFluxRiftMixin",
+    "ThaumcraftNaturalRiftGrowthMixin",
+    "ThaumcraftDeviceRiftCollapseMixin",
+    "ThaumcraftFluxRiftAccessor",
+    "ThaumcraftCausalityCollapserMixin"
   ],
   "client": [
     "CaveBiomesFastClientHeightMapMixin",
