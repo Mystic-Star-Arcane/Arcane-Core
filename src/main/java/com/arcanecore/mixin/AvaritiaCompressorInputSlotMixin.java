@@ -31,10 +31,12 @@ public abstract class AvaritiaCompressorInputSlotMixin {
             return;
         }
         Slot input = container.inventorySlots.get(0);
-        if (input != null && input.getSlotIndex() == 0) {
-            container.inventorySlots.set(0, AvaritiaCompressorCompat.oversizedInputSlot(
-                    input.inventory, 0, input.xPos, input.yPos));
-        }
+        // Remove Avaritia's original 64-item Slot and reinsert our replacement
+        // in the same position. This preserves slot indices for the machine
+        // inventory and avoids a global Slot mixin.
+        container.inventorySlots.remove(0);
+        container.inventorySlots.add(0, AvaritiaCompressorCompat.oversizedInputSlot(
+                input.inventory, 0, input.xPos, input.yPos));
     }
 
     @Inject(method = "func_184996_a", at = @At("HEAD"), cancellable = true,
@@ -52,6 +54,11 @@ public abstract class AvaritiaCompressorInputSlotMixin {
                 (net.minecraft.inventory.Container) (Object) this;
         ItemStack held = player.inventory.getItemStack();
         if (held.isEmpty()) {
+            return;
+        }
+        if (AvaritiaCompressorCompat.mergeHeldIntoOversizedInput(
+                container, player, slotId)) {
+            callbackInfo.setReturnValue(ItemStack.EMPTY);
             return;
         }
         Slot target = container.inventorySlots.get(0);

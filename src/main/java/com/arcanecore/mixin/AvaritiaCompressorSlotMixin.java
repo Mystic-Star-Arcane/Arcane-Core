@@ -25,6 +25,10 @@ public abstract class AvaritiaCompressorSlotMixin {
             CallbackInfoReturnable<ItemStack> callbackInfo) {
         net.minecraft.inventory.Container container =
                 (net.minecraft.inventory.Container) (Object) this;
+        if (AvaritiaCompressorCompat.moveWholeStackIntoInput(container, slotNumber)) {
+            callbackInfo.setReturnValue(ItemStack.EMPTY);
+            return;
+        }
         if (slotNumber <= 0 || slotNumber >= container.inventorySlots.size()) {
             return;
         }

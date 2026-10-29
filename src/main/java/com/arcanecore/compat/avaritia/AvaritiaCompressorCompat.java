@@ -37,6 +37,90 @@ public final class AvaritiaCompressorCompat {
         return new OversizedInputSlot(inventory, index, x, y);
     }
 
+    /** Places a whole held stack into the dedicated input slot. */
+    public static boolean mergeHeldIntoOversizedInput(
+            net.minecraft.inventory.Container container,
+            net.minecraft.entity.player.EntityPlayer player, int sourceSlot) {
+        if (container == null || player == null
+                || sourceSlot < 0 || sourceSlot >= container.inventorySlots.size()) {
+            return false;
+        }
+        ItemStack held = player.inventory.getItemStack();
+        if (held == null || held.isEmpty()) {
+            return false;
+        }
+        Slot target = container.inventorySlots.get(INPUT_SLOT);
+        if (target == null || !target.isItemValid(held)) {
+            return false;
+        }
+
+        ItemStack existing = target.getStack();
+        if (existing.isEmpty()) {
+            target.putStack(held.copy());
+            player.inventory.setItemStack(ItemStack.EMPTY);
+        } else if (ItemStack.areItemsEqual(existing, held)
+                && ItemStack.areItemStackTagsEqual(existing, held)) {
+            int accepted = Math.min(held.getCount(),
+                    MAX_SLOT_COUNT - existing.getCount());
+            if (accepted <= 0) {
+                return false;
+            }
+            existing.grow(accepted);
+            held.shrink(accepted);
+            target.onSlotChanged();
+            player.inventory.setItemStack(held);
+        } else {
+            return false;
+        }
+        container.detectAndSendChanges();
+        return true;
+    }
+
+    /** Moves an entire oversized source stack into the dedicated input. */
+    public static boolean moveWholeStackIntoInput(
+            net.minecraft.inventory.Container container, int sourceSlot) {
+        if (container == null || sourceSlot <= INPUT_SLOT
+                || sourceSlot >= container.inventorySlots.size()) {
+            return false;
+        }
+        Slot source = container.inventorySlots.get(sourceSlot);
+        Slot target = container.inventorySlots.get(INPUT_SLOT);
+        if (source == null || target == null || !source.getHasStack()
+                || !target.isItemValid(source.getStack())) {
+            return false;
+        }
+        ItemStack moving = source.getStack();
+        if (moving.getCount() <= moving.getMaxStackSize()) {
+            return false;
+        }
+        ItemStack existing = target.getStack();
+        if (existing.isEmpty()) {
+            target.putStack(moving.copy());
+            source.putStack(ItemStack.EMPTY);
+            container.detectAndSendChanges();
+            return true;
+        }
+        if (!ItemStack.areItemsEqual(existing, moving)
+                || !ItemStack.areItemStackTagsEqual(existing, moving)) {
+            return false;
+        }
+        int accepted = Math.min(moving.getCount(),
+                MAX_SLOT_COUNT - existing.getCount());
+        if (accepted <= 0) {
+            return false;
+        }
+        existing.grow(accepted);
+        moving.shrink(accepted);
+        target.onSlotChanged();
+        if (moving.isEmpty()) {
+            source.putStack(ItemStack.EMPTY);
+        } else {
+            source.onSlotChanged();
+        }
+        container.detectAndSendChanges();
+        return true;
+    }
+
     public static ICompressorRecipe recipeFor(ItemStack input) {
         if (input == null || input.isEmpty()) {
             return null;
