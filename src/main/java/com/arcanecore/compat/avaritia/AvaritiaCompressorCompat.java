@@ -216,7 +216,13 @@ public final class AvaritiaCompressorCompat {
 
         @Override
         public int getItemStackLimit(ItemStack stack) {
-            return MAX_SLOT_COUNT;
+            return inventory.isItemValidForSlot(getSlotIndex(), stack)
+                    ? MAX_SLOT_COUNT : 0;
+        }
+
+        @Override
+        public boolean isItemValid(ItemStack stack) {
+            return inventory.isItemValidForSlot(getSlotIndex(), stack);
         }
     }
 

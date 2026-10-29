@@ -20,26 +20,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "morph.avaritia.container.ContainerNeutroniumCompressor", remap = false)
 public abstract class AvaritiaCompressorInputSlotMixin {
 
-    @Inject(method = "<init>", at = @At("RETURN"), require = 1, remap = false)
-    private void arcaneCore$replaceInputSlot(
-            net.minecraft.entity.player.InventoryPlayer inventory,
-            morph.avaritia.tile.TileNeutroniumCompressor compressor,
-            org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
-        net.minecraft.inventory.Container container =
-                (net.minecraft.inventory.Container) (Object) this;
-        if (container.inventorySlots == null || container.inventorySlots.size() <= 1) {
-            return;
-        }
-        Slot input = container.inventorySlots.get(0);
-        if (input == null || input.getSlotIndex() != 0) {
-            return;
-        }
-        // Remove Avaritia's original 64-item Slot and reinsert our replacement
-        // in the same position. This preserves slot indices for the machine
-        // inventory and avoids a global Slot mixin.
-        container.inventorySlots.remove(0);
-        container.inventorySlots.add(0, AvaritiaCompressorCompat.oversizedInputSlot(
-                input.inventory, 0, input.xPos, input.yPos));
+    /**
+     * Avaritia creates its input with {@code new Slot(machine, 0, 39, 35)}.
+     * Replace that construction directly, so the original Slot is never
+     * created and the replacement is still registered through
+     * Container#addSlotToContainer with the original coordinates and number.
+     */
+    @org.spongepowered.asm.mixin.injection.Redirect(
+            method = "<init>",
+            at = @At(
+                    value = "NEW",
+                    target = "net/minecraft/inventory/Slot"),
+            require = 1,
+            remap = false)
+    private Slot arcaneCore$createOversizedInputSlot(
+            net.minecraft.inventory.IInventory inventory, int index, int x, int y) {
+        return AvaritiaCompressorCompat.oversizedInputSlot(
+                inventory, index, x, y);
     }
 
     @Inject(method = "func_184996_a", at = @At("HEAD"), cancellable = true,
