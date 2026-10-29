@@ -18,49 +18,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "morph.avaritia.container.ContainerNeutroniumCompressor", remap = false)
 public abstract class AvaritiaCompressorSlotMixin {
 
-    @Inject(method = "func_184996_a", at = @At("HEAD"), cancellable = true,
-            require = 0, remap = false)
-    private void arcaneCore$handleOversizedInputClick(
-            int slotId, int mouseButton,
-            net.minecraft.inventory.ClickType clickType,
-            net.minecraft.entity.player.EntityPlayer player,
-            CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (mouseButton != 0 || clickType != net.minecraft.inventory.ClickType.PICKUP
-                || slotId != 0) {
-            return;
-        }
-        net.minecraft.inventory.Container container =
-                (net.minecraft.inventory.Container) (Object) this;
-        ItemStack held = player.inventory.getItemStack();
-        if (held.isEmpty()) {
-            return;
-        }
-        Slot target = container.inventorySlots.get(0);
-        if (!target.isItemValid(held)) {
-            return;
-        }
-        ItemStack existing = target.getStack();
-        int accepted;
-        if (existing.isEmpty()) {
-            accepted = held.getCount();
-            target.putStack(held.copy());
-            held.setCount(0);
-        } else if (ItemStack.areItemsEqual(existing, held)
-                && ItemStack.areItemStackTagsEqual(existing, held)
-                && existing.getCount() < AvaritiaCompressorCompat.MAX_SLOT_COUNT) {
-            accepted = Math.min(held.getCount(),
-                    AvaritiaCompressorCompat.MAX_SLOT_COUNT - existing.getCount());
-            existing.grow(accepted);
-            held.shrink(accepted);
-            target.onSlotChanged();
-        } else {
-            return;
-        }
-        player.inventory.setItemStack(held);
-        container.detectAndSendChanges();
-        callbackInfo.setReturnValue(ItemStack.EMPTY);
-    }
-
     @Inject(method = "func_82846_b", at = @At("HEAD"), cancellable = true,
             require = 0, remap = false)
     private void arcaneCore$transferWholeOversizedStack(

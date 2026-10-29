@@ -79,7 +79,7 @@
     "ThaumcraftCausalityCollapserMixin",
     "AvaritiaNeutroniumCompressorMixin",
     "AvaritiaCompressorSlotMixin",
-    "AvaritiaSlotInputLimitMixin"
+    "AvaritiaCompressorInputSlotMixin"
   ],
   "client": [
     "CaveBiomesFastClientHeightMapMixin",
