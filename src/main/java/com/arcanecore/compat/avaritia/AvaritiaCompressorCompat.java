@@ -26,6 +26,17 @@ public final class AvaritiaCompressorCompat {
                 && slot.getSlotIndex() == INPUT_SLOT;
     }
 
+    /**
+     * Avaritia's compressor inventory is private, so the optional container
+     * hook uses a dedicated Slot subclass rather than changing vanilla Slot
+     * globally. This keeps the oversized limit scoped to the compressor.
+     */
+    public static Slot oversizedInputSlot(
+            net.minecraft.inventory.IInventory inventory, int index,
+            int x, int y) {
+        return new OversizedInputSlot(inventory, index, x, y);
+    }
+
     public static ICompressorRecipe recipeFor(ItemStack input) {
         if (input == null || input.isEmpty()) {
             return null;
@@ -99,5 +110,22 @@ public final class AvaritiaCompressorCompat {
             compressor.func_70299_a(0, input);
         }
         return batches;
+    }
+
+    private static final class OversizedInputSlot extends Slot {
+        private OversizedInputSlot(net.minecraft.inventory.IInventory inventory,
+                                   int index, int x, int y) {
+            super(inventory, index, x, y);
+        }
+
+        @Override
+        public int getSlotStackLimit() {
+            return MAX_SLOT_COUNT;
+        }
+
+        @Override
+        public int getItemStackLimit(ItemStack stack) {
+            return MAX_SLOT_COUNT;
+        }
     }
 }

@@ -20,6 +20,23 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "morph.avaritia.container.ContainerNeutroniumCompressor", remap = false)
 public abstract class AvaritiaCompressorInputSlotMixin {
 
+    @Inject(method = "<init>", at = @At("RETURN"), require = 1, remap = false)
+    private void arcaneCore$replaceInputSlot(
+            net.minecraft.entity.player.InventoryPlayer inventory,
+            morph.avaritia.tile.TileNeutroniumCompressor compressor,
+            org.spongepowered.asm.mixin.injection.callback.CallbackInfo callbackInfo) {
+        net.minecraft.inventory.Container container =
+                (net.minecraft.inventory.Container) (Object) this;
+        if (container.inventorySlots == null || container.inventorySlots.size() <= 1) {
+            return;
+        }
+        Slot input = container.inventorySlots.get(0);
+        if (input != null && input.getSlotIndex() == 0) {
+            container.inventorySlots.set(0, AvaritiaCompressorCompat.oversizedInputSlot(
+                    input.inventory, 0, input.xPos, input.yPos));
+        }
+    }
+
     @Inject(method = "func_184996_a", at = @At("HEAD"), cancellable = true,
             require = 0, remap = false)
     private void arcaneCore$handleOversizedInputClick(
