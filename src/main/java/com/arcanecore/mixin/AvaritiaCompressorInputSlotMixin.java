@@ -7,7 +7,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * Client-side Slot support for the compressor's oversized input.
@@ -20,57 +20,27 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(targets = "morph.avaritia.container.ContainerNeutroniumCompressor", remap = false)
 public abstract class AvaritiaCompressorInputSlotMixin {
 
-    /**
-     * Avaritia creates its input with {@code new Slot(machine, 0, 39, 35)}.
-     * Replace that construction directly, so the original Slot is never
-     * created and the replacement is still registered through
-     * Container#addSlotToContainer with the original coordinates and number.
-     */
-    @org.spongepowered.asm.mixin.injection.Redirect(
-            method = "<init>",
-            at = @At(
-                    value = "NEW",
-                    target = "net/minecraft/inventory/Slot"),
-            require = 1,
-            remap = false)
-    private Slot arcaneCore$createOversizedInputSlot(
-            net.minecraft.inventory.IInventory inventory, int index, int x, int y) {
-        return AvaritiaCompressorCompat.oversizedInputSlot(
-                inventory, index, x, y);
-    }
-
-    @Inject(method = "func_184996_a", at = @At("HEAD"), cancellable = true,
-            require = 0, remap = false)
-    private void arcaneCore$handleOversizedInputClick(
-            int slotId, int mouseButton,
-            net.minecraft.inventory.ClickType clickType,
-            net.minecraft.entity.player.EntityPlayer player,
-            CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (clickType != net.minecraft.inventory.ClickType.PICKUP
-                || slotId != 0 || player == null) {
-            return;
-        }
+    @Inject(method = "<init>", at = @At("RETURN"), require = 1, remap = false)
+    private void arcaneCore$replaceInputSlot(
+            net.minecraft.entity.player.InventoryPlayer inventory,
+            morph.avaritia.tile.TileNeutroniumCompressor compressor,
+            CallbackInfo callbackInfo) {
         net.minecraft.inventory.Container container =
                 (net.minecraft.inventory.Container) (Object) this;
-        ItemStack held = player.inventory.getItemStack();
-        if (!held.isEmpty()) {
-            if (mouseButton == 0 && AvaritiaCompressorCompat.mergeHeldIntoOversizedInput(
-                    container, player, slotId)) {
-                callbackInfo.setReturnValue(ItemStack.EMPTY);
-            }
+        if (container.inventorySlots == null || container.inventorySlots.size() <= 1) {
             return;
         }
-        if (mouseButton != 0) {
+        Slot original = container.inventorySlots.get(0);
+        if (original == null || original.getSlotIndex() != 0) {
             return;
         }
-        Slot target = container.inventorySlots.get(0);
-        ItemStack source = target.getStack();
-        if (source.isEmpty()) {
-            return;
+        /* Original input is machine slot 0 at (39,35). Do not touch the
+           scrolling preview at slot 3 or the output slot at slot 1. */
+        container.inventorySlots.remove(0);
+        container.inventorySlots.add(0, AvaritiaCompressorCompat.oversizedInputSlot(
+                original.inventory, 0, 39, 35));
+        for (int i = 0; i < container.inventorySlots.size(); i++) {
+            container.inventorySlots.get(i).slotNumber = i;
         }
-        player.inventory.setItemStack(source.copy());
-        target.putStack(ItemStack.EMPTY);
-        container.detectAndSendChanges();
-        callbackInfo.setReturnValue(source.copy());
     }
 }
