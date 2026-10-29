@@ -31,6 +31,9 @@ public abstract class AvaritiaCompressorInputSlotMixin {
             return;
         }
         Slot input = container.inventorySlots.get(0);
+        if (input == null || input.getSlotIndex() != 0) {
+            return;
+        }
         // Remove Avaritia's original 64-item Slot and reinsert our replacement
         // in the same position. This preserves slot indices for the machine
         // inventory and avoids a global Slot mixin.
@@ -46,42 +49,31 @@ public abstract class AvaritiaCompressorInputSlotMixin {
             net.minecraft.inventory.ClickType clickType,
             net.minecraft.entity.player.EntityPlayer player,
             CallbackInfoReturnable<ItemStack> callbackInfo) {
-        if (mouseButton != 0 || clickType != net.minecraft.inventory.ClickType.PICKUP
-                || slotId != 0) {
+        if (clickType != net.minecraft.inventory.ClickType.PICKUP
+                || slotId != 0 || player == null) {
             return;
         }
         net.minecraft.inventory.Container container =
                 (net.minecraft.inventory.Container) (Object) this;
         ItemStack held = player.inventory.getItemStack();
-        if (held.isEmpty()) {
+        if (!held.isEmpty()) {
+            if (mouseButton == 0 && AvaritiaCompressorCompat.mergeHeldIntoOversizedInput(
+                    container, player, slotId)) {
+                callbackInfo.setReturnValue(ItemStack.EMPTY);
+            }
             return;
         }
-        if (AvaritiaCompressorCompat.mergeHeldIntoOversizedInput(
-                container, player, slotId)) {
-            callbackInfo.setReturnValue(ItemStack.EMPTY);
+        if (mouseButton != 0) {
             return;
         }
         Slot target = container.inventorySlots.get(0);
-        if (!target.isItemValid(held)) {
+        ItemStack source = target.getStack();
+        if (source.isEmpty()) {
             return;
         }
-        ItemStack existing = target.getStack();
-        if (existing.isEmpty()) {
-            target.putStack(held.copy());
-            held.setCount(0);
-        } else if (ItemStack.areItemsEqual(existing, held)
-                && ItemStack.areItemStackTagsEqual(existing, held)
-                && existing.getCount() < AvaritiaCompressorCompat.MAX_SLOT_COUNT) {
-            int accepted = Math.min(held.getCount(),
-                    AvaritiaCompressorCompat.MAX_SLOT_COUNT - existing.getCount());
-            existing.grow(accepted);
-            held.shrink(accepted);
-            target.onSlotChanged();
-        } else {
-            return;
-        }
-        player.inventory.setItemStack(held);
+        player.inventory.setItemStack(source.copy());
+        target.putStack(ItemStack.EMPTY);
         container.detectAndSendChanges();
-        callbackInfo.setReturnValue(ItemStack.EMPTY);
+        callbackInfo.setReturnValue(source.copy());
     }
 }

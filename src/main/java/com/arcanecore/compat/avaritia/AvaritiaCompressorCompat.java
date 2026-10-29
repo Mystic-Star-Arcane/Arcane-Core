@@ -57,6 +57,7 @@ public final class AvaritiaCompressorCompat {
         ItemStack existing = target.getStack();
         if (existing.isEmpty()) {
             target.putStack(held.copy());
+            held.setCount(0);
             player.inventory.setItemStack(ItemStack.EMPTY);
         } else if (ItemStack.areItemsEqual(existing, held)
                 && ItemStack.areItemStackTagsEqual(existing, held)) {
