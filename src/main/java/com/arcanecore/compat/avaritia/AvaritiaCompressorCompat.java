@@ -5,6 +5,7 @@ import morph.avaritia.recipe.compressor.ICompressorRecipe;
 import morph.avaritia.tile.TileNeutroniumCompressor;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraftforge.items.IItemHandler;
 
 /**
  * Shared rules for Avaritia's neutronium compressor.
@@ -16,6 +17,7 @@ import net.minecraft.item.ItemStack;
 public final class AvaritiaCompressorCompat {
     public static final int MAX_SLOT_COUNT = Integer.MAX_VALUE;
     public static final int INPUT_SLOT = 0;
+    public static final int OUTPUT_SLOT = 1;
 
     private AvaritiaCompressorCompat() {
     }
@@ -35,6 +37,10 @@ public final class AvaritiaCompressorCompat {
             net.minecraft.inventory.IInventory inventory, int index,
             int x, int y) {
         return new OversizedInputSlot(inventory, index, x, y);
+    }
+
+    public static IItemHandler itemHandler(TileNeutroniumCompressor compressor) {
+        return new CompressorItemHandler(compressor);
     }
 
     /** Places a whole held stack into the dedicated input slot. */
@@ -210,6 +216,88 @@ public final class AvaritiaCompressorCompat {
 
         @Override
         public int getItemStackLimit(ItemStack stack) {
+            return MAX_SLOT_COUNT;
+        }
+    }
+
+    private static final class CompressorItemHandler implements IItemHandler {
+        private final TileNeutroniumCompressor compressor;
+
+        private CompressorItemHandler(TileNeutroniumCompressor compressor) {
+            this.compressor = compressor;
+        }
+
+        @Override
+        public int getSlots() {
+            return 2;
+        }
+
+        @Override
+        public ItemStack getStackInSlot(int slot) {
+            return compressor.func_70301_a(slot);
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (slot != INPUT_SLOT || stack == null || stack.isEmpty()
+                    || !compressor.func_94041_b(INPUT_SLOT, stack)) {
+                return stack;
+            }
+            ItemStack existing = compressor.func_70301_a(INPUT_SLOT);
+            if (!existing.isEmpty() && (!ItemStack.areItemsEqual(existing, stack)
+                    || !ItemStack.areItemStackTagsEqual(existing, stack))) {
+                return stack;
+            }
+            int current = existing.isEmpty() ? 0 : existing.getCount();
+            int accepted = Math.min(stack.getCount(), MAX_SLOT_COUNT - current);
+            if (accepted <= 0) {
+                return stack;
+            }
+            if (!simulate) {
+                if (existing.isEmpty()) {
+                    ItemStack result = stack.copy();
+                    result.setCount(accepted);
+                    compressor.func_70299_a(INPUT_SLOT, result);
+                } else {
+                    existing.grow(accepted);
+                    compressor.func_70299_a(INPUT_SLOT, existing);
+                }
+                compressor.markDirty();
+            }
+            if (accepted == stack.getCount()) {
+                return ItemStack.EMPTY;
+            }
+            ItemStack remainder = stack.copy();
+            remainder.shrink(accepted);
+            return remainder;
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (slot != OUTPUT_SLOT || amount <= 0) {
+                return ItemStack.EMPTY;
+            }
+            ItemStack existing = compressor.func_70301_a(OUTPUT_SLOT);
+            if (existing.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+            int extracted = Math.min(amount, existing.getCount());
+            ItemStack result = existing.copy();
+            result.setCount(extracted);
+            if (!simulate) {
+                if (extracted == existing.getCount()) {
+                    compressor.func_70299_a(OUTPUT_SLOT, ItemStack.EMPTY);
+                } else {
+                    existing.shrink(extracted);
+                    compressor.func_70299_a(OUTPUT_SLOT, existing);
+                }
+                compressor.markDirty();
+            }
+            return result;
+        }
+
+        @Override
+        public int getSlotLimit(int slot) {
             return MAX_SLOT_COUNT;
         }
     }

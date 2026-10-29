@@ -3,6 +3,9 @@ package com.arcanecore.mixin;
 import com.arcanecore.compat.avaritia.AvaritiaCompressorCompat;
 import morph.avaritia.tile.TileNeutroniumCompressor;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.EnumFacing;
+import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.items.CapabilityItemHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.injection.At;
@@ -46,6 +49,19 @@ public abstract class AvaritiaNeutroniumCompressorMixin {
             cancellable = true, require = 1, remap = false)
     private void arcaneCore$allowIntSizedInput(CallbackInfoReturnable<Integer> callbackInfo) {
         callbackInfo.setReturnValue(AvaritiaCompressorCompat.MAX_SLOT_COUNT);
+    }
+
+    @Inject(method = "getCapability", at = @At("HEAD"), cancellable = true,
+            require = 0, remap = false)
+    private <T> void arcaneCore$provideOversizedItemHandler(
+            Capability<T> capability, EnumFacing facing,
+            CallbackInfoReturnable<T> callbackInfo) {
+        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY) {
+            TileNeutroniumCompressor compressor =
+                    (TileNeutroniumCompressor) (Object) this;
+            callbackInfo.setReturnValue(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(
+                    AvaritiaCompressorCompat.itemHandler(compressor)));
+        }
     }
 
     /**
