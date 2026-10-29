@@ -76,7 +76,10 @@
     "ThaumcraftNaturalRiftGrowthMixin",
     "ThaumcraftDeviceRiftCollapseMixin",
     "ThaumcraftFluxRiftAccessor",
-    "ThaumcraftCausalityCollapserMixin"
+    "ThaumcraftCausalityCollapserMixin",
+    "AvaritiaNeutroniumCompressorMixin",
+    "AvaritiaCompressorSlotMixin",
+    "AvaritiaSlotInputLimitMixin"
   ],
   "client": [
     "CaveBiomesFastClientHeightMapMixin",
