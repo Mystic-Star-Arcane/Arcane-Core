@@ -79,6 +79,7 @@
     "ThaumcraftCausalityCollapserMixin",
     "AvaritiaNeutroniumCompressorMixin",
     "AvaritiaCompressorSlotMixin",
+    "AvaritiaCompressorClickMixin",
     "AvaritiaCompressorInputSlotMixin"
   ],
   "client": [
