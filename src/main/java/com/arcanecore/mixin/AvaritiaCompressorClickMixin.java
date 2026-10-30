@@ -25,13 +25,21 @@ public abstract class AvaritiaCompressorClickMixin {
         Container container = (Container) (Object) this;
         if (!"morph.avaritia.container.ContainerNeutroniumCompressor"
                 .equals(container.getClass().getName())
-                || slotId != AvaritiaCompressorCompat.INPUT_SLOT
-                || player == null || clickType != ClickType.PICKUP
-                || dragType < 0 || dragType > 1) {
+                || player == null) {
             return;
         }
-        if (AvaritiaCompressorCompat.handleInputPickup(
-                container, player, dragType == 1)) {
+        if (clickType == ClickType.QUICK_MOVE) {
+            if (AvaritiaCompressorCompat.handleInputShiftClick(
+                    container, player, slotId)) {
+                callbackInfo.setReturnValue(ItemStack.EMPTY);
+            }
+            return;
+        }
+        if (slotId != AvaritiaCompressorCompat.INPUT_SLOT
+                || clickType != ClickType.PICKUP || dragType < 0 || dragType > 1) {
+            return;
+        }
+        if (AvaritiaCompressorCompat.handleInputPickup(container, player, dragType == 1)) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
         }
     }

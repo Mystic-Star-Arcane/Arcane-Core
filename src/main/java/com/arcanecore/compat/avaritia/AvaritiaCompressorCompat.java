@@ -117,6 +117,61 @@ public final class AvaritiaCompressorCompat {
         return true;
     }
 
+    /**
+     * Shift-click transfer into the compressor's real input. Only player
+     * inventory slots are sources; shift-clicking the output retains
+     * Avaritia's own transfer behavior.
+     */
+    public static boolean handleInputShiftClick(
+            net.minecraft.inventory.Container container,
+            net.minecraft.entity.player.EntityPlayer player,
+            int sourceSlot) {
+        if (container == null || player == null
+                || sourceSlot < 2 || sourceSlot >= container.inventorySlots.size()
+                || sourceSlot == INPUT_SLOT || sourceSlot == OUTPUT_SLOT
+                || container.inventorySlots.size() <= INPUT_SLOT) {
+            return false;
+        }
+        Slot source = container.inventorySlots.get(sourceSlot);
+        Slot target = container.inventorySlots.get(INPUT_SLOT);
+        if (source == null || target == null || !source.getHasStack()
+                || !(source.inventory instanceof net.minecraft.entity.player.InventoryPlayer)
+                || !(target.inventory instanceof TileNeutroniumCompressor)
+                || !target.isItemValid(source.getStack())) {
+            return false;
+        }
+
+        ItemStack moving = source.getStack();
+        ItemStack existing = target.getStack();
+        if (!existing.isEmpty()
+                && (!ItemStack.areItemsEqual(existing, moving)
+                || !ItemStack.areItemStackTagsEqual(existing, moving))) {
+            return false;
+        }
+        int limit = target.getItemStackLimit(moving);
+        int current = existing.isEmpty() ? 0 : existing.getCount();
+        int accepted = Math.min(moving.getCount(), Math.max(0, limit - current));
+        if (accepted <= 0) {
+            return false;
+        }
+        ItemStack moved = moving.splitStack(accepted);
+        if (existing.isEmpty()) {
+            target.putStack(moved);
+        } else {
+            ItemStack merged = existing.copy();
+            merged.grow(accepted);
+            target.putStack(merged);
+        }
+        if (moving.isEmpty()) {
+            source.putStack(ItemStack.EMPTY);
+        } else {
+            source.onSlotChanged();
+        }
+        target.onSlotChanged();
+        container.detectAndSendChanges();
+        return true;
+    }
+
     /** Places a whole held stack into the dedicated input slot. */
     public static boolean mergeHeldIntoOversizedInput(
             net.minecraft.inventory.Container container,
