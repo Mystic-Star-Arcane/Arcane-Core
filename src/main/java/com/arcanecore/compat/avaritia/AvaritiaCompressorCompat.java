@@ -39,8 +39,82 @@ public final class AvaritiaCompressorCompat {
         return new OversizedInputSlot(inventory, index, x, y);
     }
 
+    /** Writes a whole compressor input stack without vanilla's 64 clamp. */
+    public static void putWholeInputStack(
+            TileNeutroniumCompressor compressor, ItemStack stack) {
+        if (stack == null || stack.isEmpty()) {
+            compressor.func_70299_a(INPUT_SLOT, ItemStack.EMPTY);
+        } else if (stack.getCount() > 0) {
+            compressor.func_70299_a(INPUT_SLOT, stack);
+        }
+    }
+
     public static IItemHandler itemHandler(TileNeutroniumCompressor compressor) {
         return new CompressorItemHandler(compressor);
+    }
+
+    /**
+     * Implements the two PICKUP actions that vanilla clamps to the item's
+     * normal max stack size. Other click types remain on vanilla's path.
+     */
+    public static boolean handleInputPickup(
+            net.minecraft.inventory.Container container,
+            net.minecraft.entity.player.EntityPlayer player,
+            boolean rightClick) {
+        if (container == null || player == null
+                || container.inventorySlots.size() <= INPUT_SLOT) {
+            return false;
+        }
+        Slot target = container.inventorySlots.get(INPUT_SLOT);
+        if (target == null || !(target.inventory instanceof TileNeutroniumCompressor)) {
+            return false;
+        }
+
+        ItemStack held = player.inventory.getItemStack();
+        ItemStack existing = target.getStack();
+        if (held.isEmpty()) {
+            if (existing.isEmpty() || !target.canTakeStack(player)) {
+                return true;
+            }
+            int amount = rightClick
+                    ? Math.max(1, (existing.getCount() + 1) / 2)
+                    : existing.getCount();
+            ItemStack taken = target.decrStackSize(amount);
+            player.inventory.setItemStack(taken);
+            target.onTake(player, taken);
+            target.onSlotChanged();
+            container.detectAndSendChanges();
+            return true;
+        }
+
+        if (!target.isItemValid(held)) {
+            return true;
+        }
+        int limit = target.getItemStackLimit(held);
+        if (existing.isEmpty()) {
+            int amount = rightClick ? 1 : held.getCount();
+            amount = Math.min(amount, limit);
+            if (amount <= 0) {
+                return true;
+            }
+            target.putStack(held.splitStack(amount));
+        } else if (ItemStack.areItemsEqual(existing, held)
+                && ItemStack.areItemStackTagsEqual(existing, held)) {
+            int amount = rightClick ? 1 : held.getCount();
+            amount = Math.min(amount, Math.max(0, limit - existing.getCount()));
+            if (amount <= 0) {
+                return true;
+            }
+            ItemStack merged = existing.copy();
+            merged.grow(amount);
+            target.putStack(merged);
+            held.shrink(amount);
+        } else {
+            return true;
+        }
+        player.inventory.setItemStack(held);
+        container.detectAndSendChanges();
+        return true;
     }
 
     /** Places a whole held stack into the dedicated input slot. */
@@ -216,13 +290,22 @@ public final class AvaritiaCompressorCompat {
 
         @Override
         public int getItemStackLimit(ItemStack stack) {
-            return inventory.isItemValidForSlot(getSlotIndex(), stack)
-                    ? MAX_SLOT_COUNT : 0;
+            return MAX_SLOT_COUNT;
         }
 
         @Override
         public boolean isItemValid(ItemStack stack) {
             return inventory.isItemValidForSlot(getSlotIndex(), stack);
+        }
+
+        @Override
+        public void putStack(ItemStack stack) {
+            if (inventory instanceof TileNeutroniumCompressor) {
+                putWholeInputStack((TileNeutroniumCompressor) inventory, stack);
+            } else {
+                super.putStack(stack);
+            }
+            onSlotChanged();
         }
     }
 
