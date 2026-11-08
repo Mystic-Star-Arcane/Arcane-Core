@@ -83,6 +83,7 @@
     "AvaritiaCompressorInputSlotMixin"
   ],
   "client": [
+    "ActiniumPixelPackReadMixin",
     "CaveBiomesFastClientHeightMapMixin",
     "CaveBiomesSurfaceColorHelperMixin",
     "MekanismThreadUpgradeGuiMixin",
