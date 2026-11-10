@@ -1,0 +1,8 @@
+{
+  "material": "fluorite",
+  "ores": ["item:mekanism:oreblock@3", "item:farmers_future_delight:deepslate_compat_fluorite_ore@0"],
+  "smeltResult": "item:mekanism:fluoriteclump@0",
+  "color": "auto",
+  "lang": {"zh_cn": "粗萤石", "en_us": "Raw Fluorite"},
+  "blockLang": {"zh_cn": "粗萤石块", "en_us": "Block of Raw Fluorite"}
+}

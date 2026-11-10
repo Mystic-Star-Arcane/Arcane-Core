@@ -80,7 +80,8 @@
     "AvaritiaNeutroniumCompressorMixin",
     "AvaritiaCompressorSlotMixin",
     "AvaritiaCompressorClickMixin",
-    "AvaritiaCompressorInputSlotMixin"
+    "AvaritiaCompressorInputSlotMixin",
+    "FFDOsvFluoriteBiomeMixin"
   ],
   "client": [
     "ActiniumPixelPackReadMixin",

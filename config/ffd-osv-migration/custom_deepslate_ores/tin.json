@@ -1,0 +1,6 @@
+{
+  "material": "tin",
+  "ore": "block:nuclearcraft:ore@1",
+  "generation": [{"template": "common", "count": 7, "size": 8, "minY": -63, "maxY": 55, "distribution": "uniform"}],
+  "lang": {"zh_cn": "深层锡矿石", "en_us": "Deepslate Tin Ore"}
+}

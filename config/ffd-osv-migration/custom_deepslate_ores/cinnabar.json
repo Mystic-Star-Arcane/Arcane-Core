@@ -1,0 +1,6 @@
+{
+  "material": "cinnabar",
+  "ore": "block:thaumcraft:ore_cinnabar@0",
+  "generation": [{"template": "common", "count": 18, "size": 3, "minY": -63, "maxY": 128, "distribution": "uniform"}],
+  "lang": {"zh_cn": "深层朱砂矿石", "en_us": "Deepslate Cinnabar Ore"}
+}

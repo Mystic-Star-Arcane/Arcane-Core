@@ -1,0 +1,6 @@
+{
+  "material": "uranium",
+  "ore": "block:nuclearcraft:ore@3",
+  "generation": [{"template": "common", "count": 7, "size": 8, "minY": -63, "maxY": 55, "distribution": "uniform"}],
+  "lang": {"zh_cn": "深层铀矿石", "en_us": "Deepslate Uranium Ore"}
+}

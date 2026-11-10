@@ -1,0 +1,6 @@
+{
+  "material": "lithium",
+  "ore": "block:nuclearcraft:ore@6",
+  "generation": [{"template": "common", "count": 7, "size": 8, "minY": -63, "maxY": 55, "distribution": "uniform"}],
+  "lang": {"zh_cn": "深层锂矿石", "en_us": "Deepslate Lithium Ore"}
+}

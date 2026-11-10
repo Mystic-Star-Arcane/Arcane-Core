@@ -1,0 +1,8 @@
+{
+  "material": "amber",
+  "ores": ["item:thaumcraft:ore_amber@0", "item:farmers_future_delight:deepslate_compat_amber_ore@0"],
+  "smeltResult": "item:thaumcraft:amber@0",
+  "color": "auto",
+  "lang": {"zh_cn": "粗琥珀", "en_us": "Raw Amber"},
+  "blockLang": {"zh_cn": "粗琥珀块", "en_us": "Block of Raw Amber"}
+}

@@ -1,0 +1,6 @@
+{
+  "material": "amber",
+  "ore": "block:thaumcraft:ore_amber@0",
+  "generation": [{"template": "common", "count": 18, "size": 3, "minY": -63, "maxY": 128, "distribution": "uniform"}],
+  "lang": {"zh_cn": "深层琥珀矿石", "en_us": "Deepslate Amber Ore"}
+}

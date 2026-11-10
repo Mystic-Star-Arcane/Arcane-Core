@@ -1,0 +1,6 @@
+{
+  "material": "magnesium",
+  "ore": "block:nuclearcraft:ore@7",
+  "generation": [{"template": "common", "count": 7, "size": 8, "minY": -63, "maxY": 55, "distribution": "uniform"}],
+  "lang": {"zh_cn": "深层镁矿石", "en_us": "Deepslate Magnesium Ore"}
+}
