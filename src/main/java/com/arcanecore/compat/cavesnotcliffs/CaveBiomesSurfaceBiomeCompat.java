@@ -1,5 +1,6 @@
 package com.arcanecore.compat.cavesnotcliffs;
 
+import com.arcanecore.compat.height.WorldHeightCompat;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -155,7 +156,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
             return false;
         }
         int surfaceY = chunk.getHeightValue(pos.getX() & 15, pos.getZ() & 15);
-        return isReliableSurfaceHeight(surfaceY)
+        return isReliableSurfaceHeight(chunk, surfaceY)
                 && pos.getY() >= surfaceY - 1;
     }
 
@@ -193,7 +194,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
             return false;
         }
         int surfaceY = chunk.getHeightValue(x & 15, z & 15);
-        return isReliableSurfaceHeight(surfaceY) && y >= surfaceY - 1;
+        return isReliableSurfaceHeight(chunk, surfaceY) && y >= surfaceY - 1;
     }
 
     /**
@@ -203,8 +204,8 @@ public final class CaveBiomesSurfaceBiomeCompat {
      * A height at/below the configured build floor is still the ungenerated
      * Chunk default and must not be treated as a surface.
      */
-    private static boolean isReliableSurfaceHeight(int surfaceY) {
-        return surfaceY > net.celestiald.cavebiomes.api.WorldHeightAPI.getMinY();
+    private static boolean isReliableSurfaceHeight(Chunk chunk, int surfaceY) {
+        return surfaceY > WorldHeightCompat.minY(chunk.getWorld());
     }
 
     /** True only for Caves-Not-Cliffs' two underground projections. */
@@ -718,7 +719,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
         }
         int localX = x & 15;
         int localZ = z & 15;
-        if (!isReliableSurfaceHeight(chunk.getHeightValue(localX, localZ))) {
+        if (!isReliableSurfaceHeight(chunk, chunk.getHeightValue(localX, localZ))) {
             return null;
         }
 
@@ -845,7 +846,7 @@ public final class CaveBiomesSurfaceBiomeCompat {
     public static Biome recoverSurfaceBiome(Chunk chunk, int x, int z,
             Biome resolved) {
         if (chunk == null
-                || !isReliableSurfaceHeight(chunk.getHeightValue(x & 15, z & 15))) {
+                || !isReliableSurfaceHeight(chunk, chunk.getHeightValue(x & 15, z & 15))) {
             return resolved;
         }
 

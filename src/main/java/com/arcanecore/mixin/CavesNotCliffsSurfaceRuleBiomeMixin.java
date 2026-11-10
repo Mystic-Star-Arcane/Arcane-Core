@@ -1,6 +1,7 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.compat.cavesnotcliffs.CaveBiomesSurfaceBiomeCompat;
+import com.arcanecore.compat.height.WorldHeightCompat;
 import java.lang.reflect.Field;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -41,7 +42,7 @@ public abstract class CavesNotCliffsSurfaceRuleBiomeMixin {
 
         int index = localZ * 16 + localX;
         int surfaceY = highestNonAir[index];
-        if (surfaceY <= net.celestiald.cavebiomes.api.WorldHeightAPI.getMinY()
+        if (surfaceY <= WorldHeightCompat.minY(null)
                 || blockY < surfaceY - 1) {
             return;
         }

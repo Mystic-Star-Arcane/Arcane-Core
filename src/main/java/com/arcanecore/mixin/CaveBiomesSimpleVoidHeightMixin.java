@@ -1,8 +1,8 @@
 package com.arcanecore.mixin;
 
-import net.celestiald.cavebiomes.api.WorldHeightAPI;
 import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -18,7 +18,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
  * chunk, lighting, entity, and boundary behavior remains implemented by
  * CaveBiomesAPI itself.</p>
  */
-@Mixin(value = WorldHeightAPI.class, remap = false)
+@Pseudo
+@Mixin(targets = "net.celestiald.cavebiomes.api.WorldHeightAPI", remap = false)
 public abstract class CaveBiomesSimpleVoidHeightMixin {
     @Unique
     private static final ClassValue<Boolean> SIMPLE_VOID_PROVIDER_CACHE = new ClassValue<Boolean>() {

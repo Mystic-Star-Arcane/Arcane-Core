@@ -2,6 +2,7 @@ package com.arcanecore.mixin;
 
 import com.arcanecore.compat.cavesnotcliffs.CavesNotCliffsNativeProjectionCompat;
 import com.arcanecore.compat.cavesnotcliffs.ReidBiomeCompat;
+import com.arcanecore.compat.height.WorldHeightCompat;
 import net.minecraft.block.state.IBlockState;
 import net.minecraft.init.Blocks;
 import net.minecraft.util.math.BlockPos;
@@ -56,8 +57,8 @@ public abstract class CavesNotCliffsNuclearWastelandSurfaceMixin {
                     continue;
                 }
                 IBlockState top = registeredTop == null ? wasteland.topBlock : registeredTop;
-                int minY = net.celestiald.cavebiomes.api.WorldHeightAPI.getMinY();
-                int maxY = net.celestiald.cavebiomes.api.WorldHeightAPI.getMaxY();
+                int minY = WorldHeightCompat.minY(chunk.getWorld());
+                int maxY = WorldHeightCompat.maxYExclusive(chunk.getWorld());
                 int surfaceY = chunk.getPrecipitationHeight(
                         new BlockPos(blockX, minY, blockZ)).getY() - 1;
                 if (surfaceY < minY || surfaceY >= maxY) {

@@ -24,7 +24,7 @@ import java.util.List;
 
 @Mod(modid = ArcaneCore.MOD_ID, name = ArcaneCore.NAME, version = ArcaneCore.VERSION,
         acceptedMinecraftVersions = "[1.12.2]",
-        dependencies = "required-after:thaumcraft;required-after:mixinbooter;required-after:cofhcore;required-after:thermalfoundation;required-after:thermalexpansion;required-after:cavebiomesapi;required-after:simplevoidworld;required-after:appliedenergistics2;required-after:nae2;required-after:botania;required-after:botaniverse;required-after:botania_applie;required-after:betterbuilderswandsfix;required-after:baubles;required-after:randomthings;required-after:astralsorcery;required-after:thaumicconcilium;required-after:thaumicjei")
+        dependencies = "required-after:thaumcraft;required-after:mixinbooter;required-after:cofhcore;required-after:thermalfoundation;required-after:thermalexpansion;after:cavebiomesapi;after:farmers_future_delight;required-after:simplevoidworld;required-after:appliedenergistics2;required-after:nae2;required-after:botania;required-after:botaniverse;required-after:botania_applie;required-after:betterbuilderswandsfix;required-after:baubles;required-after:randomthings;required-after:astralsorcery;required-after:thaumicconcilium;required-after:thaumicjei")
 public final class ArcaneCore {
     public static final String MOD_ID = "arcane_core";
     public static final String NAME = "Arcane Core";

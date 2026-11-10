@@ -1,5 +1,7 @@
 package com.arcanecore.mixin;
 
+import com.arcanecore.compat.height.HeightBackend;
+import net.minecraft.launchwrapper.Launch;
 import net.minecraftforge.fml.common.Loader;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -20,6 +22,19 @@ public final class ArcaneCoreMixinPlugin implements IMixinConfigPlugin {
     }
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (mixinClassName.contains(".CaveBiomes")
+                || mixinClassName.contains(".CavesNotCliffs")) {
+            // The Forge mod list can still be uninitialized here. Test the
+            // launch class path, without loading either optional provider.
+            ClassLoader loader = Launch.classLoader != null
+                    ? Launch.classLoader : ArcaneCoreMixinPlugin.class.getClassLoader();
+            if (!HeightBackend.shouldApplyMixin(mixinClassName,
+                    HeightBackend.hasResource(loader, HeightBackend.CAVE_BIOMES_API),
+                    HeightBackend.hasResource(loader, HeightBackend.FFD_HEIGHT_HOOKS),
+                    HeightBackend.hasResource(loader, HeightBackend.CAVES_NOT_CLIFFS))) {
+                return false;
+            }
+        }
         if (mixinClassName.endsWith(".XNetControllerPowerMixin")) {
             // This mixin uses a string target and @Pseudo, so Mixin safely
             // ignores it when XNet is absent.  Loader is not initialized yet
