@@ -59,39 +59,6 @@ public abstract class TransparentMachineBlockBehaviorMixin {
     }
 
     @Inject(
-            method = "func_149717_k(Lnet/minecraft/block/state/IBlockState;)I",
-            at = @At("HEAD"),
-            cancellable = true,
-            require = 0,
-            remap = false
-    )
-    private void arcaneCore$transparentLightOpacity(
-            IBlockState state, CallbackInfoReturnable<Integer> callbackInfo) {
-        if (TransparentMachineBlockCompat.isTarget(state)) {
-            // AE2 uses lightOpacity = 1.  Zero makes the block behave like air
-            // for light propagation, while one keeps the block non-opaque
-            // without changing the surrounding lighting too aggressively.
-            callbackInfo.setReturnValue(1);
-        }
-    }
-
-    @Inject(
-            method = "getLightOpacity(Lnet/minecraft/block/state/IBlockState;"
-                    + "Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)I",
-            at = @At("HEAD"),
-            cancellable = true,
-            require = 0,
-            remap = false
-    )
-    private void arcaneCore$transparentWorldLightOpacity(
-            IBlockState state, IBlockAccess world, BlockPos pos,
-            CallbackInfoReturnable<Integer> callbackInfo) {
-        if (TransparentMachineBlockCompat.isTarget(state)) {
-            callbackInfo.setReturnValue(1);
-        }
-    }
-
-    @Inject(
             method = "isNormalCube(Lnet/minecraft/block/state/IBlockState;"
                     + "Lnet/minecraft/world/IBlockAccess;Lnet/minecraft/util/math/BlockPos;)Z",
             at = @At("HEAD"),

@@ -2,6 +2,7 @@ package com.arcanecore;
 
 import com.arcanecore.config.ArcaneCoreConfig;
 import com.arcanecore.config.AugmentDefinition;
+import com.arcanecore.compat.TransparentMachineBlockCompat;
 import com.arcanecore.compat.astralsorcery.AstralResearchCategoryRegistration;
 import com.arcanecore.compat.energizexp.EnerGizeXPConvertorCompat;
 import com.arcanecore.item.ItemAutoScribingTools;
@@ -17,6 +18,7 @@ import net.minecraftforge.fml.common.event.FMLLoadCompleteEvent;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.relauncher.Side;
 
 import java.util.ArrayList;
@@ -39,6 +41,7 @@ public final class ArcaneCore {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         ArcaneCoreConfig.load(event.getSuggestedConfigurationFile());
+        TransparentMachineBlockCompat.configureLightOpacity(ForgeRegistries.BLOCKS);
         TimeBottleIntegration.preInit();
     }
 
@@ -67,6 +70,7 @@ public final class ArcaneCore {
 
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {
+        TransparentMachineBlockCompat.configureLightOpacity(ForgeRegistries.BLOCKS);
         AstralResearchCategoryRegistration.register();
     }
 
