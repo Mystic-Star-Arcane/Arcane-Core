@@ -7,52 +7,41 @@ import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
-/** Maps the previous OSV deep-ore IDs when their FFD replacements exist. */
+/** Keeps Forge's missing-mapping warning visible for old OSV deepslate ores. */
 @Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class OsvDeepslateMissingMappings {
-    private static final String FFD = "farmers_future_delight";
     private static final Logger LOGGER = LogManager.getLogger("ArcaneCore OSV migration");
 
     private OsvDeepslateMissingMappings() {
     }
 
     @SubscribeEvent
-    public static void remapBlocks(RegistryEvent.MissingMappings<Block> event) {
+    public static void warnMissingBlocks(RegistryEvent.MissingMappings<Block> event) {
         for (RegistryEvent.MissingMappings.Mapping<Block> mapping : event.getAllMappings()) {
-            ResourceLocation target = target(mapping.key);
-            if (target == null || !ForgeRegistries.BLOCKS.containsKey(target)) {
-                continue;
-            }
-            Block block = ForgeRegistries.BLOCKS.getValue(target);
-            if (block != null) {
-                mapping.remap(block);
-                LOGGER.info("Remapped old OSV block {} to {}", mapping.key, target);
-            }
+            warn(mapping.key, "block");
         }
     }
 
     @SubscribeEvent
-    public static void remapItems(RegistryEvent.MissingMappings<Item> event) {
+    public static void warnMissingItems(RegistryEvent.MissingMappings<Item> event) {
         for (RegistryEvent.MissingMappings.Mapping<Item> mapping : event.getAllMappings()) {
-            ResourceLocation target = target(mapping.key);
-            if (target == null || !ForgeRegistries.ITEMS.containsKey(target)) {
-                continue;
-            }
-            Item item = ForgeRegistries.ITEMS.getValue(target);
-            if (item != null) {
-                mapping.remap(item);
-                LOGGER.info("Remapped old OSV item {} to {}", mapping.key, target);
-            }
+            warn(mapping.key, "item");
         }
     }
 
-    private static ResourceLocation target(ResourceLocation oldName) {
+    private static void warn(ResourceLocation oldName, String type) {
         String path = OsvDeepslateNames.targetPath(oldName.getResourceDomain(),
                 oldName.getResourcePath());
-        return path == null ? null : new ResourceLocation(FFD, path);
+        if (path != null) {
+            // Multiple OSV IDs can refer to the same FFD block. Forge 1.12's
+            // numeric registry IDs cannot safely merge those mappings here.
+            // Leave the mapping in its default state so Forge asks the user.
+            LOGGER.warn("Old OSV {} {} is missing; candidate FFD replacement is {}. "
+                    + "No automatic world migration was applied.", type, oldName,
+                    new ResourceLocation("farmers_future_delight", path));
+        }
     }
 }
