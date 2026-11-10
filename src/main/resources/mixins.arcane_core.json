@@ -81,7 +81,10 @@
     "AvaritiaCompressorSlotMixin",
     "AvaritiaCompressorClickMixin",
     "AvaritiaCompressorInputSlotMixin",
-    "FFDOsvFluoriteBiomeMixin"
+    "FFDOsvFluoriteBiomeMixin",
+    "FFDRawOreMekanismRecipeMixin",
+    "CraftTweakerRawOreFurnaceMixin",
+    "ModTweakerRawOrePulverizerMixin"
   ],
   "client": [
     "ActiniumPixelPackReadMixin",
