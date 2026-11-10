@@ -68,6 +68,15 @@ for ench in oreDict.entries {
             if (!shard.empty && !dust.empty) {
                 mods.mekanism.purification.addRecipe(shard.firstItem * 1, dust.firstItem * 2);
             }
+
+            if (!ingot.empty && !nugget.empty) {
+                recipes.addShapeless(ingot.firstItem, [
+                    nugget.firstItem,nugget.firstItem,nugget.firstItem,
+                    nugget.firstItem,nugget.firstItem,nugget.firstItem,
+                    nugget.firstItem,nugget.firstItem,nugget.firstItem
+                ]);
+                recipes.addShapeless(nugget.firstItem * 9, [ingot.firstItem]);
+            }
         }
     }
 }
