@@ -1,0 +1,11 @@
+{
+  "material": "zracohlium",
+  "ores": [
+    "oredict:oreZracohlium",
+    "item:moretcon:orezracohlium@0"
+  ],
+  "smeltResult": "oredict:ingotZracohlium",
+  "color": "#2d311e",
+  "lang": {"zh_cn": "粗辐金", "en_us": "Raw Zracohlium"},
+  "blockLang": {"zh_cn": "粗辐金块", "en_us": "Block of Raw Zracohlium"}
+}

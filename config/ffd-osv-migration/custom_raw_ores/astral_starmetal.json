@@ -1,0 +1,11 @@
+{
+  "material": "astral_starmetal",
+  "ores": [
+    "oredict:oreAstralStarmetal",
+    "item:astralsorcery:blockcustomore@1"
+  ],
+  "smeltResult": "oredict:ingotAstralStarmetal",
+  "color": "#0050b5",
+  "lang": {"zh_cn": "粗星辉金属", "en_us": "Raw Astral Starmetal"},
+  "blockLang": {"zh_cn": "粗星辉金属块", "en_us": "Block of Raw Astral Starmetal"}
+}

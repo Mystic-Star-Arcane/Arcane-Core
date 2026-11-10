@@ -40,6 +40,22 @@ public final class FfdConfigSmoke {
             }
         }
         check("xy177.farmersfuturedelight.common.registry.FFDCustomRawOres", root,
-                "amber", "fluorite");
+                "amber", "fluorite", "astral_starmetal", "zracohlium", "gravitonium");
+        Class<?> rawOres = Class.forName(
+                "xy177.farmersfuturedelight.common.registry.FFDCustomRawOres");
+        checkColor(rawOres, "astral_starmetal", 0x0050b5);
+        checkColor(rawOres, "zracohlium", 0x2d311e);
+        checkColor(rawOres, "gravitonium", 0x092b06);
+    }
+
+    private static void checkColor(Class<?> rawOres, String material, int expected)
+            throws Exception {
+        Object entry = rawOres.getMethod("get", String.class).invoke(null, material);
+        boolean configured = (Boolean) entry.getClass().getMethod("hasConfiguredColor").invoke(entry);
+        int color = (Integer) entry.getClass().getMethod("tintColor").invoke(entry);
+        if (!configured || color != expected) {
+            throw new AssertionError(material + ": expected fixed color "
+                    + Integer.toHexString(expected) + ", got " + Integer.toHexString(color));
+        }
     }
 }

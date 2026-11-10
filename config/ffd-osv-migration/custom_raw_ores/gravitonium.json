@@ -1,0 +1,13 @@
+{
+  "material": "gravitonium",
+  "ores": [
+    "oredict:oreGravitonium",
+    "oredict:oreGravitoniumDense",
+    "item:moretcon:oregravitonium@0",
+    "item:moretcon:oregravitoniumdense@0"
+  ],
+  "smeltResult": "oredict:ingotGravitonium",
+  "color": "#092b06",
+  "lang": {"zh_cn": "粗重力鎓", "en_us": "Raw Gravitonium"},
+  "blockLang": {"zh_cn": "粗重力鎓块", "en_us": "Block of Raw Gravitonium"}
+}

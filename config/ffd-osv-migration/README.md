@@ -15,6 +15,18 @@ tin, lead and uranium definitions add the NuclearCraft source to those same
 materials. FFD's existing raw materials cover every migrated metal and
 cinnabar; the two custom raw definitions cover amber and fluorite.
 
+The three additional custom raw-ore definitions cover Astral Starmetal,
+Zracohlium and Gravitonium from the pack's `rawOre.zs`. Their source ore
+selectors and smelting results use the installed mods' ore dictionary entries,
+with exact ore block selectors as a fallback. Their fixed colors match the
+script. The other 15 script materials use FFD's built-in raw ores; their item
+and storage-block textures are recolored resource overrides under `resources/`.
+Copy the contents of this directory's `resources/` into the instance's
+`resources/` directory; `loadmyresources` already loads that folder. Run
+`tools/ffd_raw_ore_palette.py` to regenerate or verify those textures if the
+script colors or the FFD jar change. Existing raw-ore registry names are not
+renamed. Restart Minecraft for new definitions and textures to take effect.
+
 The JSON files retain OSV's configured base attempt count, vein size and
 height interval. FFD limits deep replacement to Y=-64..-1 and uses its own
 worldgen; it does not reproduce OSV's `largeClusters` region selector. The
