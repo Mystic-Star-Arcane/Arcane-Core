@@ -1,7 +1,8 @@
 // ============ 注册所有矿物处理配方 ============
 for ench in oreDict.entries {
     var oreName = ench.name;
-    if (oreName.startsWith("raw")) {
+    // 自动处理黑名单：粗煤保留其专用配方。
+    if (oreName.startsWith("raw") && oreName != "rawCoal") {
         var raw = oreName.substring("raw".length);
         // FFD uses Aluminium while ContentTweaker registers Aluminum parts.
         if (raw == "Aluminium") {
