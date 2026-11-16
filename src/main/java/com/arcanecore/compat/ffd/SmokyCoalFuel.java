@@ -73,7 +73,7 @@ public final class SmokyCoalFuel {
         // Two blocks on each side of the furnace block: exactly a 5 x 5 x 5 box.
         AxisAlignedBB area = new AxisAlignedBB(pos).grow(2.0D);
         for (EntityPlayer player : furnace.getWorld().getEntitiesWithinAABB(EntityPlayer.class, area)) {
-            player.addPotionEffect(new PotionEffect(MobEffects.BLINDNESS, 160, 0, false, true));
+            player.addPotionEffect(new PotionEffect(MobEffects.POISON, 160, 0, false, true));
         }
     }
 }
