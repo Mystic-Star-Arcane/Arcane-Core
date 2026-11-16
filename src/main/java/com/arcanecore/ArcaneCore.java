@@ -6,6 +6,7 @@ import com.arcanecore.compat.TransparentMachineBlockCompat;
 import com.arcanecore.compat.astralsorcery.AstralResearchCategoryRegistration;
 import com.arcanecore.compat.energizexp.EnerGizeXPConvertorCompat;
 import com.arcanecore.item.ItemAutoScribingTools;
+import com.arcanecore.item.ItemBituminousCoal;
 import com.arcanecore.item.ItemParallelAugment;
 import com.arcanecore.item.ItemReceptionCoilAugment;
 import net.minecraft.block.Block;
@@ -33,6 +34,7 @@ public final class ArcaneCore {
     public static final String VERSION = "1.0.0";
 
     public static ItemAutoScribingTools AUTO_SCRIBING_TOOLS;
+    public static ItemBituminousCoal BITUMINOUS_COAL;
     public static final List<ItemReceptionCoilAugment> RECEPTION_COILS =
             new ArrayList<ItemReceptionCoilAugment>();
     public static final List<ItemParallelAugment> PARALLEL_AUGMENTS =
@@ -43,6 +45,7 @@ public final class ArcaneCore {
         ArcaneCoreConfig.load(event.getSuggestedConfigurationFile());
         TransparentMachineBlockCompat.configureLightOpacity(ForgeRegistries.BLOCKS);
         TimeBottleIntegration.preInit();
+        com.arcanecore.compat.ffd.CoalSmokeNetwork.initialize();
     }
 
     @Mod.EventHandler
@@ -53,8 +56,11 @@ public final class ArcaneCore {
                 Class.forName("com.arcanecore.TimeBottleClientInit", true, ArcaneCore.class.getClassLoader())
                         .getMethod("register")
                         .invoke(null);
+                Class.forName("com.arcanecore.client.CoalSmokeParticles", true, ArcaneCore.class.getClassLoader())
+                        .getMethod("initialize")
+                        .invoke(null);
             } catch (Throwable error) {
-                throw new RuntimeException("Unable to register the Time in a Bottle keybinding", error);
+                throw new RuntimeException("Unable to initialize Arcane Core client integrations", error);
             }
         }
     }
@@ -70,6 +76,7 @@ public final class ArcaneCore {
 
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {
+        com.arcanecore.compat.ffd.RawCoalRecipeCompat.configure();
         TransparentMachineBlockCompat.configureLightOpacity(ForgeRegistries.BLOCKS);
         AstralResearchCategoryRegistration.register();
     }
@@ -89,6 +96,8 @@ public final class ArcaneCore {
             EnerGizeXPConvertorCompat.registerUltimateItem(event.getRegistry());
             AUTO_SCRIBING_TOOLS = new ItemAutoScribingTools();
             event.getRegistry().register(AUTO_SCRIBING_TOOLS);
+            BITUMINOUS_COAL = new ItemBituminousCoal();
+            event.getRegistry().register(BITUMINOUS_COAL);
             RECEPTION_COILS.clear();
             PARALLEL_AUGMENTS.clear();
 

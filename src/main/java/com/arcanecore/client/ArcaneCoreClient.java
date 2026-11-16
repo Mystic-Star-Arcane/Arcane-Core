@@ -20,6 +20,7 @@ public final class ArcaneCoreClient {
     @SubscribeEvent
     public static void registerModels(ModelRegistryEvent event) {
         register(ArcaneCore.AUTO_SCRIBING_TOOLS);
+        register(ArcaneCore.BITUMINOUS_COAL);
         for (Item item : ArcaneCore.RECEPTION_COILS) register(item);
         for (Item item : ArcaneCore.PARALLEL_AUGMENTS) register(item);
         EnerGizeXPClientCompat.registerUltimateModel();

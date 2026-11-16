@@ -84,6 +84,9 @@
     "AvaritiaCompressorInputSlotMixin",
     "FFDOsvFluoriteBiomeMixin",
     "FFDRawOreMekanismRecipeMixin",
+    "RawCoalFurnaceRecipeMixin",
+    "VanillaCoalFurnaceSmokeMixin",
+    "FFDCoalFurnaceSmokeMixin",
     "MoreTconIrradiumWorldgenMixin",
     "CraftTweakerRawOreFurnaceMixin",
     "ModTweakerRawOrePulverizerMixin"

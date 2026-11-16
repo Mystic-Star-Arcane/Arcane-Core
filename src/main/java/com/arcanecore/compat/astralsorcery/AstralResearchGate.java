@@ -142,6 +142,11 @@ public final class AstralResearchGate {
         return "astralsorcery:itemknowledgeshare".equals(registryId(stack));
     }
 
+    /** Only the ordinary rock crystal is exempt from GUI transfer restrictions. */
+    public static boolean isUnrestrictedCrystalStack(ItemStack stack) {
+        return "astralsorcery:itemrockcrystalsimple".equals(registryId(stack));
+    }
+
     /** Completes the research associated with a newly crafted or collected item. */
     public static void unlockForStack(EntityPlayer player, ItemStack stack) {
         if (player == null || stack == null || stack.isEmpty() || !isAstralLoaded()) {
