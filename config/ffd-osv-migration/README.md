@@ -27,6 +27,12 @@ Copy the contents of this directory's `resources/` into the instance's
 script colors or the FFD jar change. Existing raw-ore registry names are not
 renamed. Restart Minecraft for new definitions and textures to take effect.
 
+The coal definition registers `farmers_future_delight:raw_coal` and its storage
+block using FFD's custom raw-ore system. Arcane Core replaces coal drops from
+`oreCoal` blocks after the vanilla quantity has been calculated, preserving
+Fortune quantities, Silk Touch ore drops, experience, and unrelated bonus
+drops. FFD's generic raw-ore amount is not applied again to coal item drops.
+
 The JSON files retain OSV's configured base attempt count, vein size and
 height interval. FFD limits deep replacement to Y=-64..-1 and uses its own
 worldgen; it does not reproduce OSV's `largeClusters` region selector. The

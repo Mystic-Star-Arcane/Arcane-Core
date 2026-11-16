@@ -1,0 +1,8 @@
+{
+  "material": "coal",
+  "ores": ["oredict:oreCoal"],
+  "smeltResult": "item:minecraft:coal@0",
+  "color": "auto",
+  "lang": {"zh_cn": "粗煤", "en_us": "Raw Coal"},
+  "blockLang": {"zh_cn": "粗煤块", "en_us": "Block of Raw Coal"}
+}
