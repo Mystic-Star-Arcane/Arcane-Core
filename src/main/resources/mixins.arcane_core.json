@@ -96,6 +96,7 @@
     "BotaniaSparkRendererColorMixin",
     "BotaniverseSparkRendererColorMixin",
     "AstralResearchBrowserMixin",
+    "AstralCrystalTooltipMixin",
     "EnerGizeXPCreativeTabMixin",
     "EnerGizeXPClientProxyMixin",
     "ArcaneCoreModelLoaderMixin",
