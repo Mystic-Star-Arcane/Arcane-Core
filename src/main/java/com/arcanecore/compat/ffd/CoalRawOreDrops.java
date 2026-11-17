@@ -16,6 +16,8 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 public final class CoalRawOreDrops {
     private static final ResourceLocation RAW_COAL =
             new ResourceLocation("farmers_future_delight", "raw_coal");
+    private static final ResourceLocation BITUMINOUS_COAL =
+            new ResourceLocation(ArcaneCore.MOD_ID, "bituminous_coal");
 
     private CoalRawOreDrops() {
     }
@@ -26,11 +28,10 @@ public final class CoalRawOreDrops {
             return;
         }
         Item rawCoal = ForgeRegistries.ITEMS.getValue(RAW_COAL);
-        if (rawCoal == null) {
-            return;
-        }
+        Item bituminousCoal = ForgeRegistries.ITEMS.getValue(BITUMINOUS_COAL);
         Block block = event.getState().getBlock();
         ItemStack ore = new ItemStack(block, 1, block.getMetaFromState(event.getState()));
-        RawCoalDropCompat.replaceCoalDrops(ore, event.getDrops(), rawCoal, false);
+        RawCoalDropCompat.replaceCoalDrops(ore, event.getDrops(), rawCoal,
+                bituminousCoal, false, event.getWorld().rand);
     }
 }
