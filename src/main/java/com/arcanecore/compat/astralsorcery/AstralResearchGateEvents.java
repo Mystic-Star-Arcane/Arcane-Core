@@ -38,7 +38,9 @@ public final class AstralResearchGateEvents {
     public void onRightClickBlock(PlayerInteractEvent.RightClickBlock event) {
         EntityPlayer player = event.getEntityPlayer();
         ItemStack held = player.getHeldItem(event.getHand());
-        if (AstralResearchGate.isUnrestrictedKnowledgeShareStack(held)) {
+        // Let native crystal interactions run even if the target block is research-locked.
+        if (AstralResearchGate.isUnrestrictedKnowledgeShareStack(held)
+                || AstralResearchGate.isUnrestrictedCrystalStack(held)) {
             return;
         }
         boolean placingBlock = held != null && !held.isEmpty()

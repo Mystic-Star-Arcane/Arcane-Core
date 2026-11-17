@@ -87,7 +87,8 @@ public final class AstralResearchGate {
     /** Gate for using an Astral item: prerequisite and its own research. */
     public static boolean isResearchUseLocked(EntityPlayer player, ItemStack stack) {
         if (player == null || !isAstralStack(stack) || !isAstralLoaded()
-                || isMarbleStack(stack) || isUnrestrictedKnowledgeShareStack(stack)) {
+                || isMarbleStack(stack) || isUnrestrictedKnowledgeShareStack(stack)
+                || isUnrestrictedCrystalStack(stack)) {
             return false;
         }
         return isUseLockedForKeys(player, resolveResearchKeys(stack));
@@ -96,7 +97,8 @@ public final class AstralResearchGate {
     /** Gate for crafting: prerequisite only; the output may complete its own research. */
     public static boolean isResearchCraftingLocked(EntityPlayer player, ItemStack stack) {
         if (player == null || !isAstralStack(stack) || !isAstralLoaded()
-                || isMarbleStack(stack) || isUnrestrictedKnowledgeShareStack(stack)) {
+                || isMarbleStack(stack) || isUnrestrictedKnowledgeShareStack(stack)
+                || isUnrestrictedCrystalStack(stack)) {
             return false;
         }
         return isPrerequisiteLockedForKeys(player, resolveResearchKeys(stack));
@@ -142,7 +144,7 @@ public final class AstralResearchGate {
         return "astralsorcery:itemknowledgeshare".equals(registryId(stack));
     }
 
-    /** Only the ordinary rock crystal is exempt from GUI transfer restrictions. */
+    /** The ordinary rock crystal is exempt from all of our research restrictions. */
     public static boolean isUnrestrictedCrystalStack(ItemStack stack) {
         return "astralsorcery:itemrockcrystalsimple".equals(registryId(stack));
     }
