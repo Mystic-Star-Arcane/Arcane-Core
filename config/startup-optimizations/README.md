@@ -64,6 +64,39 @@ startup, and a 5–8 second interval between early and late model-bake listeners
 Those intervals do not identify one responsible listener. Resource reloads and
 recipe/model registrations are left for profiling rather than cancelled.
 
+## Main-menu crash — 2026-11-19 21:29
+
+The later run reached FancyMenu's animation-preload completion and VintageFix's
+`Game launch took 114.11 seconds` message. The two crash reports at 21:29:24
+and 21:29:26 both fail in `trifectumsoftware.lookatit.client.ClientHandler`:
+`NoSuchMethodError: net.minecraft.client.Minecraft.getMinecraft()`.
+
+Inspection of the installed LookAtIt JAR confirms that it was shipped with MCP
+development names throughout its client tick, chat renderer and server handler.
+The release environment requires SRG member names. This is a separate failure
+from the earlier unexplained wait before main-menu construction.
+
+`libs/LookAtIt-1.12.2-1.0.0-dev.jar` preserves the original input, with SHA-256
+`12C6D398373243D21D3EC0FA2BFCA8D66739479A611D1E48314B1E8F9BD1DD92`.
+The build's `repairLookAtIt` task uses FG3's existing SpecialSource remapper,
+the generated MCP-to-SRG mappings and the Minecraft compile classpath for
+inherited members. It writes a separate
+`build/repaired-mods/LookAtIt-1.12.2-1.0.0.jar`; LookAtIt is not bundled into
+Arcane Core or added as its runtime dependency.
+
+The ordinary offline build completed in 6.8 seconds including process startup.
+Bytecode inspection verifies the failing call is now `func_71410_x`, and the
+Minecraft fields, inventory access, rendering calls and server-side references
+are remapped too. All six classes and all four non-class resources were retained;
+the resources are byte-for-byte unchanged. No Minecraft process was launched
+for validation.
+
+The repaired LookAtIt JAR was installed in the game's `mods` directory after
+backing up and hash-checking the original under
+`build/deployment-backups/lookatit-*/LookAtIt-1.12.2-1.0.0-original.jar`.
+The original input also remains available under `libs` and in Git. Only the
+LookAtIt JAR was replaced during this crash fix.
+
 ## Offline build
 
 The build is still invoked as `./gradlew.bat build --offline`. A captured build

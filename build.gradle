@@ -121,3 +121,18 @@ jar {
 }
 
 jar.finalizedBy('reobfJar')
+
+// The supplied LookAtIt JAR contains MCP development names. Remap every class,
+// including inherited Minecraft members, using the same release mapping as us.
+task repairLookAtIt(type: net.minecraftforge.gradle.userdev.tasks.RenameJar) {
+    dependsOn 'createMcpToSrg'
+    input = file('libs/LookAtIt-1.12.2-1.0.0-dev.jar')
+    output = file("$buildDir/repaired-mods/LookAtIt-1.12.2-1.0.0.jar")
+    mappings = file("$buildDir/createMcpToSrg/output.tsrg")
+    classpath = sourceSets.main.compileClasspath
+    args = ['--in-jar', '{input}', '--out-jar', '{output}',
+            '--srg-in', '{mappings}', '--live']
+    doFirst { output.parentFile.mkdirs() }
+}
+
+build.dependsOn repairLookAtIt
