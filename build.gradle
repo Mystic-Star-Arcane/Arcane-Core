@@ -8,6 +8,11 @@ buildscript {
     }
 }
 
+// ForgeGradle otherwise probes remote certificates even for an offline build.
+if (gradle.startParameter.offline) {
+    System.setProperty('net.minecraftforge.gradle.test_certs', 'false')
+}
+
 apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
 
@@ -19,6 +24,15 @@ repositories {
         url = 'https://maven.cleanroommc.com'
     }
     mavenCentral()
+}
+
+if (gradle.startParameter.offline) {
+    // FG3 treats the virtual mappings module's POM as a Minecraft version and
+    // tries to download a nonexistent MCP config. This ZIP has no Java classes;
+    // FG3 reads the real cached MCP ZIP separately for mapping/reobfuscation.
+    configurations.all {
+        exclude group: 'net.minecraft', module: 'mappings_snapshot'
+    }
 }
 
 version = '1.0.0'

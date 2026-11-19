@@ -92,6 +92,7 @@
     "ModTweakerRawOrePulverizerMixin"
   ],
   "client": [
+    "CustomLoadingScreenProgressDelayMixin",
     "ActiniumPixelPackReadMixin",
     "CaveBiomesFastClientHeightMapMixin",
     "CaveBiomesSurfaceColorHelperMixin",
