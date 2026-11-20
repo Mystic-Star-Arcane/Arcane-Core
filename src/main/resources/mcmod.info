@@ -18,10 +18,11 @@
       "appliedenergistics2", "nae2", "ae2fc", "botania", "botaniverse", "botania_applie",
       "betterbuilderswandsfix", "baubles", "randomthings", "astralsorcery", "thaumicconcilium",
       "thaumicjei", "jei", "mekanism", "mekanismmultiblockmachine", "jeid", "xnet", "energizexp", "nuclearcraft",
-      "avaritia", "codechickenlib", "immersiveengineering", "immersivepetroleum", "moretcon",
+      "avaritia", "codechickenlib", "immersiveengineering", "immersivepetroleum", "conarm",
       "tconstruct", "crafttweaker", "modtweaker", "hammercore", "konkrete", "ctm",
       "stellar_core", "customloadingscreen", "actinium", "angelica", "fluidlogged_api",
       "suikecherry", "thaumicadditions", "thaumicaugmentation", "random_complement"
-    ]
+    ],
+    "dependants": ["moretcon"]
   }
 ]

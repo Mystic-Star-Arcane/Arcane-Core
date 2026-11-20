@@ -1,4 +1,7 @@
-param([string]$JavaHome = 'D:\java8')
+param(
+    [string]$JavaHome = 'D:\java8',
+    [string]$ModDirectory = 'D:\new\.minecraft\versions\Mystic Star_Arcane\mods'
+)
 
 $ErrorActionPreference = 'Stop'
 $projectDirectory = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
@@ -32,7 +35,10 @@ $java = Join-Path $JavaHome 'bin\java.exe'
 $stubSources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'stubs') -Filter '*.java' -Recurse | ForEach-Object FullName)
 & $javac -proc:none -encoding UTF-8 -cp $classpath -d $stubDirectory $stubSources
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-& $javac -proc:none -encoding UTF-8 -cp $classpath -d $outputDirectory (Join-Path $PSScriptRoot 'OptionalIntegrationSmoke.java')
+& $javac -proc:none -encoding UTF-8 -cp $classpath -d $outputDirectory `
+    (Join-Path $PSScriptRoot 'OptionalIntegrationSmoke.java') (Join-Path $PSScriptRoot 'ModLoadOrderSmoke.java')
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $java -cp $classpath OptionalIntegrationSmoke $compiled $resources $stubDirectory
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& $java -cp "$stubDirectory;$classpath" ModLoadOrderSmoke $compiled $ModDirectory
 exit $LASTEXITCODE

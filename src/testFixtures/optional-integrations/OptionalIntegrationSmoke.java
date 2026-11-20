@@ -54,6 +54,8 @@ public final class OptionalIntegrationSmoke {
                 "metadata must require only MixinBooter");
         Set<String> declared = new HashSet<>();
         for (JsonElement dependency : metadata.getAsJsonArray("dependencies")) declared.add(dependency.getAsString());
+        Set<String> declaredBefore = new HashSet<>();
+        for (JsonElement dependant : metadata.getAsJsonArray("dependants")) declaredBefore.add(dependant.getAsString());
         ClassNode main = readClass(compiled.resolve("com/arcanecore/ArcaneCore.class"));
         String dependencies = null;
         for (AnnotationNode annotation : main.visibleAnnotations) {
@@ -64,17 +66,25 @@ public final class OptionalIntegrationSmoke {
         }
         check(dependencies != null, "missing @Mod dependencies");
         Set<String> ordered = new HashSet<>();
+        Set<String> orderedBefore = new HashSet<>();
         int required = 0;
         for (String dependency : dependencies.split(";")) {
             if (dependency.startsWith("required-")) {
                 check(dependency.equals("required-after:mixinbooter"), "unexpected hard dependency: " + dependency);
                 required++;
+            } else if (dependency.startsWith("before:")) {
+                orderedBefore.add(dependency.substring(dependency.indexOf(':') + 1));
+                continue;
             } else {
                 check(dependency.startsWith("after:"), "invalid optional dependency: " + dependency);
             }
             ordered.add(dependency.substring(dependency.indexOf(':') + 1));
         }
-        check(required == 1 && ordered.equals(declared), "annotation/metadata dependency declarations differ");
+        check(required == 1 && ordered.equals(declared) && orderedBefore.equals(declaredBefore),
+                "annotation/metadata dependency declarations differ");
+        check(ordered.contains("conarm") && orderedBefore.contains("moretcon") && !ordered.contains("moretcon"),
+                "armor defaults must initialize before Moar TCon material registration");
+        declared.addAll(declaredBefore);
         for (OptionalMod mod : OptionalMod.values()) {
             check(declared.contains(mod.modId), "missing optional metadata: " + mod.modId);
         }

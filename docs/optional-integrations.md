@@ -12,13 +12,20 @@ Arcane Core 仅强制依赖 MixinBooter。其余模组在 `@Mod` 和 `mcmod.info
 - Botania、Botaniverse 的客户端渲染和神秘联动的 JEI 实现分开加载，避免缺少其中一个模组时解析其 API。
 - 高度扩展保持 CaveBiomesAPI 优先、FFD 备用的既有规则；同时安装时不重复启用高度适配。
 
+## 盔甲材料加载顺序
+
+2026-11-20 20:37 的崩溃发生在 Moar TCon 预初始化：它为盔甲注册 `core` 属性时，Construct's Armory 尚未注册默认材料属性。Moar TCon 自身未声明这条联动顺序，之前新增的 `after:moretcon` 暴露了该问题。
+
+Arcane Core 现声明 `after:conarm;before:moretcon`，使顺序固定为 Construct's Armory → Arcane Core → Moar TCon。两项均为可选顺序关系，移除任一模组不会新增强制依赖。
+
 ## 验证
 
-本轮执行 `.\gradlew.bat build --offline` 成功，构建用时 10 秒。
+本轮执行 `.\gradlew.bat build --offline` 成功，构建用时 9 秒。
 
 以下检查均通过：
 
 - `src/testFixtures/optional-integrations/run-smoke.ps1`：依赖声明、106 个 Mixin 的规则覆盖、客户端与服务端筛选，以及缺失模组组合下的隔离类加载。
+- `ModLoadOrderSmoke`：读取整合包中 282 个模组的声明，使用 Forge 排序器及隔离的模组列表检查加载顺序；打乱发现顺序，并检查移除盔甲模组、Moar TCon 或两者时均无依赖循环。该检查不加载外部模组类，也不执行游戏生命周期。
 - `src/testFixtures/startup/run-smoke.ps1`：已有启动优化检查。
 - `src/testFixtures/height/run-smoke.ps1`：已有高度后端检查。
 - 发布 JAR 的元数据、条件 Mixin 列表和打包内容检查。

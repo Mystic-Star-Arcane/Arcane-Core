@@ -35,7 +35,7 @@ import static com.arcanecore.compat.OptionalMod.*;
                 + "after:betterbuilderswandsfix;after:baubles;after:randomthings;after:astralsorcery;"
                 + "after:thaumicconcilium;after:thaumicjei;after:jei;after:mekanism;after:mekanismmultiblockmachine;"
                 + "after:jeid;after:xnet;after:energizexp;after:nuclearcraft;after:avaritia;after:codechickenlib;"
-                + "after:immersiveengineering;after:immersivepetroleum;after:moretcon;after:tconstruct;"
+                + "after:immersiveengineering;after:immersivepetroleum;after:conarm;before:moretcon;after:tconstruct;"
                 + "after:crafttweaker;after:modtweaker;after:hammercore;after:konkrete;after:ctm;after:stellar_core;"
                 + "after:customloadingscreen;after:actinium;after:angelica;after:fluidlogged_api;after:suikecherry;"
                 + "after:thaumicadditions;after:thaumicaugmentation;after:random_complement")
