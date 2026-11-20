@@ -92,6 +92,8 @@
     "ModTweakerRawOrePulverizerMixin"
   ],
   "client": [
+    "CTMMetadataFailureCacheMixin",
+    "FFDWaterloggedModelIndexMixin",
     "StellarCoreModelDiskCacheMixin",
     "CustomLoadingScreenProgressDelayMixin",
     "ActiniumPixelPackReadMixin",

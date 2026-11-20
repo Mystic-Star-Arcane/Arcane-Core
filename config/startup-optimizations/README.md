@@ -184,3 +184,12 @@ smoke-checked with the selected JDK, and the offline build passed in 7 seconds.
 This follow-up changes diagnostics only; it adds no runtime optimization code
 and does not replace the installed Arcane Core JAR. A real game-startup recording
 is still required to attribute the remaining time to functions and waits.
+
+The next real recording is now analyzed in the completed-recording section of
+`observations-20261120.md`: 99.843 seconds to the main menu with the user's turbo
+agent active. Two additional optional client mixins cache CTM metadata parse
+failures until resource reload and index FFD's rendered-block names. They target
+observed repeated work without disabling either mod's rendering features.
+The temporary JFR launch argument has been removed after collection; the
+streaming report tool and recording are retained. End-to-end startup time after
+these new optimizations has not yet been measured.

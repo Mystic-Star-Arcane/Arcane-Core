@@ -57,3 +57,65 @@ do not restore an older whole configuration over subsequent user changes.
 
 No game process was running at the end of this inspection, so the real startup
 recording is still pending. No new Minecraft startup-speed claim is made.
+
+## Completed recording and targeted fixes
+
+The user's next test produced
+`build/startup-profiles/hotspot-pid-15668-id-1-2026_11_20_19_01_45.jfr`,
+covering about 104 seconds. The corresponding log reaches the main menu at
+19:01:39 and reports **99.843 seconds**. Cleanroom is 0.6.10-alpha and the
+`cleanroom-turbo.jar` agent is active. The earlier 123.435-second run is not a
+controlled comparison; the reduction cannot be attributed solely to Arcane Core.
+This recording predates the two optimizations below.
+
+The complete StellarCore cache loads successfully: 14,213 model snapshots and
+4,431 blockstate snapshots. Block models take 3.537 s, item models 1.151 s,
+model baking 1.561 s, and HEI startup 8.737 s. The model-listener interval from
+19:01:03 to 19:01:08 contains CPU work, chiefly CTM with FFD, Forestry and
+OpenComputers contributions; adjacent MekanismExtras log lines do not identify
+the cause.
+
+The recording identifies two avoidable costs:
+
+- CTM repeatedly reparses failed texture metadata. Some `ecoaeextension`
+  textures specify `BLOOM`, which the installed render-layer enum does not
+  support. The recording contains 433 matching `JsonParseException` events,
+  416 enum lookup errors, and repeated resource-specific `IOException` events.
+  `CTMMetadataFailureCacheMixin` retains the original IOException per resource
+  until CTM's `invalidateCaches()` runs. Subsequent calls rethrow that same
+  error instead of rereading and reparsing the metadata. Existing successful
+  and absent metadata caches, rendering choices and caller error handling are
+  preserved. This reduces repeated failures; it does not add a BLOOM layer.
+- FFD's `WaterloggedBlockApi.isRenderedModel` scans every registered rendered
+  block for each model variant. `FFDWaterloggedModelIndexMixin` lazily indexes
+  registry namespaces and paths, and invalidates after each registration or
+  unregistration. Explicit model selection, null behavior, model variants and
+  the target methods' class-level synchronization are preserved.
+
+`tools/summarize_startup_profile.ps1` now streams binary JFR events through
+`StartupProfileReport.java` with a 256 MiB heap. It successfully processes this
+recording without the old large JSON expansion. The reporter recognizes both
+`main` and `Client thread`, prints sampled counts rather than invented elapsed
+times, and supports optional ISO timestamp windows when invoked directly.
+
+Only the temporary `StartFlightRecording` argument was removed from the pack's
+`config/relauncher.json` after collection. The agent, JVM selection and other
+user settings remain as configured. The recording and earlier backup remain
+available. Ordinary startups no longer collect this temporary recording.
+
+The offline build passed in 8 seconds, including compilation and reobfuscation.
+Standalone tests exercise failed-resource reuse and reload, 512 model names
+across three variants, explicit registrations and registration invalidation.
+ASM checks validate the CTM constructor/captured argument and FFD fields and
+synchronized methods against the installed JARs. These checks do not launch
+Minecraft or prove full runtime mixin application. The actual total startup
+time after these changes remains to be measured by the user.
+
+The release was installed at 19:18 after confirming that Minecraft was closed.
+The installed JAR and `build/libs/arcane_core-1.0.0.jar` both have SHA-256
+`2D70764542C69FB3A5808EB4117D9D15BD830BF1495CD5DE29410BD114047978`.
+The prior JAR was verified and saved as
+`build/deployment-backups/startup-models-20261120-191804/arcane_core-1.0.0-before-model-hotspots.jar`.
+No other mod JAR was replaced. Compare consecutive normal launches with the
+same configuration, allowing the first launch after the JAR change to rebuild
+StellarCore's environment-dependent cache.
