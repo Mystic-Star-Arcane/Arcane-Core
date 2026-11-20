@@ -14,7 +14,6 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.oredict.OreDictionary;
 
 /** One independent 1% bonus roll per harvested uranium ore, regardless of Fortune. */
-@Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class UraniumIrradiumDrops {
     private static final ResourceLocation RAW_IRRADIUM =
             new ResourceLocation("farmers_future_delight", "raw_irradium");

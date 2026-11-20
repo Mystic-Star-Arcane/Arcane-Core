@@ -21,7 +21,6 @@ import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 
 /** Tracks the fuel actually consumed, even after the fuel slot is emptied or changed. */
-@Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class SmokyCoalFuel {
     private static final String SMOKY_FUEL = "ArcaneCoreSmokyCoalFuel";
     private static final String WOOD_SMOKE_FUEL = "ArcaneCoreWoodSmokeFuel";

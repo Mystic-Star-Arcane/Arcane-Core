@@ -34,7 +34,6 @@ import java.util.Collections;
 import java.util.List;
 
 /** Connects Random Things' Time in a Bottle to a native BaublesEX slot. */
-@Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class TimeBottleIntegration {
     private static final Logger LOGGER = LogManager.getLogger("arcane_core-time-bottle");
     private static final String TYPE_NAME = "time_in_a_bottle";

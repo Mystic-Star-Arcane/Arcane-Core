@@ -13,7 +13,6 @@ import net.minecraftforge.fml.common.Mod;
 import vazkii.botania.api.corporea.ICorporeaSpark;
 
 /** Ensures reset items reach every spark entity interaction path. */
-@Mod.EventBusSubscriber(modid = "arcane_core")
 public final class SparkColorInteractionHandler {
     private SparkColorInteractionHandler() {
     }

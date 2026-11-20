@@ -92,9 +92,9 @@ minecraft {
 }
 
 dependencies {
-    implementation fg.deobf("curse.maven:random-complement-1198138:8519320")
+    compileOnly fg.deobf("curse.maven:random-complement-1198138:8519320")
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
-    compile files(thaumcraftJar, thermalFoundationJar, thermalExpansionJar,
+    compileOnly files(thaumcraftJar, thermalFoundationJar, thermalExpansionJar,
             cofhCoreJar, thaumicAdditionsJar, botaniaExoflameApiJar, botaniaJar, botaniverseJar, botaniaApplieJar, betterBuildersWandsFixJar,
             caveBiomesApiJar, simpleVoidWorldJar, nae2Jar, ae2UelJar, baublesExJar, randomThingsJar,
             thaumicConciliumJar, thaumicJeiJar, jeiJar, astralSorceryJar,
@@ -112,6 +112,9 @@ dependencies {
         modUtils.enableMixins(mixin)
     }
 }
+
+// Optional mod APIs are needed to compile fixtures, not to require them at runtime.
+configurations.testCompileOnly.extendsFrom configurations.compileOnly
 
 jar {
     manifest {

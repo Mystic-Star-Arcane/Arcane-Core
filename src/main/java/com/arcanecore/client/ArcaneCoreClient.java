@@ -1,6 +1,8 @@
 package com.arcanecore.client;
 
 import com.arcanecore.ArcaneCore;
+import com.arcanecore.compat.ModCompat;
+import com.arcanecore.compat.OptionalMod;
 import com.arcanecore.compat.energizexp.EnerGizeXPClientCompat;
 import com.arcanecore.config.ArcaneCoreConfig;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
@@ -23,12 +25,16 @@ public final class ArcaneCoreClient {
         register(ArcaneCore.BITUMINOUS_COAL);
         for (Item item : ArcaneCore.RECEPTION_COILS) register(item);
         for (Item item : ArcaneCore.PARALLEL_AUGMENTS) register(item);
-        EnerGizeXPClientCompat.registerUltimateModel();
+        if (ModCompat.loaded(OptionalMod.ENERGIZEXP)) {
+            EnerGizeXPClientCompat.registerUltimateModel();
+        }
     }
 
     @SubscribeEvent
     public static void repairBakedModels(ModelBakeEvent event) {
-        EnerGizeXPClientCompat.repairUltimateBakedModels(event);
+        if (ModCompat.loaded(OptionalMod.ENERGIZEXP)) {
+            EnerGizeXPClientCompat.repairUltimateBakedModels(event);
+        }
     }
 
     private static void register(Item item) {

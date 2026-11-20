@@ -14,7 +14,6 @@ import org.lwjgl.input.Keyboard;
 
 import java.util.List;
 
-@Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID, value = Side.CLIENT)
 public final class TimeBottleClientEvents {
     public static final KeyBinding USE_TIME_BOTTLE = new KeyBinding(
             "key.arcane_core.use_time_bottle",

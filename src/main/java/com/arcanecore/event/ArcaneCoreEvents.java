@@ -1,6 +1,9 @@
 package com.arcanecore.event;
 
 import com.arcanecore.ArcaneCore;
+import com.arcanecore.compat.ModCompat;
+import com.arcanecore.compat.OptionalMod;
+import com.arcanecore.compat.IntegrationRequirements;
 import com.arcanecore.item.ItemAutoScribingTools;
 import com.arcanecore.research.AutomaticScribingAction;
 import com.arcanecore.thermal.ThermalUpgradeGuiRestart;
@@ -34,7 +37,7 @@ public final class ArcaneCoreEvents {
      */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onResearchTableRightClick(PlayerInteractEvent.RightClickBlock event) {
-        if (!event.getEntityPlayer().isSneaking()
+        if (!ModCompat.loaded(OptionalMod.THAUMCRAFT) || !event.getEntityPlayer().isSneaking()
                 || !RESEARCH_TABLE_ID.equals(event.getWorld().getBlockState(event.getPos()).getBlock().getRegistryName())) {
             return;
         }
@@ -52,10 +55,11 @@ public final class ArcaneCoreEvents {
         if (event.phase != TickEvent.Phase.END || event.player.world.isRemote) {
             return;
         }
-        if (event.player instanceof EntityPlayerMP) {
+        if (ModCompat.enabled(IntegrationRequirements.THERMAL) && event.player instanceof EntityPlayerMP) {
             ThermalUpgradeMutationCoordinator.observePlayer((EntityPlayerMP) event.player);
             ThermalUpgradeGuiRestart.processPendingForPlayer((EntityPlayerMP) event.player);
         }
+        if (!ModCompat.loaded(OptionalMod.THAUMCRAFT)) return;
         int rechargeTicks = event.player.getEntityData().getInteger(RECHARGE_TICKS_KEY) + 1;
         if (rechargeTicks < RECHARGE_INTERVAL_TICKS) {
             event.player.getEntityData().setInteger(RECHARGE_TICKS_KEY, rechargeTicks);
@@ -71,6 +75,7 @@ public final class ArcaneCoreEvents {
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
+        if (!ModCompat.loaded(OptionalMod.THAUMCRAFT)) return;
         event.getEntityPlayer().getEntityData().setInteger(
                 RECHARGE_TICKS_KEY,
                 event.getOriginal().getEntityData().getInteger(RECHARGE_TICKS_KEY)

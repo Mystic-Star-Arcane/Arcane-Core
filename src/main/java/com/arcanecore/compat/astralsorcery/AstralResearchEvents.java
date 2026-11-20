@@ -12,7 +12,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import thaumcraft.api.research.ResearchEvent;
 
-@Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class AstralResearchEvents {
     private AstralResearchEvents() {
     }

@@ -4,7 +4,10 @@
   "package": "com.arcanecore.mixin",
   "plugin": "com.arcanecore.mixin.ArcaneCoreMixinPlugin",
   "compatibilityLevel": "JAVA_8",
-  "mixins": [
+  "mixins": [],
+  "client": [],
+  "server": [],
+  "integrationMixins": [
     "BlockResearchTableMixin",
     "TileResearchTableMixin",
     "TileAugmentableSecureMixin",
@@ -91,7 +94,7 @@
     "CraftTweakerRawOreFurnaceMixin",
     "ModTweakerRawOrePulverizerMixin"
   ],
-  "client": [
+  "integrationClient": [
     "HammerLibLocalSplashMixin",
     "KonkreteLocalizationCopyMixin",
     "MoreTConJeiDisplayCacheMixin",
@@ -113,6 +116,5 @@
     "ArcaneCoreModelLoaderMixin",
     "ArcaneCoreUltimateBlockModelMixin",
     "TransparentMachineBlockRenderMixin"
-  ],
-  "server": []
+  ]
 }

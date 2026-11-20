@@ -12,7 +12,6 @@ import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.registry.ForgeRegistries;
 
 /** Keeps coal ore's vanilla Fortune, Silk Touch, experience and drop-chance rules. */
-@Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class CoalRawOreDrops {
     private static final ResourceLocation RAW_COAL =
             new ResourceLocation("farmers_future_delight", "raw_coal");

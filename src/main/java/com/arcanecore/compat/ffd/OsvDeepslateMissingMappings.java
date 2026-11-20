@@ -11,7 +11,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 /** Keeps Forge's missing-mapping warning visible for old OSV deepslate ores. */
-@Mod.EventBusSubscriber(modid = ArcaneCore.MOD_ID)
 public final class OsvDeepslateMissingMappings {
     private static final Logger LOGGER = LogManager.getLogger("ArcaneCore OSV migration");
 
