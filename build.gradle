@@ -1,4 +1,12 @@
 buildscript {
+    if (gradle.startParameter.offline) {
+        // These plugin runtime dependencies are already provided by Gradle 4.9.
+        // Resolving duplicate Maven copies can fail despite a usable distribution.
+        configurations.classpath {
+            exclude group: 'dev.gradleplugins', module: 'gradle-api'
+            exclude group: 'org.codehaus.groovy', module: 'groovy'
+        }
+    }
     repositories {
         maven { url = 'https://maven.minecraftforge.net/' }
         mavenCentral()

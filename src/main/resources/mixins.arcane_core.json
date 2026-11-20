@@ -92,6 +92,7 @@
     "ModTweakerRawOrePulverizerMixin"
   ],
   "client": [
+    "StellarCoreModelDiskCacheMixin",
     "CustomLoadingScreenProgressDelayMixin",
     "ActiniumPixelPackReadMixin",
     "CaveBiomesFastClientHeightMapMixin",

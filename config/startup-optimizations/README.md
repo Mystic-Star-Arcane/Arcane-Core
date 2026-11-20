@@ -1,4 +1,4 @@
-# Startup optimizations — 2026-11-19
+# Startup optimizations — 2026-11-20
 
 The configuration files in this directory record the settings deployed to
 `D:/new/.minecraft/versions/Mystic Star_Arcane/config`. The deployed files retain
@@ -12,14 +12,41 @@ their other settings and comments.
 - `xaero/lib/common.cfg`: change `allow_internet_access` from `true` to `false`.
   XaeroLib's Patreon/widget request and the two maps' version checks return
   before opening a connection. Local mapping remains enabled.
+- `loliasm.cfg`: set only `canonicalization.resourceLocationCanonicalization`
+  to `false`; StellarCore's corresponding setting stays enabled. StellarCore
+  already integrates with LoliASM's pool, so both constructor hooks are redundant.
+  The small file here is a settings fragment, not a replacement for the full file.
+
+`StellarCoreModelDiskCacheMixin` merges the previous model/blockstate file into
+each background save, with the current captures taking precedence. It delegates
+decoding and environment validation to StellarCore's own cache readers and
+serializes the writers through atomic replacement and capture cleanup. This
+prevents the texture-stitch snapshot (14,168 models / 4,405 blockstates in the
+observed pack) from being overwritten by the load-complete delta (53 / 26).
+Cache I/O remains on the writer thread; no decoded snapshots are retained after
+the write. The fully cached no-capture path remains unchanged.
+
+The new Arcane Core JAR itself changes the environment fingerprint, so the first
+launch after installation rebuilds the cache. Compare consecutive launches with
+the same mods/resources to measure reuse. No end-to-end startup gain has been
+measured for this fix yet; Minecraft is not launched by the verification tools.
+
+`src/testFixtures/startup/run-smoke.ps1` exercises the installed StellarCore JAR's
+actual model/blockstate serializers with full snapshots followed by small deltas,
+repaired entries, concurrent saves, a different environment and a corrupt file.
+It also checks the compiled mixin's method signatures against the installed JAR.
+The tests use an isolated directory under `build/startup-smoke`, never the game's
+cache. HEI search modes and recipe plugins are unchanged: the remaining model-bake
+listener interval and plugin registration need narrower timing before removal or
+parallelization could be justified.
 
 `CustomLoadingScreenProgressDelayMixin` redirects only `Thread.sleep(long)`
 inside `alexiil.mc.mod.load.ModLoadingListener.doProgress`. CLS 1.5.9 contains
 an unconditional 20 ms sleep in that method, including with `smooth_init=false`.
 Lifecycle progress updates, rendering and splash-thread frame pacing are kept.
-The mixin is client-only and optional when CLS is absent. Removing five delays
-per roughly 280 mod containers avoids approximately 28 seconds of requested
-sleep; this is an estimate, not a measured end-to-end speedup.
+The mixin is client-only and optional when CLS is absent. StellarCore already
+removes the same sleep when `ModLoadingListenerImprovements=true`, so this must
+not be counted as an additional 28-second improvement in this pack.
 
 ## Main-menu investigation
 
@@ -122,3 +149,27 @@ artifact is `build/libs/arcane_core-1.0.0.jar`.
 Minecraft was not launched and no JAR was deployed. Startup speedup and the
 main-menu wait still require an in-game observation. Build process trees are
 stopped and restarted after 180 seconds when that limit is reached.
+
+On 2026-11-20 the offline build also encountered missing duplicate Maven copies
+of `dev.gradleplugins:gradle-api:4.9` and `org.codehaus.groovy:groovy:2.4.12` in
+the plugin classpath. Offline builds now use the API/Groovy already supplied by
+the Gradle distribution instead of resolving these redundant copies. The build,
+including reobfuscation, then passed in 9 seconds.
+
+`tools/build_offline.ps1` runs the same `./gradlew.bat build --offline` command
+with JDK 8. Each attempt has an enforced 180-second deadline; a timed-out build's
+own process tree is stopped before retrying, with at most two attempts per run.
+It writes separate build output/error logs under `build`.
+
+## Deployment — 2026-11-20
+
+The verified `build/libs/arcane_core-1.0.0.jar` was copied to the pack's `mods`
+directory after confirming that no game Java process was running. Release and
+installed SHA-256 both equal
+`0163C3DF544E9FC3150085A2B9DF37647F5F8993EC4ECECBE3CC4CD24A7A11D7`.
+The previous JAR was hash-verified and backed up to
+`build/deployment-backups/startup-20261120-182746/arcane_core-1.0.0-before-startup-fix.jar`.
+The original pack configuration is backed up beside `config/loliasm.cfg` as
+`loliasm.cfg.before-arcane-core-startup-20261120`; only its ResourceLocation
+canonicalization flag was changed. Both standalone startup smoke tests passed.
+No Minecraft instance was launched to measure the resulting startup duration.
