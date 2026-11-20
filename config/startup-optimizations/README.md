@@ -173,3 +173,14 @@ The original pack configuration is backed up beside `config/loliasm.cfg` as
 `loliasm.cfg.before-arcane-core-startup-20261120`; only its ResourceLocation
 canonicalization flag was changed. Both standalone startup smoke tests passed.
 No Minecraft instance was launched to measure the resulting startup duration.
+
+## Startup feedback and profiling — 2026-11-20
+
+The subsequent user test showed no material total-startup improvement despite
+successful reuse of the complete cache. See `observations-20261120.md` for the
+measured stages, comparison limitations and the temporary 180-second JFR option
+added to the pack's relauncher arguments. The option and summary script were
+smoke-checked with the selected JDK, and the offline build passed in 7 seconds.
+This follow-up changes diagnostics only; it adds no runtime optimization code
+and does not replace the installed Arcane Core JAR. A real game-startup recording
+is still required to attribute the remaining time to functions and waits.
