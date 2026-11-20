@@ -32,6 +32,7 @@ public final class OptionalIntegrationSmoke {
         Path stubs = Paths.get(args[2]);
         verifyDeclarations(compiled, resources);
         verifyRuleCoverage(resources);
+        verifyLateMushroomLoading(compiled, stubs);
         verifyAutomaticSubscribers(compiled);
         verifyWithoutIntegrations(compiled, stubs, EnumSet.noneOf(OptionalMod.class), false, false);
         verifyWithoutIntegrations(compiled, stubs, EnumSet.noneOf(OptionalMod.class), true, false);
@@ -107,6 +108,22 @@ public final class OptionalIntegrationSmoke {
                 count++;
             }
         }
+        JsonObject botania = readJson(resources.resolve("mixins.arcane_core.botania.json")).getAsJsonObject();
+        Set<String> late = new HashSet<>();
+        for (JsonElement element : botania.getAsJsonArray("mixins")) {
+            String name = element.getAsString();
+            check(late.add(name), "duplicate late mushroom mixin: " + name);
+            check(IntegrationRequirements.forMixin(name).enabled(mod -> mod == OptionalMod.BOTANIA),
+                    "late mushroom mixin requires more than Botania: " + name);
+            for (String group : new String[] {"integrationMixins", "integrationClient"}) {
+                for (JsonElement early : configuration.getAsJsonArray(group)) {
+                    check(!early.getAsString().equals(name), "mushroom mixin still filtered during early loading: " + name);
+                }
+            }
+            count++;
+        }
+        check(late.equals(new HashSet<>(Arrays.asList("BotaniaMushroomWorldgenMixin", "BotaniaMushroomHeightMixin"))),
+                "late Botania configuration must contain both mushroom hooks");
         check(count == IntegrationRequirements.mixins().size(), "rules/configuration coverage differs");
         check(!IntegrationRequirements.ASTRAL_RESEARCH.enabled(mod -> mod == OptionalMod.THAUMCRAFT), "Astral missing");
         check(!IntegrationRequirements.ASTRAL_RESEARCH.enabled(mod -> mod == OptionalMod.ASTRAL_SORCERY), "Thaumcraft missing");
@@ -123,6 +140,32 @@ public final class OptionalIntegrationSmoke {
         check(!IntegrationRequirements.forMixin("BotaniaMushroomHeightMixin")
                 .enabled(mod -> mod == OptionalMod.FFD), "mushroom compatibility requires Botania");
         System.out.println("PASS: all " + count + " configured mixins have dependency rules; cross-mod pairs require both sides");
+    }
+
+    private static void verifyLateMushroomLoading(Path compiled, Path stubs) throws Exception {
+        try (IsolatedLoader loader = new IsolatedLoader(new URL[] {stubs.toUri().toURL(), compiled.toUri().toURL()},
+                EnumSet.noneOf(OptionalMod.class), false)) {
+            Class<?> forgeLoader = loader.loadClass("net.minecraftforge.fml.common.Loader");
+            Class<?> core = loader.loadClass("com.arcanecore.ArcaneCore");
+            check(Arrays.asList(core.getInterfaces()).stream()
+                    .anyMatch(type -> type.getName().equals("zone.rong.mixinbooter.ILateMixinLoader")),
+                    "Forge mod entry point is not discoverable as a late mixin loader");
+            Object instance = core.newInstance();
+            String config = "mixins.arcane_core.botania.json";
+            check(core.getMethod("getMixinConfigs").invoke(instance).equals(Collections.singletonList(config)),
+                    "late mixin configuration missing from loader");
+            Method gate = core.getMethod("shouldMixinConfigQueue", String.class);
+            check(!(Boolean) gate.invoke(instance, config), "Botania mixins queued without Botania");
+            // Reproduce the real loading order: the early resource check missed Botania,
+            // then Forge discovered it. That earlier negative must not disable the late pass.
+            check(loader.getResource(OptionalMod.BOTANIA.marker) == null, "Botania must be absent on early class path");
+            forgeLoader.getMethod("setLoaded", Set.class).invoke(null, Collections.singleton("botania"));
+            check((Boolean) gate.invoke(instance, config), "early resource miss still disables discovered Botania");
+            check(!(Boolean) gate.invoke(instance, "unknown.json"), "unknown late config accepted");
+            check(loader.loaded.stream().noneMatch(name -> name.startsWith("vazkii.botania.")),
+                    "late discovery initialized Botania classes");
+        }
+        System.out.println("PASS: mushroom mixins queue after mod discovery despite an early Botania resource miss; absent Botania stays disabled");
     }
 
     private static void verifyAutomaticSubscribers(Path compiled) throws Exception {

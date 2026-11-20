@@ -11,6 +11,7 @@ import net.minecraft.block.Block;
 import net.minecraft.item.Item;
 import net.minecraftforge.event.RegistryEvent;
 import net.minecraftforge.fml.common.FMLCommonHandler;
+import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLLoadCompleteEvent;
@@ -21,7 +22,9 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.relauncher.Side;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import zone.rong.mixinbooter.ILateMixinLoader;
 
 import static com.arcanecore.compat.IntegrationRequirements.*;
 import static com.arcanecore.compat.OptionalMod.*;
@@ -39,7 +42,7 @@ import static com.arcanecore.compat.OptionalMod.*;
                 + "after:crafttweaker;after:modtweaker;after:hammercore;after:konkrete;after:ctm;after:stellar_core;"
                 + "after:customloadingscreen;after:actinium;after:angelica;after:fluidlogged_api;after:suikecherry;"
                 + "after:thaumicadditions;after:thaumicaugmentation;after:random_complement")
-public final class ArcaneCore {
+public final class ArcaneCore implements ILateMixinLoader {
     public static final String MOD_ID = "arcane_core";
     public static final String NAME = "Arcane Core";
     public static final String VERSION = "1.0.0";
@@ -48,6 +51,18 @@ public final class ArcaneCore {
     public static ItemBituminousCoal BITUMINOUS_COAL;
     public static final List<Item> RECEPTION_COILS = new ArrayList<>();
     public static final List<Item> PARALLEL_AUGMENTS = new ArrayList<>();
+
+    @Override
+    public List<String> getMixinConfigs() {
+        return Collections.singletonList("mixins.arcane_core.botania.json");
+    }
+
+    @Override
+    public boolean shouldMixinConfigQueue(String config) {
+        // Ordinary mod jars are not all visible to the early manifest plugin.
+        // MixinBooter calls this after Forge discovers mods, before their classes load.
+        return "mixins.arcane_core.botania.json".equals(config) && Loader.isModLoaded("botania");
+    }
 
     public ArcaneCore() {
         // Register conditional subscribers in the same construction phase as

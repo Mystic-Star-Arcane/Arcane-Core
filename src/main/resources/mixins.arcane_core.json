@@ -40,8 +40,6 @@
     "CaveBiomesSurfaceBiomeWorldMixin",
     "CaveBiomesSurfaceBiomeLayerGuardMixin",
     "Nae2P2PInterfaceMixin",
-    "BotaniaMushroomWorldgenMixin",
-    "BotaniaMushroomHeightMixin",
     "BotaniaManaSparkColorMixin",
     "BotaniaCorporeaSparkColorMixin",
     "BotaniverseManaSparkColorMixin",
