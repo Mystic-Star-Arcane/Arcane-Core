@@ -33,7 +33,6 @@ function Run-Native([string]$command, [string[]]$arguments) {
 $heightFixtures = Join-Path $PSScriptRoot '..\height'
 $sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'stubs') -Filter '*.java' -Recurse | ForEach-Object FullName)
 $sources += @(
-    (Join-Path $heightFixtures 'base\net\minecraft\world\World.java'),
     (Join-Path $heightFixtures 'base\net\minecraft\launchwrapper\Launch.java'),
     (Join-Path $heightFixtures 'base\net\minecraft\launchwrapper\LaunchClassLoader.java'),
     (Join-Path $PSScriptRoot 'BotaniaMushroomSmoke.java')
