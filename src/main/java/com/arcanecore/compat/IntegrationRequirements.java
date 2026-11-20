@@ -21,7 +21,7 @@ public final class IntegrationRequirements {
         bind(all(THAUMCRAFT), "BlockResearchTableMixin", "TileResearchTableMixin",
                 "ThaumcraftFluxRiftMixin", "ThaumcraftNaturalRiftGrowthMixin",
                 "ThaumcraftDeviceRiftCollapseMixin", "ThaumcraftFluxRiftAccessor",
-                "ThaumcraftCausalityCollapserMixin");
+                "ThaumcraftCausalityCollapserMixin", "ThaumcraftNegativeCrystalsMixin");
         bind(THERMAL, "TileAugmentableSecureMixin", "TileMachineBaseMixin", "ThermalUpgradeItemMixin",
                 "ThermalUpgradeSlotMixin", "ThermalUpgradeContainerMixin", "ThermalMachinePlacementMixin",
                 "ThermalUpgradeSlotClickMixin", "ThermalUpgradeTabAugmentMixin");

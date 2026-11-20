@@ -32,7 +32,7 @@ public final class OptionalIntegrationSmoke {
         Path stubs = Paths.get(args[2]);
         verifyDeclarations(compiled, resources);
         verifyRuleCoverage(resources);
-        verifyLateMushroomLoading(compiled, stubs);
+        verifyLateWorldgenLoading(compiled, stubs);
         verifyAutomaticSubscribers(compiled);
         verifyWithoutIntegrations(compiled, stubs, EnumSet.noneOf(OptionalMod.class), false, false);
         verifyWithoutIntegrations(compiled, stubs, EnumSet.noneOf(OptionalMod.class), true, false);
@@ -124,6 +124,16 @@ public final class OptionalIntegrationSmoke {
         }
         check(late.equals(new HashSet<>(Arrays.asList("BotaniaMushroomWorldgenMixin", "BotaniaMushroomHeightMixin"))),
                 "late Botania configuration must contain both mushroom hooks");
+        JsonObject thaumcraft = readJson(resources.resolve("mixins.arcane_core.thaumcraft.json")).getAsJsonObject();
+        check(thaumcraft.getAsJsonArray("mixins").size() == 1
+                && thaumcraft.getAsJsonArray("mixins").get(0).getAsString().equals("ThaumcraftNegativeCrystalsMixin"),
+                "missing late crystal generation hook");
+        check(IntegrationRequirements.forMixin("ThaumcraftNegativeCrystalsMixin")
+                .enabled(mod -> mod == OptionalMod.THAUMCRAFT), "crystals must only require Thaumcraft");
+        for (JsonElement early : configuration.getAsJsonArray("integrationMixins")) {
+            check(!early.getAsString().equals("ThaumcraftNegativeCrystalsMixin"), "crystal hook must load late");
+        }
+        count++;
         check(count == IntegrationRequirements.mixins().size(), "rules/configuration coverage differs");
         check(!IntegrationRequirements.ASTRAL_RESEARCH.enabled(mod -> mod == OptionalMod.THAUMCRAFT), "Astral missing");
         check(!IntegrationRequirements.ASTRAL_RESEARCH.enabled(mod -> mod == OptionalMod.ASTRAL_SORCERY), "Thaumcraft missing");
@@ -142,7 +152,7 @@ public final class OptionalIntegrationSmoke {
         System.out.println("PASS: all " + count + " configured mixins have dependency rules; cross-mod pairs require both sides");
     }
 
-    private static void verifyLateMushroomLoading(Path compiled, Path stubs) throws Exception {
+    private static void verifyLateWorldgenLoading(Path compiled, Path stubs) throws Exception {
         try (IsolatedLoader loader = new IsolatedLoader(new URL[] {stubs.toUri().toURL(), compiled.toUri().toURL()},
                 EnumSet.noneOf(OptionalMod.class), false)) {
             Class<?> forgeLoader = loader.loadClass("net.minecraftforge.fml.common.Loader");
@@ -152,20 +162,30 @@ public final class OptionalIntegrationSmoke {
                     "Forge mod entry point is not discoverable as a late mixin loader");
             Object instance = core.newInstance();
             String config = "mixins.arcane_core.botania.json";
-            check(core.getMethod("getMixinConfigs").invoke(instance).equals(Collections.singletonList(config)),
+            String crystals = "mixins.arcane_core.thaumcraft.json";
+            check(core.getMethod("getMixinConfigs").invoke(instance).equals(Arrays.asList(config, crystals)),
                     "late mixin configuration missing from loader");
             Method gate = core.getMethod("shouldMixinConfigQueue", String.class);
             check(!(Boolean) gate.invoke(instance, config), "Botania mixins queued without Botania");
+            check(!(Boolean) gate.invoke(instance, crystals), "crystal mixin queued without Thaumcraft");
             // Reproduce the real loading order: the early resource check missed Botania,
             // then Forge discovered it. That earlier negative must not disable the late pass.
             check(loader.getResource(OptionalMod.BOTANIA.marker) == null, "Botania must be absent on early class path");
             forgeLoader.getMethod("setLoaded", Set.class).invoke(null, Collections.singleton("botania"));
             check((Boolean) gate.invoke(instance, config), "early resource miss still disables discovered Botania");
+            check(!(Boolean) gate.invoke(instance, crystals), "Botania alone enabled Thaumcraft crystals");
+            check(loader.getResource(OptionalMod.THAUMCRAFT.marker) == null, "Thaumcraft must be absent on early class path");
+            forgeLoader.getMethod("setLoaded", Set.class).invoke(null, Collections.singleton("thaumcraft"));
+            check((Boolean) gate.invoke(instance, crystals), "early resource miss still disables discovered Thaumcraft");
+            check(!(Boolean) gate.invoke(instance, config), "Thaumcraft alone enabled Botania mushrooms");
+            forgeLoader.getMethod("setLoaded", Set.class).invoke(null, new HashSet<>(Arrays.asList("botania", "thaumcraft")));
+            check((Boolean) gate.invoke(instance, config) && (Boolean) gate.invoke(instance, crystals),
+                    "both worldgen integrations must coexist");
             check(!(Boolean) gate.invoke(instance, "unknown.json"), "unknown late config accepted");
-            check(loader.loaded.stream().noneMatch(name -> name.startsWith("vazkii.botania.")),
-                    "late discovery initialized Botania classes");
+            check(loader.loaded.stream().noneMatch(name -> name.startsWith("vazkii.botania.") || name.startsWith("thaumcraft.")),
+                    "late discovery initialized optional mod classes");
         }
-        System.out.println("PASS: mushroom mixins queue after mod discovery despite an early Botania resource miss; absent Botania stays disabled");
+        System.out.println("PASS: mushroom/crystal mixins queue independently after mod discovery; absent integrations stay disabled");
     }
 
     private static void verifyAutomaticSubscribers(Path compiled) throws Exception {

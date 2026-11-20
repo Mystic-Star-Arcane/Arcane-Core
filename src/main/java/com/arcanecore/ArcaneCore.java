@@ -22,7 +22,7 @@ import net.minecraftforge.fml.common.registry.ForgeRegistries;
 import net.minecraftforge.fml.relauncher.Side;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.List;
 import zone.rong.mixinbooter.ILateMixinLoader;
 
@@ -54,14 +54,15 @@ public final class ArcaneCore implements ILateMixinLoader {
 
     @Override
     public List<String> getMixinConfigs() {
-        return Collections.singletonList("mixins.arcane_core.botania.json");
+        return Arrays.asList("mixins.arcane_core.botania.json", "mixins.arcane_core.thaumcraft.json");
     }
 
     @Override
     public boolean shouldMixinConfigQueue(String config) {
         // Ordinary mod jars are not all visible to the early manifest plugin.
         // MixinBooter calls this after Forge discovers mods, before their classes load.
-        return "mixins.arcane_core.botania.json".equals(config) && Loader.isModLoaded("botania");
+        if ("mixins.arcane_core.botania.json".equals(config)) return Loader.isModLoaded("botania");
+        return "mixins.arcane_core.thaumcraft.json".equals(config) && Loader.isModLoaded("thaumcraft");
     }
 
     public ArcaneCore() {

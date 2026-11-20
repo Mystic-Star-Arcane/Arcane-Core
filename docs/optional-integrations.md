@@ -5,9 +5,10 @@ Arcane Core 仅强制依赖 MixinBooter。其余模组在 `@Mod` 和 `mcmod.info
 ## 启用规则
 
 - `OptionalMod` 维护模组 ID 和对应的类资源标记；早期检查仅查询资源，不加载外部模组类或访问 Forge 模组列表。
-- `IntegrationRequirements` 集中维护全部 108 个 Mixin 的依赖条件。跨模组功能必须满足所有参与模组的条件。
+- `IntegrationRequirements` 集中维护全部 109 个 Mixin 的依赖条件。跨模组功能必须满足所有参与模组的条件。
 - Mixin 配置使用 `integrationMixins` 和 `integrationClient` 保存候选项，插件在创建 Mixin 信息之前筛选；客户端项目只在客户端启用。
 - Botania 蘑菇的两个补丁通过 `ILateMixinLoader` 加载 `mixins.arcane_core.botania.json`，由 Forge 发现后的 `botania` 状态决定是否入队。它们不在早期资源筛选中，避免普通模组 JAR 尚未加入类路径时被跳过。
+- 神秘时代的负层元素结晶补丁使用独立的后期配置 `mixins.arcane_core.thaumcraft.json`，仅在加载 `thaumcraft` 时入队；它与 Botania 的后期配置独立判断，可以同时启用。
 - Forge 完成模组发现后，`ModCompat` 同时检查实际加载状态和类资源，再注册事件订阅者、调用生命周期入口。
 - 神秘时代工具、Thermal 升级和终极经验转换器分别随对应模组注册。烟煤仍作为 Arcane Core 的独立物品注册。
 - Botania、Botaniverse 的客户端渲染和神秘联动的 JEI 实现分开加载，避免缺少其中一个模组时解析其 API。
@@ -25,8 +26,8 @@ Arcane Core 现声明 `after:conarm;before:moretcon`，使顺序固定为 Constr
 
 以下检查均通过：
 
-- `src/testFixtures/optional-integrations/run-smoke.ps1`：依赖声明、108 个 Mixin 的规则覆盖、客户端与服务端筛选，以及缺失模组组合下的隔离类加载。
-- 蘑菇后期配置检查重现早期 Botania 资源不可见、随后 Forge 发现模组的时序，并验证无 Botania 时不启用、不初始化其类。
+- `src/testFixtures/optional-integrations/run-smoke.ps1`：依赖声明、109 个 Mixin 的规则覆盖、客户端与服务端筛选，以及缺失模组组合下的隔离类加载。
+- 后期配置检查重现早期 Botania / Thaumcraft 资源不可见、随后 Forge 发现模组的时序，验证两个生成补丁独立启用和共存，且不初始化缺失模组的类。
 - `ModLoadOrderSmoke`：读取整合包中 282 个模组的声明，使用 Forge 排序器及隔离的模组列表检查加载顺序；打乱发现顺序，并检查移除盔甲模组、Moar TCon 或两者时均无依赖循环。该检查不加载外部模组类，也不执行游戏生命周期。
 - `src/testFixtures/startup/run-smoke.ps1`：已有启动优化检查。
 - `src/testFixtures/height/run-smoke.ps1`：已有高度后端检查。
