@@ -193,3 +193,10 @@ observed repeated work without disabling either mod's rendering features.
 The temporary JFR launch argument has been removed after collection; the
 streaming report tool and recording are retained. End-to-end startup time after
 these new optimizations has not yet been measured.
+
+The next follow-up adds client-only optional mixins for HammerLib's bundled
+calendar splashes, Konkrete's streaming localization copy, and a MoreTCon tool
+display snapshot limited to each HEI registration call. See the startup I/O and
+HEI follow-up in `observations-20261120.md` for measurements, behavior and
+deployment details. The ordinary offline build and standalone startup smoke
+tests cover the changes without launching Minecraft.

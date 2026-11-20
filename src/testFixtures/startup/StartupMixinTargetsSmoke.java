@@ -50,6 +50,8 @@ public final class StartupMixinTargetsSmoke {
         }
         System.out.println("PASS: installed cache target descriptors, captured arguments and writer constructor");
         verifyModelHotspots(args[2], args[3], args[4]);
+        verifyStartupIo(args[5], args[6], args[4]);
+        verifyMoreTCon(args[7], args[4]);
     }
 
     private static void verifyModelHotspots(String ctmJar, String ffdJar, String compiledRoot) throws Exception {
@@ -102,6 +104,61 @@ public final class StartupMixinTargetsSmoke {
                     .accept(node, ClassReader.SKIP_DEBUG | ClassReader.SKIP_FRAMES);
         }
         return node;
+    }
+
+    private static void verifyStartupIo(String hammerJar, String konkreteJar, String compiledRoot) throws Exception {
+        ClassNode io = readClass(hammerJar, "com/zeitheron/hammercore/lib/zlib/io/IOUtils.class");
+        MethodNode download = requireMethod(io, "downloadjsonOrLoadFromInternal",
+                "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;");
+        requireAccess(download.access, Opcodes.ACC_STATIC, "HammerLib JSON loader");
+        requireMethod(io, "ioget", "(Ljava/lang/String;)Ljava/lang/String;");
+        requireInvocationCount(download, io.name, "ioget", "(Ljava/lang/String;)Ljava/lang/String;", 1);
+        requireInvocationCount(download, "com/zeitheron/hammercore/utils/classes/ClassWrapper",
+                "getCallerClass", "()Ljava/lang/Class;", 1);
+        ClassNode hammerMixin = readCompiledClass(compiledRoot, "HammerLibLocalSplashMixin");
+        requireMethod(hammerMixin, "arcaneCore$useBundledCalendar",
+                "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+        try (JarFile jar = new JarFile(hammerJar)) {
+            if (jar.getJarEntry("assets/hammercore/io/dlsplashes.json") == null) {
+                throw new AssertionError("HammerLib calendar fallback is missing");
+            }
+        }
+        ClassNode locals = readClass(konkreteJar, "de/keksuccino/konkrete/localization/Locals.class");
+        MethodNode copy = requireMethod(locals, "copyLocalsFileToDir",
+                "(Lnet/minecraft/util/ResourceLocation;Ljava/lang/String;Ljava/lang/String;)V");
+        requireAccess(copy.access, Opcodes.ACC_STATIC, "Konkrete localization copy");
+        ClassNode concreteMixin = readCompiledClass(compiledRoot, "KonkreteLocalizationCopyMixin");
+        requireMethod(concreteMixin, "arcaneCore$streamLocalization",
+                "(Lnet/minecraft/util/ResourceLocation;Ljava/lang/String;Ljava/lang/String;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V");
+        System.out.println("PASS: installed HammerLib download/fallback targets and Konkrete copy descriptor");
+    }
+
+    private static void requireInvocationCount(MethodNode method, String owner, String name, String descriptor,
+            int expected) {
+        int count = 0;
+        for (AbstractInsnNode instruction : method.instructions) {
+            if (instruction instanceof MethodInsnNode) {
+                MethodInsnNode call = (MethodInsnNode) instruction;
+                if (call.owner.equals(owner) && call.name.equals(name) && call.desc.equals(descriptor)) count++;
+            }
+        }
+        if (count != expected) throw new AssertionError("Invocation target changed: " + owner + "." + name);
+    }
+
+    private static void verifyMoreTCon(String jarPath, String compiledRoot) throws Exception {
+        ClassNode target = readClass(jarPath, "com/existingeevee/moretcon/compat/jei/JeiHideBadToolparts.class");
+        MethodNode registration = requireMethod(target, "onRun", "(Lmezz/jei/api/IModRegistry;)V");
+        requireInvocationCount(registration, "slimeknights/tconstruct/library/tools/ToolCore", "func_150895_a",
+                "(Lnet/minecraft/creativetab/CreativeTabs;Lnet/minecraft/util/NonNullList;)V", 1);
+        ClassNode mixin = readCompiledClass(compiledRoot, "MoreTConJeiDisplayCacheMixin");
+        MethodNode scope = requireMethod(mixin, "arcaneCore$scopeDisplayStacks",
+                "(Lmezz/jei/api/IModRegistry;Lcom/llamalad7/mixinextras/injector/wrapoperation/Operation;)V");
+        requireMethod(mixin, "arcaneCore$reuseDisplayStacks",
+                "(Lnet/minecraft/item/Item;Lnet/minecraft/creativetab/CreativeTabs;Lnet/minecraft/util/NonNullList;)V");
+        if (scope.tryCatchBlocks.stream().noneMatch(block -> block.type == null)) {
+            throw new AssertionError("Registration snapshot is not released by a finally block");
+        }
+        System.out.println("PASS: installed MoreTCon enumeration target and exception-safe registration scope");
     }
 
     private static ClassNode readCompiledClass(String root, String simpleName) throws Exception {

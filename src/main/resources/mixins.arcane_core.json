@@ -92,6 +92,9 @@
     "ModTweakerRawOrePulverizerMixin"
   ],
   "client": [
+    "HammerLibLocalSplashMixin",
+    "KonkreteLocalizationCopyMixin",
+    "MoreTConJeiDisplayCacheMixin",
     "CTMMetadataFailureCacheMixin",
     "FFDWaterloggedModelIndexMixin",
     "StellarCoreModelDiskCacheMixin",

@@ -119,3 +119,55 @@ The prior JAR was verified and saved as
 No other mod JAR was replaced. Compare consecutive normal launches with the
 same configuration, allowing the first launch after the JAR change to rebuild
 StellarCore's environment-dependent cache.
+
+## Startup I/O and HEI follow-up
+
+Later successful starts took 91.241 s (19:29:32) and 105.014 s (19:33:47).
+The complete 14,213/4,431 cache loaded in both. Block model loading varied
+from 3.552 s to 8.651 s, so a single total is not a stable benchmark.
+The latter start spent 8.528 s in HEI, including 3.980 s registering plugins
+and 1.643 s building the tooltip index. Optional Astral Sorcery texture
+preloading took 859 ms and remains enabled.
+
+The original JFR's main-thread socket reads total 1,935.8 ms and lead through
+HammerLib's `DaylengthSplashes` static initializer and `SplashTextHelper.guiOpen`.
+`HammerLibLocalSplashMixin` redirects only `IOUtils.ioget(String)` inside
+`downloadjsonOrLoadFromInternal(String, String)` when the bundled path is
+`/assets/hammercore/io/dlsplashes.json`. An empty response selects HammerLib's
+existing bundled-resource fallback, keeping its parser and caller-class lookup.
+Other JSON downloads still invoke the original `ioget` method. This replaces
+live holiday-splash updates with the installed JAR's calendar data; it does not
+disable unrelated network functions or menu rendering.
+
+The installed Konkrete 1.6.1 confirms `full += line + "\n"` on each localization
+line. The JFR attributes an estimated 591 MiB of sampled temporary allocations
+to that repeated expansion. `KonkreteLocalizationCopyMixin` delegates to a
+streaming UTF-8 reader/writer, keeping line-ending normalization and replacing
+existing language files. It opens the input resource before truncating output,
+closes resources on failure, and continues other language copies after reporting
+an error. No persistent localization cache or language files are removed.
+
+MoreTCon's `JeiHideBadToolparts.onRun` enumerates every tool's creative stacks
+again for each unique material. TConstruct's enumeration builds tool stacks by
+visiting all materials. `MoreTConJeiDisplayCacheMixin` reuses one snapshot per
+item/tab identity during that registration only. Returned stacks have independent
+copies; blacklist matching and all add/remove calls remain in MoreTCon's original
+loop. A WrapMethod `finally` releases the cache even if registration throws and
+restores any enclosing registration scope. The installed MixinExtras is 0.5.5.
+Farmer's Delight recipe displays and HEI search modes remain enabled.
+
+The final offline build passed in 8 seconds with reobfuscation. Startup smoke
+tests pass, including byte-for-byte comparison of seven installed FancyMenu
+language files, mixed Unicode/newlines, truncation and failed-output cleanup;
+registration snapshots test identity separation, mutable results, empty lists
+and fresh registrations. ASM checks validate installed HammerLib/Konkrete/
+MoreTCon target descriptors, calls and the compiled finally block. These are
+standalone tests, not a full Minecraft/Mixin launch. No post-fix startup-duration
+claim is made before the user's next test.
+
+The release was installed at 19:46 with Minecraft closed. Release and installed
+SHA-256 are both
+`4F5C2376A2EEA72219DA3A32A284CF8ED28CA07A15EF3846BF31D3EF15E4021B`.
+The verified prior JAR is backed up as
+`build/deployment-backups/startup-io-20261120-194602/arcane_core-1.0.0-before-startup-io.jar`.
+Only Arcane Core's JAR was replaced; no temporary JFR launch option was added.
