@@ -45,6 +45,7 @@ public final class IntegrationRequirements {
         bind(all(CAVE_BIOMES, CAVES_NOT_CLIFFS, NUCLEARCRAFT), "CavesNotCliffsNuclearWastelandSurfaceMixin");
         bind(all(REID), "ReidBiomeLookupMixin");
         bind(all(AE2, NAE2), "Nae2P2PInterfaceMixin");
+        bind(all(BOTANIA), "BotaniaMushroomWorldgenMixin", "BotaniaMushroomHeightMixin");
         bind(BOTANIA_COLORS, "BotaniaManaSparkColorMixin", "BotaniaCorporeaSparkColorMixin",
                 "BotaniaSparkRendererColorMixin");
         bind(all(BOTANIA, BOTANIVERSE, AE2), "BotaniverseManaSparkColorMixin", "BotaniverseSparkRendererColorMixin");

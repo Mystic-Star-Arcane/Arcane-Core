@@ -118,6 +118,10 @@ public final class OptionalIntegrationSmoke {
         check(!IntegrationRequirements.forMixin("MekanismThreadUpgradeMixin")
                 .enabled(mod -> mod == OptionalMod.MEKANISM), "thread upgrade module missing");
         check(IntegrationRequirements.TRANSPARENT_MACHINES.enabled(mod -> mod == OptionalMod.NUCLEARCRAFT), "independent transparent machine");
+        check(IntegrationRequirements.forMixin("BotaniaMushroomWorldgenMixin")
+                .enabled(mod -> mod == OptionalMod.BOTANIA), "mushrooms must not require AE2 or a height mod");
+        check(!IntegrationRequirements.forMixin("BotaniaMushroomHeightMixin")
+                .enabled(mod -> mod == OptionalMod.FFD), "mushroom compatibility requires Botania");
         System.out.println("PASS: all " + count + " configured mixins have dependency rules; cross-mod pairs require both sides");
     }
 
