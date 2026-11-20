@@ -1,6 +1,7 @@
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.AnnotationNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.FieldNode;
 import org.objectweb.asm.tree.MethodInsnNode;
@@ -9,6 +10,8 @@ import org.objectweb.asm.tree.TypeInsnNode;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.jar.JarFile;
 
 /** Verifies selectors against the installed target without loading Minecraft classes. */
@@ -107,17 +110,17 @@ public final class StartupMixinTargetsSmoke {
     }
 
     private static void verifyStartupIo(String hammerJar, String konkreteJar, String compiledRoot) throws Exception {
-        ClassNode io = readClass(hammerJar, "com/zeitheron/hammercore/lib/zlib/io/IOUtils.class");
-        MethodNode download = requireMethod(io, "downloadjsonOrLoadFromInternal",
-                "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;");
-        requireAccess(download.access, Opcodes.ACC_STATIC, "HammerLib JSON loader");
-        requireMethod(io, "ioget", "(Ljava/lang/String;)Ljava/lang/String;");
-        requireInvocationCount(download, io.name, "ioget", "(Ljava/lang/String;)Ljava/lang/String;", 1);
-        requireInvocationCount(download, "com/zeitheron/hammercore/utils/classes/ClassWrapper",
-                "getCallerClass", "()Ljava/lang/Class;", 1);
+        ClassNode calendar = readClass(hammerJar, "com/zeitheron/hammercore/client/witty/DaylengthSplashes.class");
+        MethodNode initializer = requireMethod(calendar, "<clinit>", "()V");
+        requireInvocationCount(initializer, "com/zeitheron/hammercore/lib/zlib/io/IOUtils",
+                "downloadjsonOrLoadFromInternal", "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;", 1);
+        ClassNode tokener = readClass(hammerJar, "com/zeitheron/hammercore/lib/zlib/json/JSONTokener.class");
+        requireMethod(tokener, "<init>", "(Ljava/lang/String;)V");
+        requireMethod(tokener, "nextValue", "()Ljava/lang/Object;");
         ClassNode hammerMixin = readCompiledClass(compiledRoot, "HammerLibLocalSplashMixin");
+        requireMixinTarget(hammerMixin, calendar.name.replace('/', '.'));
         requireMethod(hammerMixin, "arcaneCore$useBundledCalendar",
-                "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;");
+                "(Ljava/lang/String;Ljava/lang/String;)Ljava/lang/Object;");
         try (JarFile jar = new JarFile(hammerJar)) {
             if (jar.getJarEntry("assets/hammercore/io/dlsplashes.json") == null) {
                 throw new AssertionError("HammerLib calendar fallback is missing");
@@ -130,7 +133,22 @@ public final class StartupMixinTargetsSmoke {
         ClassNode concreteMixin = readCompiledClass(compiledRoot, "KonkreteLocalizationCopyMixin");
         requireMethod(concreteMixin, "arcaneCore$streamLocalization",
                 "(Lnet/minecraft/util/ResourceLocation;Ljava/lang/String;Ljava/lang/String;Lorg/spongepowered/asm/mixin/injection/callback/CallbackInfo;)V");
-        System.out.println("PASS: installed HammerLib download/fallback targets and Konkrete copy descriptor");
+        System.out.println("PASS: late HammerLib calendar target/parser and Konkrete copy descriptor");
+    }
+
+    private static void requireMixinTarget(ClassNode mixin, String expected) {
+        List<AnnotationNode> annotations = new ArrayList<>();
+        if (mixin.visibleAnnotations != null) annotations.addAll(mixin.visibleAnnotations);
+        if (mixin.invisibleAnnotations != null) annotations.addAll(mixin.invisibleAnnotations);
+        for (AnnotationNode annotation : annotations) {
+            if (!annotation.desc.equals("Lorg/spongepowered/asm/mixin/Mixin;")) continue;
+            for (int i = 0; i < annotation.values.size(); i += 2) {
+                if (!annotation.values.get(i).equals("targets")) continue;
+                List<?> targets = (List<?>) annotation.values.get(i + 1);
+                if (targets.size() == 1 && targets.get(0).equals(expected)) return;
+            }
+        }
+        throw new AssertionError("Mixin must target only the late calendar class: " + expected);
     }
 
     private static void requireInvocationCount(MethodNode method, String owner, String name, String descriptor,

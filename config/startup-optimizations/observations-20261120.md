@@ -131,13 +131,12 @@ preloading took 859 ms and remains enabled.
 
 The original JFR's main-thread socket reads total 1,935.8 ms and lead through
 HammerLib's `DaylengthSplashes` static initializer and `SplashTextHelper.guiOpen`.
-`HammerLibLocalSplashMixin` redirects only `IOUtils.ioget(String)` inside
-`downloadjsonOrLoadFromInternal(String, String)` when the bundled path is
-`/assets/hammercore/io/dlsplashes.json`. An empty response selects HammerLib's
-existing bundled-resource fallback, keeping its parser and caller-class lookup.
-Other JSON downloads still invoke the original `ioget` method. This replaces
-live holiday-splash updates with the installed JAR's calendar data; it does not
-disable unrelated network functions or menu rendering.
+The first `HammerLibLocalSplashMixin` targeted `IOUtils`, which caused the
+early-class-loading crash recorded below. The corrected implementation targets
+`DaylengthSplashes` and redirects its calendar download call to the bundled
+resource. It retains HammerLib's JSON parser and calendar processing. This
+replaces live holiday-splash updates with the installed JAR's calendar data;
+unrelated downloads and menu rendering keep their original behavior.
 
 The installed Konkrete 1.6.1 confirms `full += line + "\n"` on each localization
 line. The JFR attributes an estimated 591 MiB of sampled temporary allocations
@@ -171,3 +170,36 @@ SHA-256 are both
 The verified prior JAR is backed up as
 `build/deployment-backups/startup-io-20261120-194602/arcane_core-1.0.0-before-startup-io.jar`.
 Only Arcane Core's JAR was replaced; no temporary JFR launch option was added.
+
+## HammerLib startup crash repair — 19:53
+
+The user's next run failed at 19:47:36 during Mixin PREPARE, before mod
+initialization. `latest.log` reports `MixinTargetAlreadyLoadedException` for
+`HammerLibLocalSplashMixin`: HammerLib's coremod had already loaded the target
+`com.zeitheron.hammercore.lib.zlib.io.IOUtils`. The older 19:20 crash report is
+not the cause of this launch failure. Descriptor-only checks could not detect
+the target's incompatible loading phase.
+
+The mixin now targets the late `DaylengthSplashes` class and redirects its
+single `downloadjsonOrLoadFromInternal(String, String)` invocation in `<clinit>`.
+`HammerLibCalendarSplashes` reads the supplied bundled path directly and uses
+the installed HammerLib `JSONTokener(String).nextValue()` through a deferred
+class lookup. This produces HammerLib's own `JSONObject` for the caller's cast,
+without targeting, invoking or modifying the already loaded downloader. Missing
+or invalid calendar data is logged and returns null, which the original caller
+already accepts. No network timeout or deliberately failing URL is involved.
+
+The offline build including reobfuscation passed in 10 seconds. The complete
+startup smoke suite passed. New checks assert that the mixin targets only
+`DaylengthSplashes`, validate its initializer invocation and parser descriptors,
+and parse the actual installed calendar's three dates in an isolated classloader
+that rejects loading `IOUtils` or `DaylengthSplashes`. These tests verify the
+local parser and target selection; they do not prove full runtime Mixin
+application. Minecraft was not launched, so a successful game startup and the
+resulting startup duration still require the user's test.
+
+At 19:53:35, with Minecraft closed, the release replaced only
+`mods/arcane_core-1.0.0.jar`. The installed and release SHA-256 both equal
+`61A4CF36E2D5603F290AF0569DC5C32CA8E472D0D1077DE36168F6131752F746`.
+The previous, broken JAR was hash-verified and backed up as
+`build/deployment-backups/hammerlib-crash-20261120-195335/arcane_core-1.0.0-before-hammerlib-target-fix.jar`.

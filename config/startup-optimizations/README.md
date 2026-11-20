@@ -200,3 +200,11 @@ display snapshot limited to each HEI registration call. See the startup I/O and
 HEI follow-up in `observations-20261120.md` for measurements, behavior and
 deployment details. The ordinary offline build and standalone startup smoke
 tests cover the changes without launching Minecraft.
+
+The first HammerLib optimization failed during Mixin preparation because its
+`IOUtils` target was already loaded by HammerLib's coremod. The repaired mixin
+targets the late `DaylengthSplashes` calendar initializer instead and reads the
+bundled calendar with HammerLib's own parser. Its standalone smoke test rejects
+loading either the downloader or the calendar caller while parsing the actual
+installed JSON. See the 19:53 crash-repair section in the observations file for
+the log evidence, validation limits and verified replacement JAR.

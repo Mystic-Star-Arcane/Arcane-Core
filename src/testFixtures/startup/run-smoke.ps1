@@ -36,6 +36,7 @@ $sources = @(
     (Join-Path $PSScriptRoot 'StellarModelCacheWritesSmoke.java'),
     (Join-Path $PSScriptRoot 'StartupMixinTargetsSmoke.java'),
     (Join-Path $PSScriptRoot 'StartupFileCopiesSmoke.java'),
+    (Join-Path $PSScriptRoot 'HammerLibCalendarSplashesSmoke.java'),
     (Join-Path $PSScriptRoot 'RegistrationSnapshotCacheSmoke.java'),
     (Join-Path $PSScriptRoot 'ModelHotspotSmoke.java')
 )
@@ -49,6 +50,8 @@ if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & (Join-Path $JavaHome 'bin\java.exe') -cp $classpath ModelHotspotSmoke
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & (Join-Path $JavaHome 'bin\java.exe') -cp $classpath StartupFileCopiesSmoke $output $FancyMenuJar
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+& (Join-Path $JavaHome 'bin\java.exe') -cp $classpath HammerLibCalendarSplashesSmoke $HammerLibJar $compiledMain
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & (Join-Path $JavaHome 'bin\java.exe') -cp $classpath RegistrationSnapshotCacheSmoke
 exit $LASTEXITCODE
