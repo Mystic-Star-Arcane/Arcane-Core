@@ -69,3 +69,20 @@ Recipes.addRecipe(
     [<hexcasting:amethyst_dust>],
     [1.0], 100
 );
+
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_white", <botania:petal:0>, [<botania:dye:0>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_orange", <botania:petal:1>, [<botania:dye:1>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_magenta", <botania:petal:2>, [<botania:dye:2>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_light_blue", <botania:petal:3>, [<botania:dye:3>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_yellow", <botania:petal:4>, [<botania:dye:4>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_lime", <botania:petal:5>, [<botania:dye:5>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_pink", <botania:petal:6>, [<botania:dye:6>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_gray", <botania:petal:7>, [<botania:dye:7>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_light_gray", <botania:petal:8>, [<botania:dye:8>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_cyan", <botania:petal:9>, [<botania:dye:9>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_purple", <botania:petal:10>, [<botania:dye:10>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_blue", <botania:petal:11>, [<botania:dye:11>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_brown", <botania:petal:12>, [<botania:dye:12>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_green", <botania:petal:13>, [<botania:dye:13>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_red", <botania:petal:14>, [<botania:dye:14>], [1.0], 100);
+Recipes.addRecipe("crushing", "mystic_star/crushing_wheel/petal_black", <botania:petal:15>, [<botania:dye:15>], [1.0], 100);
