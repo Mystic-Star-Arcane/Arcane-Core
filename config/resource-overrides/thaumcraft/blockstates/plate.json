@@ -1,8 +1,22 @@
 {
+
     "forge_marker": 1,
     "variants": {
         "brass": {
-            "model": "thaumcraft:plate_brass"
+            "model": "forge:item-layer", "transform": "forge:default-item",
+            "textures": { "layer0": "create:item/brass_sheet" }
+        },
+        "thaumium": {
+            "model": "forge:item-layer", "transform": "forge:default-item",
+            "textures": { "layer0": "thaumcraft:items/plate_thaumium" }
+        },
+        "void": {
+            "model": "forge:item-layer", "transform": "forge:default-item",
+            "textures": { "layer0": "thaumcraft:items/plate_void" }
+        },
+        "iron": {
+            "model": "forge:item-layer", "transform": "forge:default-item",
+            "textures": { "layer0": "thaumcraft:items/plate_iron" }
         }
     }
 }
