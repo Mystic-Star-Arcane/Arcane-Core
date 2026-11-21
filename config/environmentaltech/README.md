@@ -6,6 +6,7 @@
 
 | 产物 | 透镜颜色 target | 权重 |
 | --- | --- | --- |
+| `cogworkbridge:ochrum` | `yellow` | 32 |
 | `farmers_future_delight:deepslate` | `black` | 32 |
 | `cogworkbridge:crimsite` | `red` | 32 |
 | `cogworkbridge:veridium` | `green` | 32 |

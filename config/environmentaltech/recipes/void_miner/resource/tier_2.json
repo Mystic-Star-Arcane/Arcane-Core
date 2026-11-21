@@ -28,6 +28,11 @@
   ],
   "add": [
     {
+      "id": "cogworkbridge:ochrum",
+      "target": "yellow",
+      "weight": 32
+    },
+    {
       "id": "farmers_future_delight:deepslate",
       "target": "black",
       "weight": 32
