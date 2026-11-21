@@ -1,0 +1,156 @@
+{
+  "_readme": "Changes to environmentaltech:void_miner/resource/tier_3's default recipes. \"remove\" lists the ids of defaults to drop. \"add\" adds recipes, each replacing the recipe with its id. \"replace_defaults\": true starts from no defaults at all. tier_3.effective.json lists the recipes in effect; it's rewritten every launch.",
+  "replace_defaults": false,
+  "remove": [
+    "minecraft:grass",
+    "minecraft:dirt:2",
+    "minecraft:sand:1",
+    "minecraft:red_sandstone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:mycelium",
+    "minecraft:stained_hardened_clay",
+    "minecraft:stained_hardened_clay:1",
+    "minecraft:stained_hardened_clay:2",
+    "minecraft:stained_hardened_clay:3",
+    "minecraft:stained_hardened_clay:4",
+    "minecraft:stained_hardened_clay:5",
+    "minecraft:stained_hardened_clay:6",
+    "minecraft:stained_hardened_clay:7",
+    "minecraft:stained_hardened_clay:8",
+    "minecraft:stained_hardened_clay:9",
+    "minecraft:stained_hardened_clay:10",
+    "minecraft:stained_hardened_clay:11",
+    "minecraft:stained_hardened_clay:12",
+    "minecraft:stained_hardened_clay:13",
+    "minecraft:stained_hardened_clay:14",
+    "minecraft:stained_hardened_clay:15",
+    "biomesoplenty:dirt"
+  ],
+  "add": [
+    {
+      "id": "cogworkbridge:limestone",
+      "target": "white",
+      "weight": 32
+    },
+    {
+      "id": "cogworkbridge:cut_dripstone",
+      "target": "brown",
+      "weight": 32
+    },
+    {
+      "id": "cogworkbridge:cut_asurine",
+      "target": "blue",
+      "weight": 32
+    },
+    {
+      "id": "farmers_future_delight:calcite",
+      "target": "white",
+      "weight": 32
+    },
+    {
+      "id": "minecraft:stone:3",
+      "target": "white",
+      "weight": 32
+    },
+    {
+      "id": "minecraft:stone:5",
+      "target": "silver",
+      "weight": 32
+    },
+    {
+      "id": "minecraft:stone:1",
+      "target": "pink",
+      "weight": 32
+    },
+    {
+      "id": "farmers_future_delight:basalt",
+      "target": "gray",
+      "weight": 32
+    },
+    {
+      "id": "environmentaltech:mica",
+      "target": "white",
+      "weight": 2
+    },
+    {
+      "id": "appliedenergistics2:sky_stone_block",
+      "target": "black",
+      "weight": 2
+    },
+    {
+      "id": "fluxnetworks:flux",
+      "target": "black",
+      "weight": 24
+    },
+    {
+      "id": "environmentaltech:litherite_crystal",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "environmentaltech:erodium_crystal",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "environmentaltech:kyronite_crystal",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "environmentaltech:pladium_crystal",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "environmentaltech:ionite_crystal",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "environmentaltech:aethium_crystal",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "environmentaltech:lonsdaleite_crystal",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "thaumcraft:crystal_aer",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "thaumcraft:crystal_ignis",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "thaumcraft:crystal_aqua",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "thaumcraft:crystal_terra",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "thaumcraft:crystal_ordo",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "thaumcraft:crystal_perditio",
+      "target": "crystal",
+      "weight": 24
+    },
+    {
+      "id": "thaumcraft:crystal_vitium",
+      "target": "crystal",
+      "weight": 24
+    }
+  ]
+}
