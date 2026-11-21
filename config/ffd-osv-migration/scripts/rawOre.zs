@@ -33,6 +33,9 @@ for ench in oreDict.entries {
             // 同一矿辞可能同时包含 FFD 和 ContentTweaker 等多种粗矿。
             for rawItem in ench.items {
                 if (!nugget.empty) {
+                    if (!ingot.empty) {
+                        furnace.remove(ingot, rawItem);
+                    }
                     furnace.addRecipe(nugget.firstItem * 6, rawItem);
                 }
                 if (!dust.empty) {
