@@ -1,0 +1,8 @@
+{
+    "forge_marker": 1,
+    "variants": {
+        "brass": {
+            "model": "thaumcraft:plate_brass"
+        }
+    }
+}
