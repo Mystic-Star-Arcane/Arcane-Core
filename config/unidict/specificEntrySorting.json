@@ -1,0 +1,15 @@
+[
+    {
+        "entryName": "plateBrass",
+        "modIdPriorityList": [
+            "cogworkbridge",
+            "minecraft",
+            "thermalfoundation",
+            "substratum",
+            "ic2",
+            "mekanism",
+            "immersiveengineering",
+            "techreborn"
+        ]
+    }
+]
