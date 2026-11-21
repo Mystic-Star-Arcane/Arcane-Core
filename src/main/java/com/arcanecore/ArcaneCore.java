@@ -41,7 +41,8 @@ import static com.arcanecore.compat.OptionalMod.*;
                 + "after:immersiveengineering;after:immersivepetroleum;after:conarm;before:moretcon;after:tconstruct;"
                 + "after:crafttweaker;after:modtweaker;after:hammercore;after:konkrete;after:ctm;after:stellar_core;"
                 + "after:customloadingscreen;after:actinium;after:angelica;after:fluidlogged_api;after:suikecherry;"
-                + "after:thaumicadditions;after:thaumicaugmentation;after:random_complement")
+                + "after:thaumicadditions;after:thaumicaugmentation;after:random_complement;"
+                + "after:cogworkbridge;before:unidict")
 public final class ArcaneCore implements ILateMixinLoader {
     public static final String MOD_ID = "arcane_core";
     public static final String NAME = "Arcane Core";
@@ -54,7 +55,8 @@ public final class ArcaneCore implements ILateMixinLoader {
 
     @Override
     public List<String> getMixinConfigs() {
-        return Arrays.asList("mixins.arcane_core.botania.json", "mixins.arcane_core.thaumcraft.json");
+        return Arrays.asList("mixins.arcane_core.botania.json", "mixins.arcane_core.thaumcraft.json",
+                "mixins.arcane_core.cogwork_unidict.json");
     }
 
     @Override
@@ -62,6 +64,9 @@ public final class ArcaneCore implements ILateMixinLoader {
         // Ordinary mod jars are not all visible to the early manifest plugin.
         // MixinBooter calls this after Forge discovers mods, before their classes load.
         if ("mixins.arcane_core.botania.json".equals(config)) return Loader.isModLoaded("botania");
+        if ("mixins.arcane_core.cogwork_unidict.json".equals(config)) {
+            return Loader.isModLoaded("cogworkbridge") && Loader.isModLoaded("unidict");
+        }
         return "mixins.arcane_core.thaumcraft.json".equals(config) && Loader.isModLoaded("thaumcraft");
     }
 
@@ -92,6 +97,9 @@ public final class ArcaneCore implements ILateMixinLoader {
 
     @Mod.EventHandler
     public void postInit(FMLPostInitializationEvent event) {
+        // UniDict gathers resources in init and declares after:*. Wait for the
+        // next global phase instead of adding an incompatible after:unidict.
+        ModCompat.invoke(COGWORK_UNIDICT, "com.arcanecore.compat.cogwork.CogworkUniDict", "initialize");
         ModCompat.invoke(TIME_BOTTLE, "com.arcanecore.TimeBottleIntegration", "init");
         ModCompat.invoke(ASTRAL_RESEARCH,
                 "com.arcanecore.compat.astralsorcery.AstralResearchGateEvents", "register");
@@ -103,6 +111,7 @@ public final class ArcaneCore implements ILateMixinLoader {
 
     @Mod.EventHandler
     public void loadComplete(FMLLoadCompleteEvent event) {
+        ModCompat.invoke(COGWORK_UNIDICT, "com.arcanecore.compat.cogwork.CogworkUniDict", "initialize");
         ModCompat.invoke(all(FFD), "com.arcanecore.compat.ffd.RawCoalRecipeCompat", "configure");
         if (ModCompat.enabled(TRANSPARENT_MACHINES)) {
             TransparentMachineBlockCompat.configureLightOpacity(ForgeRegistries.BLOCKS);

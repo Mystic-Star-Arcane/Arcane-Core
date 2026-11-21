@@ -10,6 +10,7 @@ import static com.arcanecore.compat.OptionalMod.*;
 /** Shared dependency rules for early mixins and late lifecycle/event integrations. */
 public final class IntegrationRequirements {
     public static final Rule THERMAL = all(COFH_CORE, THERMAL_FOUNDATION, THERMAL_EXPANSION);
+    public static final Rule COGWORK_UNIDICT = all(COGWORK_BRIDGE, UNI_DICT);
     public static final Rule ASTRAL_RESEARCH = all(THAUMCRAFT, ASTRAL_SORCERY);
     public static final Rule TIME_BOTTLE = all(BAUBLES_EX, RANDOM_THINGS);
     public static final Rule BOTANIA_COLORS = all(BOTANIA, AE2);
@@ -18,6 +19,9 @@ public final class IntegrationRequirements {
     private static final Map<String, Rule> MIXINS = new LinkedHashMap<>();
 
     static {
+        bind(COGWORK_UNIDICT, "CogworkUniDictMixins$ProcessingOutput", "CogworkUniDictMixins$BasinOutput",
+                "CogworkUniDictMixins$MechanicalOutput", "CogworkUniDictMixins$MixingResult",
+                "CogworkUniDictMixins$PressingResult", "CogworkUniDictMixins$DeployerResult");
         bind(all(THAUMCRAFT), "BlockResearchTableMixin", "TileResearchTableMixin",
                 "ThaumcraftFluxRiftMixin", "ThaumcraftNaturalRiftGrowthMixin",
                 "ThaumcraftDeviceRiftCollapseMixin", "ThaumcraftFluxRiftAccessor",

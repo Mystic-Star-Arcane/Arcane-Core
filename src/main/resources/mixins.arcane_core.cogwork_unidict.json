@@ -1,0 +1,19 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.arcanecore.mixin.cogwork",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "CogworkUniDictMixins$ProcessingOutput",
+    "CogworkUniDictMixins$BasinOutput",
+    "CogworkUniDictMixins$MechanicalOutput",
+    "CogworkUniDictMixins$MixingResult",
+    "CogworkUniDictMixins$PressingResult",
+    "CogworkUniDictMixins$DeployerResult"
+  ],
+  "client": [],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

@@ -4,6 +4,8 @@ package com.arcanecore.compat;
 public enum OptionalMod {
     THAUMCRAFT("thaumcraft", "thaumcraft/api/ThaumcraftApi.class"),
     COFH_CORE("cofhcore", "cofh/core/block/TileCore.class"),
+    COGWORK_BRIDGE("cogworkbridge", "com/cogwork/cogworkbridge/content/processing/UpstreamProcessingRecipes.class"),
+    UNI_DICT("unidict", "wanion/unidict/UniDict.class"),
     THERMAL_FOUNDATION("thermalfoundation", "cofh/thermalfoundation/ThermalFoundation.class"),
     THERMAL_EXPANSION("thermalexpansion", "cofh/thermalexpansion/ThermalExpansion.class"),
     CAVE_BIOMES("cavebiomesapi", "net/celestiald/cavebiomes/api/WorldHeightAPI.class"),

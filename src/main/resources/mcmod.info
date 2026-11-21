@@ -21,8 +21,9 @@
       "avaritia", "codechickenlib", "immersiveengineering", "immersivepetroleum", "conarm",
       "tconstruct", "crafttweaker", "modtweaker", "hammercore", "konkrete", "ctm",
       "stellar_core", "customloadingscreen", "actinium", "angelica", "fluidlogged_api",
-      "suikecherry", "thaumicadditions", "thaumicaugmentation", "random_complement"
+      "suikecherry", "thaumicadditions", "thaumicaugmentation", "random_complement",
+      "cogworkbridge"
     ],
-    "dependants": ["moretcon"]
+    "dependants": ["moretcon", "unidict"]
   }
 ]
