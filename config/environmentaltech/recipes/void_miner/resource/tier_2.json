@@ -28,6 +28,11 @@
   ],
   "add": [
     {
+      "id": "farmers_future_delight:deepslate",
+      "target": "black",
+      "weight": 32
+    },
+    {
       "id": "cogworkbridge:crimsite",
       "target": "red",
       "weight": 32
