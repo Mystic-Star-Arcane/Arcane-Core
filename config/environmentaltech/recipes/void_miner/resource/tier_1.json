@@ -68,6 +68,11 @@
       "weight": 32
     },
     {
+      "id": "farmers_future_delight:tuff",
+      "target": "silver",
+      "weight": 32
+    },
+    {
       "id": "appliedenergistics2:sky_stone_block",
       "target": "black",
       "weight": 2

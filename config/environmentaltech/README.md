@@ -14,6 +14,7 @@
 | `minecraft:stone:5` | `silver`（淡灰色） | 32 |
 | `minecraft:stone:1` | `pink` | 32 |
 | `farmers_future_delight:basalt` | `gray` | 32 |
+| `farmers_future_delight:tuff` | `silver`（淡灰色） | 32 |
 
 闪长岩、安山岩从 `remove` 列表中移出，并通过 `add` 设置颜色和权重。
 花岗岩默认配方的权重由 `add` 覆盖为 32，其余现有配置保留。
