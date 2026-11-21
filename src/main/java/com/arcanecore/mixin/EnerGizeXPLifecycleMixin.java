@@ -16,7 +16,7 @@ public abstract class EnerGizeXPLifecycleMixin {
                     target = "Lmods/favoslav/energizexp/registry/RegistryHandler;registerRecipes()V"
             ),
             remap = false,
-            require = 0
+            require = 1
     )
     private static void arcaneCore$skipEnerGizeXPRecipes() {
     }
@@ -28,7 +28,7 @@ public abstract class EnerGizeXPLifecycleMixin {
                     target = "Lmods/favoslav/energizexp/compatibility/MekanismCompatibility;registerMekanismEnrichmentRecipe()V"
             ),
             remap = false,
-            require = 0
+            require = 1
     )
     private static void arcaneCore$skipEnerGizeXPMekanismEnrichment() {
     }
@@ -40,7 +40,7 @@ public abstract class EnerGizeXPLifecycleMixin {
                     target = "Lmods/favoslav/energizexp/compatibility/MekanismCompatibility;registerLeadDustSmelting()V"
             ),
             remap = false,
-            require = 0
+            require = 1
     )
     private static void arcaneCore$skipEnerGizeXPLeadDustSmelting() {
     }

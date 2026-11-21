@@ -20,7 +20,7 @@ public abstract class EnerGizeXPWorldGenMixin {
             at = @At("HEAD"),
             cancellable = true,
             remap = false,
-            require = 0
+            require = 1
     )
     private void arcaneCore$disableLeadOreGeneration(
             Random random, int chunkX, int chunkZ, World world,

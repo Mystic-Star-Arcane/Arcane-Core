@@ -1,0 +1,20 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.arcanecore.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "EnerGizeXPRegistryMixin",
+    "EnerGizeXPRecipeMixin",
+    "EnerGizeXPLifecycleMixin",
+    "EnerGizeXPWorldGenMixin"
+  ],
+  "client": [
+    "EnerGizeXPCreativeTabMixin",
+    "EnerGizeXPClientProxyMixin"
+  ],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

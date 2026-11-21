@@ -22,11 +22,11 @@ import java.util.Set;
 @Mixin(targets = "mods.favoslav.energizexp.gui.tabs.CreativeTab", remap = false)
 public abstract class EnerGizeXPCreativeTabMixin {
     @Inject(
-            method = "displayAllRelevantItems(Lnet/minecraft/util/NonNullList;)V",
+            method = "func_78018_a(Lnet/minecraft/util/NonNullList;)V",
             at = @At("HEAD"),
             cancellable = true,
             remap = false,
-            require = 0
+            require = 1
     )
     private void arcaneCore$displayOnlyRegisteredEnerGizeXPItems(
             NonNullList<ItemStack> items, CallbackInfo callbackInfo) {

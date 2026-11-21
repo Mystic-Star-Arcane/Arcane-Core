@@ -17,7 +17,7 @@ public abstract class EnerGizeXPClientProxyMixin {
             at = @At("HEAD"),
             cancellable = true,
             remap = false,
-            require = 0
+            require = 1
     )
     private void arcaneCore$skipDisabledItemRenderer(
             Item item, int metadata, String variant, CallbackInfo callbackInfo) {

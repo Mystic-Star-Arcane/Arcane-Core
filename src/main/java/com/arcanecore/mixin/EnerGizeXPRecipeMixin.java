@@ -1,44 +1,29 @@
 package com.arcanecore.mixin;
 
 import com.arcanecore.compat.energizexp.EnerGizeXPDisabledContent;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.fml.common.registry.GameRegistry;
+import com.google.gson.JsonObject;
+import net.minecraftforge.common.crafting.CraftingHelper;
+import net.minecraftforge.common.crafting.JsonContext;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Blocks Java smelting recipes that would refer to disabled EnerGizeXP entries. */
-@Mixin(value = GameRegistry.class, remap = false)
+/** Reject affected JSON recipes before Forge tries to resolve removed items. */
+@Mixin(value = CraftingHelper.class, remap = false)
 public abstract class EnerGizeXPRecipeMixin {
     @Inject(
-            method = "addSmelting(Lnet/minecraft/item/Item;Lnet/minecraft/item/ItemStack;F)V",
+            method = "processConditions(Lcom/google/gson/JsonObject;Ljava/lang/String;Lnet/minecraftforge/common/crafting/JsonContext;)Z",
             at = @At("HEAD"),
             cancellable = true,
             remap = false,
-            require = 0
+            require = 1
     )
-    private static void arcaneCore$skipDisabledItemSmelting(
-            Item input, ItemStack output, float experience, CallbackInfo callbackInfo) {
-        if (EnerGizeXPDisabledContent.isDisabled(input)
-                || EnerGizeXPDisabledContent.isDisabled(output)) {
-            callbackInfo.cancel();
-        }
-    }
-
-    @Inject(
-            method = "addSmelting(Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemStack;F)V",
-            at = @At("HEAD"),
-            cancellable = true,
-            remap = false,
-            require = 0
-    )
-    private static void arcaneCore$skipDisabledStackSmelting(
-            ItemStack input, ItemStack output, float experience, CallbackInfo callbackInfo) {
-        if (EnerGizeXPDisabledContent.isDisabled(input)
-                || EnerGizeXPDisabledContent.isDisabled(output)) {
-            callbackInfo.cancel();
+    private static void arcaneCore$skipDisabledRecipes(
+            JsonObject recipe, String memberName, JsonContext context,
+            CallbackInfoReturnable<Boolean> callback) {
+        if (EnerGizeXPDisabledContent.containsDisabledItem(recipe, context.getModId())) {
+            callback.setReturnValue(false);
         }
     }
 }

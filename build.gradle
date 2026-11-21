@@ -155,3 +155,14 @@ task testCogworkUniDict(type: JavaExec) {
 }
 
 check.dependsOn testCogworkUniDict
+
+task testEnerGizeXPDisabledContent(type: JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.energizexp.EnerGizeXPDisabledContentSmokeTest'
+    if (project.hasProperty('energizexpTestJar')) {
+        args project.property('energizexpTestJar')
+    }
+}
+
+check.dependsOn testEnerGizeXPDisabledContent
