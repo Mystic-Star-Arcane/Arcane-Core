@@ -6,6 +6,8 @@
 
 | 产物 | 透镜颜色 target | 权重 |
 | --- | --- | --- |
+| `cogworkbridge:crimsite` | `red` | 32 |
+| `cogworkbridge:veridium` | `green` | 32 |
 | `cogworkbridge:limestone` | `white` | 32 |
 | `cogworkbridge:cut_dripstone` | `brown` | 32 |
 | `cogworkbridge:cut_asurine` | `blue` | 32 |
