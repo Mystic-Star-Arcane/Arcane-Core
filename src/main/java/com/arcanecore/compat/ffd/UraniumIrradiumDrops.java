@@ -21,8 +21,8 @@ public final class UraniumIrradiumDrops {
     private UraniumIrradiumDrops() {
     }
 
-    // FFD converts the regular ore drops at HIGH priority. Add the bonus afterwards.
-    @SubscribeEvent(priority = EventPriority.LOWEST)
+    // FFD converts regular drops at HIGH; Astral smelts at LOW. Include the bonus between them.
+    @SubscribeEvent(priority = EventPriority.NORMAL)
     public static void onHarvestDrops(BlockEvent.HarvestDropsEvent event) {
         if (event.getWorld().isRemote || event.getHarvester() == null
                 || event.getHarvester().isCreative() || event.getDropChance() <= 0.0F) {

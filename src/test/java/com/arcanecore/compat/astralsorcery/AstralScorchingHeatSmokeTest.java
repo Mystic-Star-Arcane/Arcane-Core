@@ -6,6 +6,7 @@ import net.minecraft.init.Items;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.crafting.FurnaceRecipes;
 import net.minecraft.nbt.NBTTagCompound;
+import net.minecraftforge.fml.common.eventhandler.EventPriority;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.AnnotationNode;
@@ -77,6 +78,19 @@ public final class AstralScorchingHeatSmokeTest {
                     "hellfirepvp/astralsorcery/common/event/listener/EventHandlerServer.class"))) {
                 target = read(stream);
             }
+            String bonusEntry = "com/arcanecore/compat/ffd/UraniumIrradiumDrops.class";
+            ClassNode bonus;
+            try (InputStream stream = built == null
+                    ? AstralScorchingHeatSmokeTest.class.getResourceAsStream("/" + bonusEntry)
+                    : built.getInputStream(built.getJarEntry(bonusEntry))) {
+                bonus = read(stream);
+            }
+            EventPriority bonusPriority = eventPriority(bonus, "onHarvestDrops");
+            EventPriority smeltPriority = eventPriority(target, "onHarvest");
+            check(EventPriority.HIGH.ordinal() < bonusPriority.ordinal(),
+                    "uranium bonus is added after FFD converts the regular ore drops");
+            check(bonusPriority.ordinal() < smeltPriority.ordinal(),
+                    "raw_irradium bonus must exist before the installed Astral smelting handler runs");
             int redirects = 0;
             for (MethodNode handler : mixin.methods) {
                 if (handler.visibleAnnotations == null) continue;
@@ -106,7 +120,21 @@ public final class AstralScorchingHeatSmokeTest {
             }
             System.out.println("Actual Astral JAR: both Scorching Heat call sites verified against "
                     + (mixinPath == null ? "compiled mixin" : "reobfuscated release JAR") + ".");
+            System.out.println("Uranium bonus ordering verified: FFD HIGH -> bonus " + bonusPriority
+                    + " -> Scorching Heat " + smeltPriority + ".");
         }
+    }
+
+    private static EventPriority eventPriority(ClassNode type, String methodName) {
+        for (MethodNode method : type.methods) {
+            if (!methodName.equals(method.name) || method.visibleAnnotations == null) continue;
+            for (AnnotationNode annotation : method.visibleAnnotations) {
+                if ("Lnet/minecraftforge/fml/common/eventhandler/SubscribeEvent;".equals(annotation.desc)) {
+                    return EventPriority.valueOf(((String[]) value(annotation, "priority"))[1]);
+                }
+            }
+        }
+        throw new AssertionError("Missing harvest subscription: " + type.name + "." + methodName);
     }
 
     private static ClassNode read(InputStream stream) throws Exception {
