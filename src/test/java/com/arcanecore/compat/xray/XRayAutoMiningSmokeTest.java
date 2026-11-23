@@ -225,9 +225,15 @@ public final class XRayAutoMiningSmokeTest {
                         && call.name.equals("func_78757_d");
             }
             check(vanillaDamage && actualReach, "release uses reobfuscated vanilla digging and reach methods");
+            check(release.getJarEntry("com/arcanecore/mixin/XRayWorldRegionHeightMixin.class") != null,
+                    "release contains the XRay world-height hook");
+            check(release.getJarEntry("com/arcanecore/mixin/XRayRenderEnqueueHeightMixin.class") != null,
+                    "release contains the XRay storage-index hook");
+            check(release.getJarEntry("com/arcanecore/mixin/XRayControllerVerticalScanMixin.class") != null,
+                    "release contains the XRay vertical refresh hook");
             try (InputStream stream = release.getInputStream(release.getJarEntry("mixins.arcane_core.xray.json"))) {
                 JsonObject config = new JsonParser().parse(new InputStreamReader(stream, "UTF-8")).getAsJsonObject();
-                check(config.getAsJsonArray("mixins").size() == 0 && config.getAsJsonArray("client").size() == 1,
+                check(config.getAsJsonArray("mixins").size() == 0 && config.getAsJsonArray("client").size() == 4,
                         "XRay mixins are client-only, not installed on dedicated servers");
             }
             check(release.getManifest().getMainAttributes().getValue("MixinConfigs")

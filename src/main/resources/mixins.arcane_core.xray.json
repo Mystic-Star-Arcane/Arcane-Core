@@ -5,7 +5,10 @@
   "compatibilityLevel": "JAVA_8",
   "mixins": [],
   "client": [
-    "XRayAutoMiningSessionMixin"
+    "XRayAutoMiningSessionMixin",
+    "XRayWorldRegionHeightMixin",
+    "XRayRenderEnqueueHeightMixin",
+    "XRayControllerVerticalScanMixin"
   ],
   "server": [],
   "injectors": {

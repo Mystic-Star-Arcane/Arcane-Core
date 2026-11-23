@@ -198,3 +198,13 @@ task testXRayAutoMining(type: JavaExec) {
 }
 
 check.dependsOn testXRayAutoMining
+
+task testXRayHeight(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.xray.XRayHeightSmokeTest'
+    args xrayJar.absolutePath, jar.archivePath.absolutePath
+    if (project.hasProperty('xrayFfdTestJar')) args project.property('xrayFfdTestJar')
+}
+
+check.dependsOn testXRayHeight
