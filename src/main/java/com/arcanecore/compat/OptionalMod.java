@@ -33,6 +33,7 @@ public enum OptionalMod {
     ENERGIZEXP("energizexp", "mods/favoslav/energizexp/EnerGizeXP.class"),
     NUCLEARCRAFT("nuclearcraft", "nc/NuclearCraft.class"),
     AVARITIA("avaritia", "morph/avaritia/Avaritia.class"),
+    ORE_EXCAVATION("oreexcavation", "oreexcavation/core/OreExcavation.class"),
     IMMERSIVE_ENGINEERING("immersiveengineering", "blusunrize/immersiveengineering/common/blocks/TileEntityMultiblockPart.class"),
     MORE_TCON("moretcon", "com/existingeevee/moretcon/compat/jei/MoreTConJEIPlugin.class"),
     TCONSTRUCT("tconstruct", "slimeknights/tconstruct/library/tools/ToolCore.class"),
