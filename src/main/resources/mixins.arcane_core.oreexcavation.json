@@ -1,0 +1,16 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.arcanecore.mixin",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": [
+    "OreExcavationMiningAgentMixin",
+    "OreExcavationShapeInvoker",
+    "OreExcavationBlockGroupsInvoker"
+  ],
+  "client": [],
+  "server": [],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

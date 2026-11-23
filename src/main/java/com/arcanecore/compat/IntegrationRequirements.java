@@ -73,8 +73,6 @@ public final class IntegrationRequirements {
         bind(all(AE2, IMMERSIVE_ENGINEERING), "AE2ImmersiveMultiblockInsertionMixin");
         bind(all(AVARITIA), "AvaritiaNeutroniumCompressorMixin", "AvaritiaCompressorSlotMixin",
                 "AvaritiaCompressorClickMixin", "AvaritiaCompressorInputSlotMixin");
-        bind(all(ORE_EXCAVATION), "OreExcavationMiningAgentMixin", "OreExcavationShapeInvoker",
-                "OreExcavationBlockGroupsInvoker");
         bind(all(FFD), "FFDOsvFluoriteBiomeMixin", "RawCoalFurnaceRecipeMixin",
                 "VanillaCoalFurnaceSmokeMixin", "FFDCoalFurnaceSmokeMixin", "FFDWaterloggedModelIndexMixin");
         bind(all(FFD, MEKANISM), "FFDRawOreMekanismRecipeMixin");
