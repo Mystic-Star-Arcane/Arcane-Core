@@ -30,6 +30,7 @@ public enum OptionalMod {
     MEKANISM_MULTIBLOCK("mekanismmultiblockmachine", "mekanism/multiblockmachine/common/MekanismMultiblockMachine.class"),
     REID("jeid", "org/dimdev/jeid/JEID.class"),
     XNET("xnet", "mcjty/xnet/blocks/controller/TileEntityController.class"),
+    XRAY("xray", "com/xray/xray/Controller.class"),
     ENERGIZEXP("energizexp", "mods/favoslav/energizexp/EnerGizeXP.class"),
     NUCLEARCRAFT("nuclearcraft", "nc/NuclearCraft.class"),
     AVARITIA("avaritia", "morph/avaritia/Avaritia.class"),

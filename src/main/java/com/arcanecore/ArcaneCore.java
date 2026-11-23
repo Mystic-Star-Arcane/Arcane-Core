@@ -37,7 +37,7 @@ import static com.arcanecore.compat.OptionalMod.*;
                 + "after:appliedenergistics2;after:nae2;after:ae2fc;after:botania;after:botaniverse;after:botania_applie;"
                 + "after:betterbuilderswandsfix;after:baubles;after:randomthings;after:astralsorcery;"
                 + "after:thaumicconcilium;after:thaumicjei;after:jei;after:mekanism;after:mekanismmultiblockmachine;"
-                + "after:jeid;after:xnet;after:energizexp;after:nuclearcraft;after:avaritia;after:oreexcavation;after:codechickenlib;"
+                + "after:jeid;after:xnet;after:energizexp;after:nuclearcraft;after:avaritia;after:oreexcavation;after:xray;after:codechickenlib;"
                 + "after:immersiveengineering;after:immersivepetroleum;after:conarm;before:moretcon;after:tconstruct;"
                 + "after:crafttweaker;after:modtweaker;after:hammercore;after:konkrete;after:ctm;after:stellar_core;"
                 + "after:customloadingscreen;after:actinium;after:angelica;after:fluidlogged_api;after:suikecherry;"
@@ -57,7 +57,8 @@ public final class ArcaneCore implements ILateMixinLoader {
     public List<String> getMixinConfigs() {
         return Arrays.asList("mixins.arcane_core.botania.json", "mixins.arcane_core.thaumcraft.json",
                 "mixins.arcane_core.cogwork_unidict.json", "mixins.arcane_core.energizexp.json",
-                "mixins.arcane_core.oreexcavation.json", "mixins.arcane_core.astralsorcery.json");
+                "mixins.arcane_core.oreexcavation.json", "mixins.arcane_core.astralsorcery.json",
+                "mixins.arcane_core.xray.json");
     }
 
     @Override
@@ -74,6 +75,9 @@ public final class ArcaneCore implements ILateMixinLoader {
         }
         if ("mixins.arcane_core.astralsorcery.json".equals(config)) {
             return Loader.isModLoaded("astralsorcery");
+        }
+        if ("mixins.arcane_core.xray.json".equals(config)) {
+            return FMLCommonHandler.instance().getSide() == Side.CLIENT && Loader.isModLoaded("xray");
         }
         return "mixins.arcane_core.thaumcraft.json".equals(config) && Loader.isModLoaded("thaumcraft");
     }
@@ -100,6 +104,7 @@ public final class ArcaneCore implements ILateMixinLoader {
         if (FMLCommonHandler.instance().getSide() == Side.CLIENT) {
             ModCompat.invoke(TIME_BOTTLE, "com.arcanecore.TimeBottleClientInit", "register");
             ModCompat.invoke(all(FFD), "com.arcanecore.client.CoalSmokeParticles", "initialize");
+            ModCompat.invoke(all(XRAY), "com.arcanecore.client.XRayAutoMining", "register");
         }
     }
 

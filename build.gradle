@@ -68,6 +68,7 @@ def randomThingsJar = file('libs/RandomThings-MC1.12.2-4.2.7.4.jar')
 def thaumicConciliumJar = file('libs/thaumicconcilium-1.2.3.jar')
 def thaumicJeiJar = file('libs/ThaumicJEI-1.12.2-1.7.0.jar')
 def astralSorceryJar = file('libs/astralsorcery-1.12.2-1.10.27.jar')
+def xrayJar = file('libs/xray-1.12.2-1.6.0.jar')
 def cherryOnJar = file('libs/Cherry_on-1.12.2-1.3.35.jar')
 def roughlyEnoughIdsJar = file('libs/RoughlyEnoughIDs-2.3.1.jar')
 def jeiJar = file('libs/jei_1.12.2-4.16.1.1013.jar')
@@ -98,7 +99,7 @@ dependencies {
             cofhCoreJar, thaumicAdditionsJar, botaniaExoflameApiJar, botaniaJar, botaniverseJar, botaniaApplieJar, betterBuildersWandsFixJar,
             caveBiomesApiJar, simpleVoidWorldJar, nae2Jar, ae2UelJar, baublesExJar, randomThingsJar,
             thaumicConciliumJar, thaumicJeiJar, jeiJar, astralSorceryJar,
-            cherryOnJar, roughlyEnoughIdsJar, avaritiaJar, codeChickenLibJar)
+            cherryOnJar, roughlyEnoughIdsJar, avaritiaJar, codeChickenLibJar, xrayJar)
 
     // MixinBooter provides the Mixin runtime; do not compile or bundle a separate Mixin jar.
     implementation(mixin) {
@@ -119,7 +120,7 @@ configurations.testCompileOnly.extendsFrom configurations.compileOnly
 jar {
     manifest {
         attributes([
-            "MixinConfigs": "mixins.arcane_core.json",
+            "MixinConfigs": "mixins.arcane_core.json,mixins.arcane_core.input.json",
             "Specification-Title": "arcane_core",
             "Specification-Vendor": "Arcane Core",
             "Specification-Version": "1",
@@ -188,3 +189,12 @@ task testAstralScorchingHeat(type: JavaExec) {
 }
 
 check.dependsOn testAstralScorchingHeat
+
+task testXRayAutoMining(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.xray.XRayAutoMiningSmokeTest'
+    args xrayJar.absolutePath, jar.archivePath.absolutePath
+}
+
+check.dependsOn testXRayAutoMining
