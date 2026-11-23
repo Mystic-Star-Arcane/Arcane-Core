@@ -96,7 +96,6 @@
     "MoreTConJeiDisplayCacheMixin",
     "CTMMetadataFailureCacheMixin",
     "FFDWaterloggedModelIndexMixin",
-    "StellarCoreModelDiskCacheMixin",
     "CustomLoadingScreenProgressDelayMixin",
     "ActiniumPixelPackReadMixin",
     "CaveBiomesFastClientHeightMapMixin",

@@ -41,7 +41,6 @@ public enum OptionalMod {
     HAMMER_LIB("hammercore", "com/zeitheron/hammercore/client/witty/DaylengthSplashes.class"),
     KONKRETE("konkrete", "de/keksuccino/konkrete/localization/Locals.class"),
     CTM("ctm", "team/chisel/ctm/client/util/ResourceUtil.class"),
-    STELLAR_CORE("stellar_core", "github/kasuminova/stellarcore/client/model/vanillacache/VanillaModelDiskCache.class"),
     CUSTOM_LOADING_SCREEN("customloadingscreen", "alexiil/mc/mod/load/ModLoadingListener.class"),
     ACTINIUM("actinium", "com/gtnewhorizons/angelica/glsm/GLStateManager.class"),
     ANGELICA("angelica", "com/gtnewhorizons/angelica/glsm/GLStateManager.class"),
