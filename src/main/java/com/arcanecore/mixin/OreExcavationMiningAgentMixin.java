@@ -15,8 +15,11 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Coerce;
+import org.spongepowered.asm.mixin.injection.Constant;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.Slice;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import java.util.Collections;
@@ -24,7 +27,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Expands Ore Excavation's search to a fixed 7x7x7 box for ore-dictionary ores. */
+/** Searches 7x7x7 around each harvested ore, preserving Ore Excavation's recursive traversal. */
 @Pseudo
 @Mixin(targets = "oreexcavation.handlers.MiningAgent", remap = false)
 public abstract class OreExcavationMiningAgentMixin {
@@ -32,8 +35,6 @@ public abstract class OreExcavationMiningAgentMixin {
     private static final int arcaneCore$oreSearchRadius = 3;
 
     @Shadow @Final public IBlockState state;
-    @Shadow @Final public BlockPos origin;
-    @Shadow public abstract void appendBlock(BlockPos pos);
 
     @Unique
     private boolean arcaneCore$oreExcavationIsOre;
@@ -47,19 +48,18 @@ public abstract class OreExcavationMiningAgentMixin {
         arcaneCore$oreExcavationIsOre = !arcaneCore$oreDictionaryIds.isEmpty();
     }
 
-    @Inject(method = "init", at = @At("TAIL"), remap = false)
-    private void arcaneCore$queueOreSearchArea(CallbackInfo callbackInfo) {
-        if (!arcaneCore$oreExcavationIsOre) {
-            return;
-        }
-
-        for (int x = -arcaneCore$oreSearchRadius; x <= arcaneCore$oreSearchRadius; x++) {
-            for (int y = -arcaneCore$oreSearchRadius; y <= arcaneCore$oreSearchRadius; y++) {
-                for (int z = -arcaneCore$oreSearchRadius; z <= arcaneCore$oreSearchRadius; z++) {
-                    appendBlock(origin.add(x, y, z));
-                }
-            }
-        }
+    // The same loop exists in init() and after every successful harvest in tickMiner().
+    // Restrict the slice to that loop: other literal ones represent booleans and must stay unchanged.
+    @ModifyConstant(method = {"init()V", "tickMiner(Lcom/google/common/base/Stopwatch;)Z"},
+            slice = @Slice(
+                    from = @At(value = "CONSTANT", args = "intValue=-1", ordinal = 0),
+                    to = @At(value = "INVOKE",
+                            target = "Loreexcavation/handlers/MiningAgent;appendBlock(Lnet/minecraft/util/math/BlockPos;)V",
+                            remap = false)),
+            constant = {@Constant(intValue = -1), @Constant(intValue = 1)},
+            require = 12, allow = 12, remap = false)
+    private int arcaneCore$oreNeighbourhoodBound(int bound) {
+        return arcaneCore$oreExcavationIsOre ? bound * arcaneCore$oreSearchRadius : bound;
     }
 
     @Redirect(method = "appendBlock(Lnet/minecraft/util/math/BlockPos;)V",
@@ -78,17 +78,6 @@ public abstract class OreExcavationMiningAgentMixin {
                                                     IBlockState candidate) {
         return ((OreExcavationBlockGroupsInvoker) groups).arcaneCore$quickCheck(blockGroup, candidate)
                 || arcaneCore$hasMatchingOreDictionaryId(candidate);
-    }
-
-    @Inject(method = "appendBlock(Lnet/minecraft/util/math/BlockPos;)V", at = @At("HEAD"),
-            cancellable = true, remap = false)
-    private void arcaneCore$keepOreSearchInsideBox(BlockPos pos, CallbackInfo callbackInfo) {
-        if (arcaneCore$oreExcavationIsOre && pos != null
-                && (Math.abs(pos.getX() - origin.getX()) > arcaneCore$oreSearchRadius
-                || Math.abs(pos.getY() - origin.getY()) > arcaneCore$oreSearchRadius
-                || Math.abs(pos.getZ() - origin.getZ()) > arcaneCore$oreSearchRadius)) {
-            callbackInfo.cancel();
-        }
     }
 
     @Unique
