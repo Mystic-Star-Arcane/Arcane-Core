@@ -178,3 +178,13 @@ task testOreExcavation(type: JavaExec) {
 }
 
 check.dependsOn testOreExcavation
+
+task testAstralScorchingHeat(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.astralsorcery.AstralScorchingHeatSmokeTest'
+    args project.findProperty('astralScorchingTestJar') ?: astralSorceryJar.absolutePath
+    args jar.archivePath.absolutePath
+}
+
+check.dependsOn testAstralScorchingHeat

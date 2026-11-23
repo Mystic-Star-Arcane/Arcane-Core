@@ -57,7 +57,7 @@ public final class ArcaneCore implements ILateMixinLoader {
     public List<String> getMixinConfigs() {
         return Arrays.asList("mixins.arcane_core.botania.json", "mixins.arcane_core.thaumcraft.json",
                 "mixins.arcane_core.cogwork_unidict.json", "mixins.arcane_core.energizexp.json",
-                "mixins.arcane_core.oreexcavation.json");
+                "mixins.arcane_core.oreexcavation.json", "mixins.arcane_core.astralsorcery.json");
     }
 
     @Override
@@ -71,6 +71,9 @@ public final class ArcaneCore implements ILateMixinLoader {
         }
         if ("mixins.arcane_core.oreexcavation.json".equals(config)) {
             return Loader.isModLoaded("oreexcavation");
+        }
+        if ("mixins.arcane_core.astralsorcery.json".equals(config)) {
+            return Loader.isModLoaded("astralsorcery");
         }
         return "mixins.arcane_core.thaumcraft.json".equals(config) && Loader.isModLoaded("thaumcraft");
     }
