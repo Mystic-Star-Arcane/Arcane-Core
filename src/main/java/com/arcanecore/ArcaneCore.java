@@ -4,6 +4,7 @@ import com.arcanecore.config.ArcaneCoreConfig;
 import com.arcanecore.compat.TransparentMachineBlockCompat;
 import com.arcanecore.compat.ModCompat;
 import com.arcanecore.compat.energizexp.EnerGizeXPConvertorCompat;
+import com.arcanecore.compat.xray.AutoMiningDrops;
 import com.arcanecore.item.ItemAutoScribingTools;
 import com.arcanecore.item.ItemBituminousCoal;
 import com.arcanecore.thermal.ThermalItemRegistration;
@@ -91,6 +92,7 @@ public final class ArcaneCore implements ILateMixinLoader {
     @Mod.EventHandler
     public void preInit(FMLPreInitializationEvent event) {
         ArcaneCoreConfig.load(event.getSuggestedConfigurationFile());
+        AutoMiningDrops.initialize();
         if (ModCompat.enabled(TRANSPARENT_MACHINES)) {
             TransparentMachineBlockCompat.configureLightOpacity(ForgeRegistries.BLOCKS);
         }

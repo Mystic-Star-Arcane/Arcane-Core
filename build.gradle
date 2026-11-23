@@ -120,7 +120,7 @@ configurations.testCompileOnly.extendsFrom configurations.compileOnly
 jar {
     manifest {
         attributes([
-            "MixinConfigs": "mixins.arcane_core.json,mixins.arcane_core.input.json",
+            "MixinConfigs": "mixins.arcane_core.json,mixins.arcane_core.input.json,mixins.arcane_core.auto_drops.json",
             "Specification-Title": "arcane_core",
             "Specification-Vendor": "Arcane Core",
             "Specification-Version": "1",
@@ -208,3 +208,13 @@ task testXRayHeight(type: JavaExec) {
 }
 
 check.dependsOn testXRayHeight
+
+task testAutoMiningDrops(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.xray.AutoMiningDropsSmokeTest'
+    args jar.archivePath.absolutePath
+    if (project.hasProperty('oreExcavationTestJar')) args project.property('oreExcavationTestJar')
+}
+
+check.dependsOn testAutoMiningDrops

@@ -1,6 +1,7 @@
 package com.arcanecore.client;
 
 import com.arcanecore.compat.xray.AutoMineSession;
+import com.arcanecore.compat.xray.AutoMiningDrops;
 import com.xray.reference.block.BlockData;
 import com.xray.xray.Controller;
 import net.minecraft.block.state.IBlockState;
@@ -21,6 +22,7 @@ import org.lwjgl.input.Keyboard;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /** Loaded and registered only on a client with XRay installed. */
 public final class XRayAutoMining {
@@ -35,6 +37,8 @@ public final class XRayAutoMining {
     private static WorldClient lastWorld;
     private static int clientTick;
     private static int lastMiningTick = -1;
+    private static BlockPos lastDropTarget;
+    private static int lastDropPacketTick;
 
     private XRayAutoMining() { }
 
@@ -49,6 +53,7 @@ public final class XRayAutoMining {
     @SubscribeEvent
     public static void onKeyInput(InputEvent.KeyInputEvent event) {
         Minecraft mc = Minecraft.getMinecraft();
+        if (mc.gameSettings.keyBindAttack.isKeyDown()) trackDrops(null);
         while (TOGGLE.isPressed()) {
             if (mc.player == null || mc.currentScreen != null) continue;
             enabled = !enabled;
@@ -59,6 +64,12 @@ public final class XRayAutoMining {
     }
 
     @SubscribeEvent
+    public static void onMouseInput(InputEvent.MouseInputEvent event) {
+        // Clear before vanilla processes an initial click, which may instantly break a block.
+        if (Minecraft.getMinecraft().gameSettings.keyBindAttack.isKeyDown()) trackDrops(null);
+    }
+
+    @SubscribeEvent
     public static void onClientTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         clientTick++;
@@ -66,6 +77,7 @@ public final class XRayAutoMining {
         if (mc.world != lastWorld) {
             // Never send an old world's ABORT packet into a new dimension/connection.
             SESSION.reset(null);
+            lastDropTarget = null;
             HIGHLIGHT_CACHE.clear();
             lastWorld = mc.world;
             enabled = false;
@@ -95,6 +107,7 @@ public final class XRayAutoMining {
     public static boolean handleMining(boolean manualAttack) {
         Minecraft mc = Minecraft.getMinecraft();
         if (manualAttack || mc.gameSettings.keyBindAttack.isKeyDown()) {
+            trackDrops(null);
             SESSION.release();
             return false;
         }
@@ -116,6 +129,18 @@ public final class XRayAutoMining {
                 && !mc.player.isDead && mc.player.getHealth() > 0 && !mc.player.isSpectator()
                 && !mc.player.isCreative() && !mc.player.isHandActive()
                 && !mc.gameSettings.keyBindUseItem.isKeyDown();
+    }
+
+    private static void trackDrops(BlockPos pos) {
+        Minecraft mc = Minecraft.getMinecraft();
+        if (mc.player == null || mc.world == null || mc.getConnection() == null) {
+            lastDropTarget = null;
+            return;
+        }
+        if (Objects.equals(lastDropTarget, pos) && (pos == null || clientTick - lastDropPacketTick < 20)) return;
+        AutoMiningDrops.sendTarget(mc.player.dimension, pos);
+        lastDropTarget = pos == null ? null : pos.toImmutable();
+        lastDropPacketTick = clientTick;
     }
 
     private static final class MiningAccess implements AutoMineSession.Access {
@@ -145,6 +170,8 @@ public final class XRayAutoMining {
             return state.getPlayerRelativeBlockHardness(mc().player, mc().world, pos);
         }
         @Override public boolean damage(BlockPos pos) {
+            // Send before vanilla's START/STOP digging packets, including instant-break blocks.
+            trackDrops(pos);
             Vec3d eyes = eyes();
             EnumFacing face = EnumFacing.getFacingFromVector((float) (eyes.x - pos.getX() - 0.5),
                     (float) (eyes.y - pos.getY() - 0.5), (float) (eyes.z - pos.getZ() - 0.5));
@@ -157,6 +184,7 @@ public final class XRayAutoMining {
             if (mc().player != null && mc().world != null && mc().playerController != null) {
                 mc().playerController.resetBlockRemoving();
             }
+            trackDrops(null);
         }
     }
 }
