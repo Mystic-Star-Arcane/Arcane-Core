@@ -166,3 +166,15 @@ task testEnerGizeXPDisabledContent(type: JavaExec) {
 }
 
 check.dependsOn testEnerGizeXPDisabledContent
+
+task testOreExcavation(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.oreexcavation.OreExcavationSmokeTest'
+    if (project.hasProperty('oreExcavationTestJar')) {
+        args project.property('oreExcavationTestJar')
+        args project.findProperty('oreExcavationMixinJar') ?: jar.archivePath.absolutePath
+    }
+}
+
+check.dependsOn testOreExcavation

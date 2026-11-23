@@ -63,7 +63,7 @@ public abstract class OreExcavationMiningAgentMixin {
     }
 
     @Redirect(method = "appendBlock(Lnet/minecraft/util/math/BlockPos;)V",
-            at = @At(value = "INVOKE", target = "Lorexcavation/shapes/ExcavateShape;isValid(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z", remap = false),
+            at = @At(value = "INVOKE", target = "Loreexcavation/shapes/ExcavateShape;isValid(Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/math/BlockPos;Lnet/minecraft/util/EnumFacing;)Z", remap = false),
             remap = false)
     private boolean arcaneCore$ignoreShapeForOreSearch(@Coerce Object shape, BlockPos shapeOrigin,
                                                         BlockPos candidate, EnumFacing facing) {
@@ -72,7 +72,7 @@ public abstract class OreExcavationMiningAgentMixin {
     }
 
     @Redirect(method = "tickMiner(Lcom/google/common/base/Stopwatch;)Z",
-            at = @At(value = "INVOKE", target = "Lorexcavation/groups/BlockGroups;quickCheck(Ljava/util/List;Lnet/minecraft/block/state/IBlockState;)Z", remap = false),
+            at = @At(value = "INVOKE", target = "Loreexcavation/groups/BlockGroups;quickCheck(Ljava/util/List;Lnet/minecraft/block/state/IBlockState;)Z", remap = false),
             remap = false)
     private boolean arcaneCore$matchEquivalentOres(@Coerce Object groups, List<?> blockGroup,
                                                     IBlockState candidate) {
@@ -83,7 +83,7 @@ public abstract class OreExcavationMiningAgentMixin {
     @Inject(method = "appendBlock(Lnet/minecraft/util/math/BlockPos;)V", at = @At("HEAD"),
             cancellable = true, remap = false)
     private void arcaneCore$keepOreSearchInsideBox(BlockPos pos, CallbackInfo callbackInfo) {
-        if (arcaneCore$oreExcavationIsOre
+        if (arcaneCore$oreExcavationIsOre && pos != null
                 && (Math.abs(pos.getX() - origin.getX()) > arcaneCore$oreSearchRadius
                 || Math.abs(pos.getY() - origin.getY()) > arcaneCore$oreSearchRadius
                 || Math.abs(pos.getZ() - origin.getZ()) > arcaneCore$oreSearchRadius)) {
