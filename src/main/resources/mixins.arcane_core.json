@@ -82,6 +82,8 @@
     "AvaritiaCompressorClickMixin",
     "AvaritiaCompressorInputSlotMixin",
     "OreExcavationMiningAgentMixin",
+    "OreExcavationShapeInvoker",
+    "OreExcavationBlockGroupsInvoker",
     "FFDOsvFluoriteBiomeMixin",
     "FFDRawOreMekanismRecipeMixin",
     "RawCoalFurnaceRecipeMixin",
