@@ -66,7 +66,7 @@ public final class AutoMiningDrops {
     /** Called BEFORE World computes the spawn chunk; moving in EntityJoinWorldEvent is too late. */
     public static void routeItem(World world, Entity entity) {
         if (world.isRemote || !(entity instanceof EntityItem) || !TRACKER.hasDrops()) return;
-        UUID owner = TRACKER.owner(world.provider.getDimension(), entity.getPosition(), serverTick);
+        UUID owner = TRACKER.owner(world.provider.getDimension(), entity.posX, entity.posY, entity.posZ, serverTick);
         if (owner == null) return;
         EntityPlayer player = world.getPlayerEntityByUUID(owner);
         if (player instanceof EntityPlayerMP) moveToFeet(entity, (EntityPlayerMP) player);

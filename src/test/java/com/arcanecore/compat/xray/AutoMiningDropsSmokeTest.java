@@ -36,10 +36,11 @@ public final class AutoMiningDropsSmokeTest {
         cleanupAndBound();
         packetRoundTrip();
         Bootstrap.register();
+        randomSpawnOffsets();
         relocation();
         if (args.length > 0) verifyRelease(args[0], args.length > 1 ? args[1] : null);
         System.out.println("Auto mining drops passed: confirmed auto-only attribution, delayed chain drops, "
-                + "negative Y, bounded lifetime, unchanged stack/NBT/pickup delay and untouched XP.");
+                + "random spawn offsets above/below zero, bounded lifetime, unchanged stack/NBT/pickup delay and untouched XP.");
     }
 
     private static void attribution() {
@@ -141,6 +142,34 @@ public final class AutoMiningDropsSmokeTest {
         check(xp.posX == 1 && xp.posY == 2 && xp.posZ == 3, "experience orbs are not relocated");
     }
 
+    private static void randomSpawnOffsets() {
+        BlockPos[] origins = {ORE, BlockPos.ORIGIN, new BlockPos(-1, -1, -1),
+                new BlockPos(-16, -64, 15), new BlockPos(15, 64, -16), new BlockPos(-32, -4096, 31)};
+        double[] offsets = {0.25D, 0.499D, 0.5D, 0.749D};
+        int oldMisses = 0;
+        int checked = 0;
+        for (BlockPos origin : origins) {
+            AutoMiningDropTracker tracker = new AutoMiningDropTracker();
+            tracker.target(ALICE, 0, origin, 1);
+            check(tracker.harvest(ALICE, 0, origin, 1), "the regression source is a confirmed auto harvest");
+            EntityItem item = new EntityItem(null, 0, 0, 0, new ItemStack(Items.DIAMOND));
+            for (double dx : offsets) for (double dy : offsets) for (double dz : offsets) {
+                item.setPosition(origin.getX() + dx, origin.getY() + dy, origin.getZ() + dz);
+                if (tracker.owner(0, item.getPosition(), 1) == null) oldMisses++;
+                check(ALICE.equals(tracker.owner(0, item.posX, item.posY, item.posZ, 1)),
+                        "all vanilla random drop offsets must resolve to the mined block: " + origin + ", Y offset " + dy);
+                check(tracker.owner(-1, item.posX, item.posY, item.posZ, 1) == null,
+                        "using real spawn coordinates must not mix dimensions");
+                check(tracker.owner(0, item.posX + 1, item.posY, item.posZ, 1) == null,
+                        "do not replace exact attribution with a search of neighbouring blocks");
+                checked++;
+            }
+        }
+        check(oldMisses * 2 == checked, "reproduce the old +0.5 Y bug missing half of the sampled drops");
+        System.out.println("Drop-coordinate regression: " + checked + " actual EntityItem spawn positions passed; "
+                + "the old Entity.getPosition() lookup misses " + oldMisses + " of them.");
+    }
+
     private static void verifyRelease(String releasePath, String orePath) throws Exception {
         try (JarFile release = new JarFile(releasePath)) {
             check(release.getManifest().getMainAttributes().getValue("MixinConfigs")
@@ -162,6 +191,20 @@ public final class AutoMiningDropsSmokeTest {
             }
             check(srg, "the released vanilla hook includes the actual production SRG name");
             verifyVanillaServerSpawn();
+            ClassNode routing = read(release, "com/arcanecore/compat/xray/AutoMiningDrops.class");
+            boolean rawCoordinates = false;
+            for (MethodNode method : routing.methods) {
+                if (!method.name.equals("routeItem")) continue;
+                for (AbstractInsnNode instruction : method.instructions.toArray()) {
+                    if (!(instruction instanceof MethodInsnNode)) continue;
+                    MethodInsnNode call = (MethodInsnNode) instruction;
+                    check(!call.name.equals("getPosition") && !call.name.equals("func_180425_c"),
+                            "the release must not use Entity's Y-shifting block position getter for drops");
+                    rawCoordinates |= call.owner.equals("com/arcanecore/compat/xray/AutoMiningDropTracker")
+                            && call.name.equals("owner") && call.desc.equals("(IDDDJ)Ljava/util/UUID;");
+                }
+            }
+            check(rawCoordinates, "the actual release routes drops using their raw X/Y/Z coordinates");
             ClassNode client = read(release, "com/arcanecore/client/XRayAutoMining$MiningAccess.class");
             boolean markerBeforeDig = false;
             boolean markerSeen = false;

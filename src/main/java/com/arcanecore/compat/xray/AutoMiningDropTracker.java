@@ -51,6 +51,12 @@ final class AutoMiningDropTracker {
         return claim != null && claim.tick == tick ? claim.player : null;
     }
 
+    UUID owner(int dimension, double x, double y, double z, long tick) {
+        // Use the spawn coordinates, not Entity.getPosition(): that getter adds 0.5 to Y.
+        // BlockPos floors all three axes correctly, including negative coordinates.
+        return owner(dimension, new BlockPos(x, y, z), tick);
+    }
+
     /** A delayed Ore Excavation reply may arrive after the client has already stopped digging. */
     boolean claimChain(UUID player, int dimension, BlockPos origin, long tick) {
         Session session = sessions.get(player);
