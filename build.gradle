@@ -238,3 +238,21 @@ task testFarmersDelightStartup(type: JavaExec) {
 }
 
 check.dependsOn testFarmersDelightStartup
+
+task testQuicksilverFireAttacks(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.thaumicconcilium.QuicksilverFireAttacksSmokeTest'
+    args jar.archivePath.absolutePath
+    args project.findProperty('thaumicConciliumTestJar') ?: thaumicConciliumJar.absolutePath
+}
+
+task testCogworkStartupLookup(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.startup.CogworkStartupLookupSmokeTest'
+    args jar.archivePath.absolutePath
+    if (project.hasProperty('cogworkTestJar')) args project.property('cogworkTestJar')
+}
+
+check.dependsOn testQuicksilverFireAttacks, testCogworkStartupLookup

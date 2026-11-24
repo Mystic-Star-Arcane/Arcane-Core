@@ -26,6 +26,7 @@ public final class IntegrationRequirements {
                 "ThaumcraftFluxRiftMixin", "ThaumcraftNaturalRiftGrowthMixin",
                 "ThaumcraftDeviceRiftCollapseMixin", "ThaumcraftFluxRiftAccessor",
                 "ThaumcraftCausalityCollapserMixin", "ThaumcraftNegativeCrystalsMixin");
+        bind(all(THAUMIC_CONCILIUM), "ThaumicConciliumQuicksilverDamageMixin");
         bind(THERMAL, "TileAugmentableSecureMixin", "TileMachineBaseMixin", "ThermalUpgradeItemMixin",
                 "ThermalUpgradeSlotMixin", "ThermalUpgradeContainerMixin", "ThermalMachinePlacementMixin",
                 "ThermalUpgradeSlotClickMixin", "ThermalUpgradeTabAugmentMixin");

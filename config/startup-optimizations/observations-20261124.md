@@ -67,3 +67,37 @@ and its probe count is not a claim about Forge's exact active-mod list.
 
 Minecraft was not launched. The next normal user launch is required to measure
 the actual startup improvement and confirm runtime Mixin application.
+
+## Follow-up after the user's 17:57 startup
+
+The next user-run launch reached the menu at 17:59:27 in **106.107 s**, versus
+98.220 s before deployment. The Farmer's Delight mixins all applied according
+to `debug.log`: its plugin registration fell from **810 ms to 51 ms**, and HEI
+overall fell from 9.339 s to 8.940 s. Block-model loading increased from 8.453 s
+to **12.594 s**, explaining about 4.14 s of the 7.887 s total increase. This
+does not identify the cause of the entire increase or prove a model-cache
+failure. The previous local directory benchmark was not a total-startup claim.
+
+The second change targets another repeated operation in Cogwork's 1.028 s
+HEI registration. `ProcessingJEI.compactingRecipes` calls
+`CraftingManager.findMatchingRecipe` for candidate uniform crafting grids.
+An optional client integration now caches the first matching recipe, including
+misses, by the full serialized grid only while that method builds previews.
+Dimensions, slot order, item, metadata, count, NBT and serialized capabilities
+are part of the key. Novel grids still run the original registry search and
+retain its first-match order. No recipe is removed, replaced or reordered.
+
+The scope is cleared in `finally`, restores nested scopes, and leaves
+world-bearing lookups and gameplay crafting uncached. One INFO message records
+the actual requests, registry scans, cache hits and preview duration, allowing
+the next launch to show whether repeated grids are a material cost in this
+specific pack. Block-model loading is still an unresolved larger timing
+variation; this change does not claim to correct it.
+
+The final offline build completed in **27 s** with all enabled regression tasks
+passing. New tests verify 100 identical grid requests use one real vanilla
+registry search, cache misses and exceptional cleanup, grid-key distinctions,
+mutable NBT isolation and full-width count/damage values,
+and the exact lookup call in the installed Cogwork JAR. No further game launch
+has been performed, so total startup improvement from this second change is
+not yet measured.
