@@ -228,3 +228,13 @@ task testCogworkCrushedRawOreDictionary(type: JavaExec) {
 }
 
 check.dependsOn testCogworkCrushedRawOreDictionary
+
+task testFarmersDelightStartup(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.startup.FarmersDelightStartupSmokeTest'
+    args jar.archivePath.absolutePath
+    if (project.hasProperty('farmersDelightTestJar')) args project.property('farmersDelightTestJar')
+}
+
+check.dependsOn testFarmersDelightStartup

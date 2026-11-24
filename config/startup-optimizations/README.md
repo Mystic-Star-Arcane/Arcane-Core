@@ -208,3 +208,8 @@ bundled calendar with HammerLib's own parser. Its standalone smoke test rejects
 loading either the downloader or the calendar caller while parsing the actual
 installed JSON. See the 19:53 crash-repair section in the observations file for
 the log evidence, validation limits and verified replacement JAR.
+
+The November 24 follow-up adds optional Farmer's Delight Legacy knife-display
+snapshots and skips ZIP filesystem scans for archives without its recipe
+directories. See `observations-20261124.md` for the current 98.220 s baseline,
+production-JAR selector checks and the standalone directory-presence comparison.

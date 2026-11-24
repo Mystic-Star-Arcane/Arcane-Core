@@ -41,7 +41,7 @@ import static com.arcanecore.compat.OptionalMod.*;
                 + "after:jeid;after:xnet;after:energizexp;after:nuclearcraft;after:avaritia;after:oreexcavation;after:xray;after:codechickenlib;"
                 + "after:immersiveengineering;after:immersivepetroleum;after:conarm;before:moretcon;after:tconstruct;"
                 + "after:crafttweaker;after:modtweaker;after:hammercore;after:konkrete;after:ctm;after:stellar_core;"
-                + "after:customloadingscreen;after:actinium;after:angelica;after:fluidlogged_api;after:suikecherry;"
+                + "after:customloadingscreen;after:actinium;after:angelica;after:fluidlogged_api;after:suikecherry;after:farmersdelight;"
                 + "after:thaumicadditions;after:thaumicaugmentation;after:random_complement;"
                 + "after:cogworkbridge;before:unidict")
 public final class ArcaneCore implements ILateMixinLoader {
@@ -58,6 +58,7 @@ public final class ArcaneCore implements ILateMixinLoader {
     public List<String> getMixinConfigs() {
         return Arrays.asList("mixins.arcane_core.botania.json", "mixins.arcane_core.thaumcraft.json",
                 "mixins.arcane_core.cogwork_ore_dictionary.json",
+                "mixins.arcane_core.farmersdelight_startup.json",
                 "mixins.arcane_core.cogwork_unidict.json", "mixins.arcane_core.energizexp.json",
                 "mixins.arcane_core.oreexcavation.json", "mixins.arcane_core.astralsorcery.json",
                 "mixins.arcane_core.xray.json");
@@ -69,6 +70,9 @@ public final class ArcaneCore implements ILateMixinLoader {
         // MixinBooter calls this after Forge discovers mods, before their classes load.
         if ("mixins.arcane_core.botania.json".equals(config)) return Loader.isModLoaded("botania");
         if ("mixins.arcane_core.energizexp.json".equals(config)) return Loader.isModLoaded("energizexp");
+        if ("mixins.arcane_core.farmersdelight_startup.json".equals(config)) {
+            return Loader.isModLoaded("farmersdelight") && Loader.isModLoaded("jei");
+        }
         if ("mixins.arcane_core.cogwork_ore_dictionary.json".equals(config)) {
             return Loader.isModLoaded("cogworkbridge");
         }
