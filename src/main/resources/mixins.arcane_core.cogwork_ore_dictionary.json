@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.arcanecore.mixin.cogwork",
+  "compatibilityLevel": "JAVA_8",
+  "mixins": ["CogworkCrushedRawOreDictionaryMixin"],
+  "client": [],
+  "server": [],
+  "injectors": {"defaultRequire": 1}
+}

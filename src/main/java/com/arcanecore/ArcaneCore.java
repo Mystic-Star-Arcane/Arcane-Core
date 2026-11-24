@@ -57,6 +57,7 @@ public final class ArcaneCore implements ILateMixinLoader {
     @Override
     public List<String> getMixinConfigs() {
         return Arrays.asList("mixins.arcane_core.botania.json", "mixins.arcane_core.thaumcraft.json",
+                "mixins.arcane_core.cogwork_ore_dictionary.json",
                 "mixins.arcane_core.cogwork_unidict.json", "mixins.arcane_core.energizexp.json",
                 "mixins.arcane_core.oreexcavation.json", "mixins.arcane_core.astralsorcery.json",
                 "mixins.arcane_core.xray.json");
@@ -68,6 +69,9 @@ public final class ArcaneCore implements ILateMixinLoader {
         // MixinBooter calls this after Forge discovers mods, before their classes load.
         if ("mixins.arcane_core.botania.json".equals(config)) return Loader.isModLoaded("botania");
         if ("mixins.arcane_core.energizexp.json".equals(config)) return Loader.isModLoaded("energizexp");
+        if ("mixins.arcane_core.cogwork_ore_dictionary.json".equals(config)) {
+            return Loader.isModLoaded("cogworkbridge");
+        }
         if ("mixins.arcane_core.cogwork_unidict.json".equals(config)) {
             return Loader.isModLoaded("cogworkbridge") && Loader.isModLoaded("unidict");
         }
