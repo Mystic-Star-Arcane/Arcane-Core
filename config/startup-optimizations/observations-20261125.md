@@ -54,3 +54,32 @@ retaining its 180-second deadline and automatic restart. This build used an
 init script to resolve the locally cached MixinBooter 11.17 instead of the
 uncached 11.13 and exclude an unavailable compile-only dependency. The
 unrelated unfinished texture-repair test was excluded without editing it.
+
+## Next user run — 10:59:57 to 11:01:35
+
+VintageFix reported **98.142 s** to the main menu at 11:01:35, **17.328 s**
+less than 115.470 s in the previous run. Universal Tweaks' narrower internal
+loading timer reported **90.976 s**. These are different timer scopes.
+
+StellarCore reused 16,640 model / 5,874 blockstate snapshots. Block loading
+took **8.456 s** (previously 13.204 s), item loading **1.804 s** (1.786 s),
+baking **1.601 s** (1.708 s), and HEI **8.852 s** (9.216 s). Its plugin
+registration took **3.858 s** and tooltip indexing **1.672 s**.
+
+`debug.log` at 11:00:48 confirms `SelectorPredicateCacheMixin` was applied to
+the actual runtime Selector class. The previous StellarCore overwrite failure
+does not occur in this run. The stage changes are observations, not proof that
+the selector cache caused the full block-loading improvement.
+
+This run is not a valid successful-script benchmark: `rawOre.zs:26` failed
+compilation/execution in both `crafttweaker` and `crushed_raw_postinit`, skipping
+their rough-ore processing work. `IIngredient` does not supply the equality
+operator used in `input == null`; CrT reported `operator not supported` and
+generated a failing `ifeq` instruction with null on the operand stack. The
+deployed script now uses the standard `isNull(input)` global.
+
+The standalone CrT smoke test reproduces the old failure with the installed
+compiler, then compiles and executes the corrected deployed helper across
+missing/present/invalid/null recipe cases. The offline build passed in
+**27 s**. Minecraft was not launched; a normal startup after the script fix
+is required to measure time with all recipe scripts working.

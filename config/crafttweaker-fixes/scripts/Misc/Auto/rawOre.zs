@@ -23,7 +23,7 @@ function hasNuggetToIngotRecipe(ingot as IOreDictEntry, piece as IItemStack) as 
         }
         var matches = true;
         for input in inputs {
-            if (input == null || !input.matches(piece)) {
+            if (isNull(input) || !input.matches(piece)) {
                 matches = false;
                 break;
             }
