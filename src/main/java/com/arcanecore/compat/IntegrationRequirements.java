@@ -10,6 +10,7 @@ import static com.arcanecore.compat.OptionalMod.*;
 /** Shared dependency rules for early mixins and late lifecycle/event integrations. */
 public final class IntegrationRequirements {
     public static final Rule THERMAL = all(COFH_CORE, THERMAL_FOUNDATION, THERMAL_EXPANSION);
+    public static final Rule THERMAL_HAMMER_TOOLS = all(THERMAL_FOUNDATION);
     public static final Rule COGWORK_UNIDICT = all(COGWORK_BRIDGE, UNI_DICT);
     public static final Rule ASTRAL_RESEARCH = all(THAUMCRAFT, ASTRAL_SORCERY);
     public static final Rule TIME_BOTTLE = all(BAUBLES_EX, RANDOM_THINGS);

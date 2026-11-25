@@ -49,6 +49,9 @@ public final class ArcaneCore implements ILateMixinLoader {
     public static final String NAME = "Arcane Core";
     public static final String VERSION = "1.0.0";
 
+    @Mod.Instance(MOD_ID)
+    public static ArcaneCore INSTANCE;
+
     public static Item AUTO_SCRIBING_TOOLS;
     public static ItemBituminousCoal BITUMINOUS_COAL;
     public static final List<Item> RECEPTION_COILS = new ArrayList<>();
@@ -110,6 +113,8 @@ public final class ArcaneCore implements ILateMixinLoader {
     public void preInit(FMLPreInitializationEvent event) {
         ArcaneCoreConfig.load(event.getSuggestedConfigurationFile());
         AutoMiningDrops.initialize();
+        ModCompat.invoke(THERMAL_HAMMER_TOOLS,
+                "com.arcanecore.thermal.ThermalHammerCompression", "initialize");
         if (ModCompat.enabled(TRANSPARENT_MACHINES)) {
             TransparentMachineBlockCompat.configureLightOpacity(ForgeRegistries.BLOCKS);
         }

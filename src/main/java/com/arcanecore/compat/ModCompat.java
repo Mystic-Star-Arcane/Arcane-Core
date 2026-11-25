@@ -35,6 +35,7 @@ public final class ModCompat {
     /** Mirrors Forge's static subscriber registration without resolving absent integrations. */
     public static void registerSubscribers(boolean client) {
         register(TIME_BOTTLE, "com.arcanecore.TimeBottleIntegration");
+        register(THERMAL_HAMMER_TOOLS, "com.arcanecore.thermal.ThermalHammerCompressionEvents");
         register(ASTRAL_RESEARCH, "com.arcanecore.compat.astralsorcery.AstralResearchEvents");
         register(BOTANIA_COLORS, "com.arcanecore.handler.SparkColorInteractionHandler");
         register(all(FFD), "com.arcanecore.compat.ffd.CoalRawOreDrops");

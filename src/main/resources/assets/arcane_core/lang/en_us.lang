@@ -4,3 +4,4 @@ key.categories.arcane_core=Arcane Core
 key.arcane_core.xray_auto_mine=XRay Auto Mining
 arcane_core.xray_auto_mine.enabled=Auto Mining: ON (requires XRay)
 arcane_core.xray_auto_mine.disabled=Auto Mining: OFF
+gui.arcane_core.thermal_hammer.title=Select an item to compress 3x3
