@@ -95,6 +95,7 @@
     "KonkreteLocalizationCopyMixin",
     "MoreTConJeiDisplayCacheMixin",
     "CTMMetadataFailureCacheMixin",
+    "SelectorPredicateCacheMixin",
     "FFDWaterloggedModelIndexMixin",
     "CustomLoadingScreenProgressDelayMixin",
     "ActiniumPixelPackReadMixin",

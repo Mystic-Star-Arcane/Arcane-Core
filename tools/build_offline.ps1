@@ -1,4 +1,4 @@
-param([int]$TimeoutSeconds = 180, [int]$MaxAttempts = 2)
+param([int]$TimeoutSeconds = 180, [int]$MaxAttempts = 2, [string]$InitScript = '')
 
 $ErrorActionPreference = 'Stop'
 $project = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -7,11 +7,16 @@ New-Item -ItemType Directory -Force -Path $buildDirectory | Out-Null
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 $env:JAVA_HOME = 'D:\java8'
 $env:PATH = (Join-Path $env:JAVA_HOME 'bin') + ';' + $env:PATH
+$buildCommand = '.\gradlew.bat build --offline'
+if ($InitScript) {
+    $initPath = (Resolve-Path -LiteralPath $InitScript).Path
+    $buildCommand += ' -I "' + $initPath + '"'
+}
 
 for ($attempt = 1; $attempt -le $MaxAttempts; $attempt++) {
     $standardOutput = Join-Path $buildDirectory "offline-$stamp-attempt$attempt.stdout.log"
     $standardError = Join-Path $buildDirectory "offline-$stamp-attempt$attempt.stderr.log"
-    $process = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/s', '/c', '".\gradlew.bat build --offline"') `
+    $process = Start-Process -FilePath $env:ComSpec -ArgumentList @('/d', '/s', '/c', ('"' + $buildCommand + '"')) `
         -WorkingDirectory $project -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput $standardOutput -RedirectStandardError $standardError
     $deadline = [DateTime]::UtcNow.AddSeconds($TimeoutSeconds)

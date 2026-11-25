@@ -213,3 +213,10 @@ The November 24 follow-up adds optional Farmer's Delight Legacy knife-display
 snapshots and skips ZIP filesystem scans for archives without its recipe
 directories. See `observations-20261124.md` for the current 98.220 s baseline,
 production-JAR selector checks and the standalone directory-presence comparison.
+
+The November 25 follow-up repairs the selector optimization after the actual
+runtime log exposed StellarCore's unmapped overwrite. The deployed
+`SelectorPredicateCache=false` disables that failing implementation; an
+optional Arcane Core client wrapper supplies the cache with explicit MCP/SRG
+selectors. See `observations-20261125.md` for the 115.470 s baseline, the
+failure evidence, concurrency checks and limits of the offline validation.

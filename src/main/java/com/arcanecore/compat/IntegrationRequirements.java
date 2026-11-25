@@ -85,6 +85,7 @@ public final class IntegrationRequirements {
         bind(all(KONKRETE), "KonkreteLocalizationCopyMixin");
         bind(all(MORE_TCON, TCONSTRUCT, JEI), "MoreTConJeiDisplayCacheMixin");
         bind(all(CTM), "CTMMetadataFailureCacheMixin");
+        bind(all(STELLAR_CORE), "SelectorPredicateCacheMixin");
         bind(all(CUSTOM_LOADING_SCREEN), "CustomLoadingScreenProgressDelayMixin");
         bind(any(ACTINIUM, ANGELICA), "ActiniumPixelPackReadMixin");
     }

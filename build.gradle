@@ -256,3 +256,13 @@ task testCogworkStartupLookup(type: JavaExec) {
 }
 
 check.dependsOn testQuicksilverFireAttacks, testCogworkStartupLookup
+
+task testSelectorPredicateCache(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.startup.SelectorPredicateCacheSmokeTest'
+    args jar.archivePath.absolutePath, new File(gradle.gradleUserHomeDir,
+            'caches/forge_gradle/minecraft_user_repo/net/minecraftforge/forge/1.12.2-14.23.5.2859/forge-1.12.2-14.23.5.2859-srg.jar').absolutePath
+}
+
+check.dependsOn testSelectorPredicateCache
