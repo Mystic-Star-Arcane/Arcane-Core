@@ -8,22 +8,21 @@ import net.minecraft.inventory.Slot;
 import net.minecraft.inventory.ClickType;
 import net.minecraft.item.ItemStack;
 
-/** Double-chest layout with a 3x3 ghost-input selector and normal player inventory. */
+/** Double-chest layout with 54 independent ghost-input slots and player inventory. */
 public final class ContainerThermalHammer extends Container {
-    private final EntityPlayer player;
     private final InventoryBasic ghostInventory =
-            new InventoryBasic("arcane_core.thermal_hammer", false, 9);
+            new InventoryBasic("arcane_core.thermal_hammer", false, 54);
 
     public ContainerThermalHammer(EntityPlayer player) {
-        this.player = player;
-        setMarkedItem(player.world.isRemote
-                ? ItemStack.EMPTY
-                : ThermalHammerCompression.getMarkedItem(player));
-
-        for (int row = 0; row < 3; row++) {
-            for (int column = 0; column < 3; column++) {
-                addSlotToContainer(new GhostSlot(ghostInventory, row * 3 + column,
-                        62 + column * 18, 54 + row * 18));
+        for (int row = 0; row < 6; row++) {
+            for (int column = 0; column < 9; column++) {
+                int index = row * 9 + column;
+                addSlotToContainer(new GhostSlot(ghostInventory, index,
+                        8 + column * 18, 18 + row * 18));
+                if (!player.world.isRemote) {
+                    ghostInventory.setInventorySlotContents(index,
+                            ThermalHammerCompression.getMarkedItem(player, index));
+                }
             }
         }
 
@@ -40,27 +39,27 @@ public final class ContainerThermalHammer extends Container {
         }
     }
 
-    public void setMarkedItem(ItemStack stack) {
+    public void setMarkedItem(int index, ItemStack stack) {
+        if (index < 0 || index >= ghostInventory.getSizeInventory()) {
+            return;
+        }
         ItemStack display = stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
         if (!display.isEmpty()) {
             display.setCount(1);
         }
-        for (int i = 0; i < ghostInventory.getSizeInventory(); i++) {
-            ghostInventory.setInventorySlotContents(i, display.isEmpty()
-                    ? ItemStack.EMPTY : display.copy());
-        }
+        ghostInventory.setInventorySlotContents(index, display);
         ghostInventory.markDirty();
     }
 
     @Override
     public ItemStack slotClick(int slotId, int dragType, ClickType clickType, EntityPlayer clicker) {
-        if (slotId >= 0 && slotId < 9) {
+        if (slotId >= 0 && slotId < 54) {
             if (clickType == ClickType.PICKUP) {
                 ItemStack carried = clicker.inventory.getItemStack();
                 ItemStack marked = carried.isEmpty() ? ItemStack.EMPTY : carried.copy();
-                setMarkedItem(marked);
+                setMarkedItem(slotId, marked);
                 if (!clicker.world.isRemote) {
-                    ThermalHammerCompression.setMarkedItem(clicker, marked);
+                    ThermalHammerCompression.setMarkedItem(clicker, slotId, marked);
                 }
             }
             return ItemStack.EMPTY;

@@ -3,14 +3,16 @@ package com.arcanecore.client;
 import com.arcanecore.thermal.ContainerThermalHammer;
 import com.arcanecore.thermal.ThermalHammerCompression;
 import net.minecraft.client.gui.inventory.GuiContainer;
+import net.minecraft.client.resources.I18n;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
-import net.minecraft.client.resources.I18n;
 
 import java.awt.Rectangle;
+import java.util.Collections;
 
-/** Chest-style selector showing the chosen ingredient as a 3x3 recipe. */
+/** Double-chest selector with 54 independently marked recipe ingredients. */
 public final class GuiThermalHammer extends GuiContainer {
     private static final ResourceLocation CHEST_TEXTURE =
             new ResourceLocation("textures/gui/container/generic_54.png");
@@ -39,19 +41,31 @@ public final class GuiThermalHammer extends GuiContainer {
     }
 
     public Rectangle getIngredientTargetArea(int index) {
-        if (index < 0 || index >= 9) {
+        if (index < 0 || index >= 54) {
             return new Rectangle();
         }
-        net.minecraft.inventory.Slot slot = inventorySlots.inventorySlots.get(index);
+        Slot slot = inventorySlots.inventorySlots.get(index);
         return new Rectangle(guiLeft + slot.xPos, guiTop + slot.yPos, 16, 16);
     }
 
-    public void setIngredientFromJei(ItemStack stack) {
+    public void setIngredientFromJei(int index, ItemStack stack) {
         ItemStack marked = stack == null || stack.isEmpty() ? ItemStack.EMPTY : stack.copy();
         if (!marked.isEmpty()) {
             marked.setCount(1);
         }
-        hammerContainer.setMarkedItem(marked);
-        ThermalHammerCompression.sendMarkedItemFromClient(marked);
+        hammerContainer.setMarkedItem(index, marked);
+        ThermalHammerCompression.sendMarkedItemFromClient(index, marked);
+    }
+
+    @Override
+    protected void renderHoveredToolTip(int mouseX, int mouseY) {
+        super.renderHoveredToolTip(mouseX, mouseY);
+        Slot hovered = getSlotUnderMouse();
+        if (hovered != null && hovered.slotNumber >= 0 && hovered.slotNumber < 54
+                && hovered.getStack().isEmpty()) {
+            drawHoveringText(Collections.singletonList(
+                            I18n.format("gui.arcane_core.thermal_hammer.slot_hint")),
+                    mouseX, mouseY, fontRenderer);
+        }
     }
 }

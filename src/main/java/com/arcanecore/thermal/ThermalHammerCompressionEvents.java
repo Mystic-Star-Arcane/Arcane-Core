@@ -69,11 +69,16 @@ public final class ThermalHammerCompressionEvents {
         if (hammer.isEmpty()) {
             return;
         }
-        ItemStack marked = ThermalHammerCompression.getMarkedItem(player);
-        if (marked.isEmpty() || countMatching(player, marked) < 9) {
-            return;
+        int firstSlot = ThermalHammerCompression.getNextSlot(player);
+        for (int offset = 0; offset < ThermalHammerCompression.SLOT_COUNT; offset++) {
+            int index = (firstSlot + offset) % ThermalHammerCompression.SLOT_COUNT;
+            ItemStack marked = ThermalHammerCompression.getMarkedItem(player, index);
+            if (!marked.isEmpty() && countMatching(player, marked) >= 9
+                    && compressOne(player, hammer, marked)) {
+                ThermalHammerCompression.setNextSlot(player, index + 1);
+                return;
+            }
         }
-        compressOne(player, hammer, marked);
     }
 
     @SubscribeEvent
@@ -103,7 +108,7 @@ public final class ThermalHammerCompressionEvents {
         return count;
     }
 
-    private static void compressOne(EntityPlayerMP player, ItemStack hammer, ItemStack marked) {
+    private static boolean compressOne(EntityPlayerMP player, ItemStack hammer, ItemStack marked) {
         InventoryCrafting matrix = new InventoryCrafting(RECIPE_CONTEXT, 3, 3);
         for (int i = 0; i < 9; i++) {
             matrix.setInventorySlotContents(i, marked.copy());
@@ -111,19 +116,20 @@ public final class ThermalHammerCompressionEvents {
 
         IRecipe recipe = CraftingManager.findMatchingRecipe(matrix, player.world);
         if (recipe == null) {
-            return;
+            return false;
         }
         ItemStack output = recipe.getCraftingResult(matrix);
         if (output == null || output.isEmpty()
                 || hasRemainders(recipe.getRemainingItems(matrix))
                 || !canConsumeAndInsert(player, marked, output)) {
-            return;
+            return false;
         }
 
         consume(player, marked, 9);
         insertOutput(player, output);
         player.inventory.markDirty();
         hammer.damageItem(1, player);
+        return true;
     }
 
     private static boolean hasRemainders(NonNullList<ItemStack> remainders) {

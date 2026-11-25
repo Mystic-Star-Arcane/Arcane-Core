@@ -25,7 +25,9 @@ import java.util.Set;
 /** Player-bound 3x3 compression selection and its optional Thermal GUI/network hooks. */
 public final class ThermalHammerCompression {
     public static final int GUI_ID = 0x4152;
-    private static final String MARK_KEY = "arcane_core_thermal_hammer_mark";
+    private static final String MARK_KEY_PREFIX = "arcane_core_thermal_hammer_mark_";
+    private static final String NEXT_SLOT_KEY = "arcane_core_thermal_hammer_next_slot";
+    public static final int SLOT_COUNT = 54;
     private static final Set<String> HAMMER_IDS = Collections.unmodifiableSet(
             new HashSet<String>(Arrays.asList(
                     "hammer_copper", "hammer_tin", "hammer_silver", "hammer_lead",
@@ -57,15 +59,22 @@ public final class ThermalHammerCompression {
                 && HAMMER_IDS.contains(id.getResourcePath().replace("tool.", ""));
     }
 
-    public static ItemStack getMarkedItem(EntityPlayer player) {
-        if (player == null) {
+    public static ItemStack getMarkedItem(EntityPlayer player, int index) {
+        if (player == null || index < 0 || index >= SLOT_COUNT) {
             return ItemStack.EMPTY;
         }
         NBTTagCompound persisted = getPersistedData(player, false);
-        if (persisted == null || !persisted.hasKey(MARK_KEY, 10)) {
+        if (persisted == null) {
             return ItemStack.EMPTY;
         }
-        ItemStack stack = new ItemStack(persisted.getCompoundTag(MARK_KEY));
+        String key = MARK_KEY_PREFIX + index;
+        if (!persisted.hasKey(key, 10)) {
+            if (index != 0 || !persisted.hasKey("arcane_core_thermal_hammer_mark", 10)) {
+                return ItemStack.EMPTY;
+            }
+            key = "arcane_core_thermal_hammer_mark";
+        }
+        ItemStack stack = new ItemStack(persisted.getCompoundTag(key));
         if (stack.isEmpty()) {
             return ItemStack.EMPTY;
         }
@@ -73,36 +82,53 @@ public final class ThermalHammerCompression {
         return stack;
     }
 
-    public static void setMarkedItem(EntityPlayer player, ItemStack stack) {
-        if (player == null || player.world.isRemote) {
+    public static void setMarkedItem(EntityPlayer player, int index, ItemStack stack) {
+        if (player == null || player.world.isRemote || index < 0 || index >= SLOT_COUNT) {
             return;
         }
         NBTTagCompound persisted = getPersistedData(player, true);
+        String key = MARK_KEY_PREFIX + index;
         if (stack == null || stack.isEmpty()) {
-            persisted.removeTag(MARK_KEY);
+            persisted.removeTag(key);
+            if (index == 0) {
+                persisted.removeTag("arcane_core_thermal_hammer_mark");
+            }
             stack = ItemStack.EMPTY;
         } else {
             stack = stack.copy();
             stack.setCount(1);
-            persisted.setTag(MARK_KEY, stack.writeToNBT(new NBTTagCompound()));
+            persisted.setTag(key, stack.writeToNBT(new NBTTagCompound()));
         }
         if (player.openContainer instanceof ContainerThermalHammer) {
             ContainerThermalHammer container = (ContainerThermalHammer) player.openContainer;
-            container.setMarkedItem(stack);
+            container.setMarkedItem(index, stack);
             container.detectAndSendChanges();
         }
     }
 
     public static void copyMarkedItem(EntityPlayer original, EntityPlayer replacement) {
-        ItemStack marked = getMarkedItem(original);
-        if (!marked.isEmpty()) {
-            setMarkedItem(replacement, marked);
+        for (int index = 0; index < SLOT_COUNT; index++) {
+            ItemStack marked = getMarkedItem(original, index);
+            if (!marked.isEmpty()) {
+                setMarkedItem(replacement, index, marked);
+            }
         }
     }
 
-    public static void sendMarkedItemFromClient(ItemStack stack) {
+    public static int getNextSlot(EntityPlayer player) {
+        NBTTagCompound persisted = getPersistedData(player, false);
+        return persisted == null ? 0 : Math.floorMod(persisted.getInteger(NEXT_SLOT_KEY), SLOT_COUNT);
+    }
+
+    public static void setNextSlot(EntityPlayer player, int index) {
+        if (player != null && !player.world.isRemote) {
+            getPersistedData(player, true).setInteger(NEXT_SLOT_KEY, Math.floorMod(index, SLOT_COUNT));
+        }
+    }
+
+    public static void sendMarkedItemFromClient(int index, ItemStack stack) {
         if (network != null) {
-            network.sendToServer(new SetMarkedItemMessage(stack));
+            network.sendToServer(new SetMarkedItemMessage(index, stack));
         }
     }
 
@@ -140,12 +166,14 @@ public final class ThermalHammerCompression {
     }
 
     public static final class SetMarkedItemMessage implements IMessage {
+        private int index;
         private ItemStack stack = ItemStack.EMPTY;
 
         public SetMarkedItemMessage() {
         }
 
-        private SetMarkedItemMessage(ItemStack stack) {
+        private SetMarkedItemMessage(int index, ItemStack stack) {
+            this.index = index;
             this.stack = stack == null ? ItemStack.EMPTY : stack.copy();
             if (!this.stack.isEmpty()) {
                 this.stack.setCount(1);
@@ -154,6 +182,7 @@ public final class ThermalHammerCompression {
 
         @Override
         public void toBytes(ByteBuf buffer) {
+            buffer.writeByte(index);
             buffer.writeBoolean(!stack.isEmpty());
             if (!stack.isEmpty()) {
                 ByteBufUtils.writeTag(buffer, stack.writeToNBT(new NBTTagCompound()));
@@ -162,6 +191,7 @@ public final class ThermalHammerCompression {
 
         @Override
         public void fromBytes(ByteBuf buffer) {
+            index = buffer.readUnsignedByte();
             stack = buffer.readBoolean()
                     ? new ItemStack(ByteBufUtils.readTag(buffer))
                     : ItemStack.EMPTY;
@@ -179,8 +209,9 @@ public final class ThermalHammerCompression {
             player.getServerWorld().addScheduledTask(new Runnable() {
                 @Override
                 public void run() {
-                    if (player.openContainer instanceof ContainerThermalHammer) {
-                        setMarkedItem(player, message.stack);
+                    if (player.openContainer instanceof ContainerThermalHammer
+                            && message.index >= 0 && message.index < SLOT_COUNT) {
+                        setMarkedItem(player, message.index, message.stack);
                     }
                 }
             });

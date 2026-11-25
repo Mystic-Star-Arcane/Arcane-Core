@@ -14,7 +14,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-/** Lets JEI ingredients be dragged onto any cell of the 3x3 hammer selector. */
+/** Lets JEI ingredients be dragged onto any of the 54 independent hammer slots. */
 @JEIPlugin
 public final class ThermalHammerJeiPlugin implements IModPlugin {
     @Override
@@ -31,8 +31,8 @@ public final class ThermalHammerJeiPlugin implements IModPlugin {
             if (!(ingredient instanceof ItemStack) || ((ItemStack) ingredient).isEmpty()) {
                 return Collections.emptyList();
             }
-            List<Target<I>> targets = new ArrayList<Target<I>>(9);
-            for (int index = 0; index < 9; index++) {
+            List<Target<I>> targets = new ArrayList<Target<I>>(54);
+            for (int index = 0; index < 54; index++) {
                 final int slot = index;
                 targets.add(new Target<I>() {
                     @Override
@@ -43,7 +43,7 @@ public final class ThermalHammerJeiPlugin implements IModPlugin {
                     @Override
                     public void accept(I value) {
                         if (value instanceof ItemStack) {
-                            gui.setIngredientFromJei((ItemStack) value);
+                            gui.setIngredientFromJei(slot, (ItemStack) value);
                         }
                     }
                 });
