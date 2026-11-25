@@ -40,6 +40,12 @@ public final class GuiThermalHammer extends GuiContainer {
         fontRenderer.drawString(I18n.format("gui.arcane_core.thermal_hammer.title"), 8, 6, 0x404040);
     }
 
+    @Override
+    public void drawScreen(int mouseX, int mouseY, float partialTicks) {
+        super.drawScreen(mouseX, mouseY, partialTicks);
+        renderHoveredToolTip(mouseX, mouseY);
+    }
+
     public Rectangle getIngredientTargetArea(int index) {
         if (index < 0 || index >= 54) {
             return new Rectangle();
