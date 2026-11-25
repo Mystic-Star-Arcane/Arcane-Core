@@ -101,3 +101,45 @@ mutable NBT isolation and full-width count/damage values,
 and the exact lookup call in the installed Cogwork JAR. No further game launch
 has been performed, so total startup improvement from this second change is
 not yet measured.
+
+## Follow-up after the 2026-11-25 launch
+
+VintageFix reported **123.632 s** to the main menu at 09:54:38, 17.525 s
+slower than the previous 106.107 s run. The existing StellarCore cache files
+were reused: the log loaded 16,640 vanilla model snapshots and 5,874 blockstate
+snapshots, so this was not a cold-cache launch.
+
+The Cogwork preview scope logged 353 lookups, 351 registry scans, two cache
+hits and **198 ms** total. That cost cannot explain the startup regression.
+The CustomLoadingScreen redirect warning is also not a lost optimization: the
+Arcane Core no-op sleep redirect matched, while StellarCore's duplicate
+redirect was skipped; `ModLoadingListenerImprovements=true` remains enabled.
+
+The debug log does contain stage timings (the initial latest.log-only review
+missed them): loading 5,392 block models took **12.103 s**, loading 8,829 item
+models **1.871 s**, baking 70,813 models **2.453 s**, and HEI startup **8.701 s**
+(plugin registration 3.961 s, tooltip search index 1.857 s). Block loading was
+8.453 s on the 98.220 s run and 12.594 s on the 106.107 s run. These figures
+identify substantial model work but do not account for the full total-startup
+variation or identify a single responsible model loader.
+
+Two existing settings in the installed StellarCore 1.6.10 are now enabled in
+the pack's `config/stellar_core.cfg`; the checked-in settings fragment records
+only the changed keys:
+
+* `general.performance.vanilla.SelectorPredicateCache=true` reuses the compiled
+  multipart condition for the same Selector and BlockStateContainer identity.
+  It does not cache a condition's boolean result for individual block states.
+* `general.features.vanilla.HideModelLoadingProgress=true` skips per-model
+  message/name construction and display while retaining progress counters.
+
+The installed JAR's bytecode and matching source were checked for both paths.
+No additional mixin is needed and no mod, recipe category or resource reload is
+disabled. No game was launched; the actual change in total startup duration
+must be measured on the next normal launch.
+
+The hammer tooltip fragment is recorded under
+`config/crafttweaker-fixes/fragments/thermal-hammer-tooltips.zs` and merged into
+the live `scripts/Misc/Tooptips.zs`. All 15 hammers use wildcard damage values,
+so their tooltips remain visible after use. Keep the fragment as a record; do
+not load it again alongside the already merged script.
