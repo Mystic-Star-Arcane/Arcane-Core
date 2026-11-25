@@ -26,3 +26,7 @@ CraftTweaker 4.1.20.718 编译器和真实 API，从部署脚本提取检查函�
 先重现旧版本的编译错误，再编译并执行修复后的函数。覆盖已有有序/无序
 配方、缺少配方、错误产量、不同输入、空输入、非 3×3 网格以及候选配方
 顺序；测试仅模拟物品和配方数据，不启动 Minecraft。
+
+2026-11-25：新增 `scripts/Misc/Auto/ffd_campfire_bituminous.zs`。FFD
+原配方中心可用煤炭或木炭；此脚本保留原配方并添加相同 3×3 布局、
+以 `<arcane_core:bituminous_coal>` 为中心的新配方。

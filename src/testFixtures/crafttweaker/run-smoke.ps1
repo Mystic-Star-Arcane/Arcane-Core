@@ -1,7 +1,8 @@
 param(
     [string]$JavaHome = 'D:\java8',
     [string]$CraftTweakerJar = 'D:\new\.minecraft\versions\Mystic Star_Arcane\mods\CraftTweaker2-1.12-4.1.20.718.jar',
-    [string]$ScriptPath = 'D:\new\.minecraft\versions\Mystic Star_Arcane\scripts\Misc\Auto\rawOre.zs'
+    [string]$ScriptPath = 'D:\new\.minecraft\versions\Mystic Star_Arcane\scripts\Misc\Auto\rawOre.zs',
+    [string]$CampfireScriptPath = 'D:\new\.minecraft\versions\Mystic Star_Arcane\scripts\Misc\Auto\ffd_campfire_bituminous.zs'
 )
 $ErrorActionPreference = 'Stop'
 $projectDirectory = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
@@ -26,7 +27,7 @@ $classpath = @(
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 Push-Location -LiteralPath $outputDirectory
 try {
-    & (Join-Path $JavaHome 'bin\java.exe') -cp $classpath RawOreCraftingScriptSmoke $ScriptPath
+    & (Join-Path $JavaHome 'bin\java.exe') -cp $classpath RawOreCraftingScriptSmoke $ScriptPath $CampfireScriptPath
     $resultCode = $LASTEXITCODE
 } finally { Pop-Location }
 exit $resultCode
