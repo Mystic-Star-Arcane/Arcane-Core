@@ -46,7 +46,7 @@ public abstract class ThermalUpgradeSlotMixin {
      * upgrade into the array.  A conversion kit can jump several levels, so
      * inferring the base after the write would lose the real pre-upgrade tier.
      */
-    @Inject(method = "putStack", at = @At("HEAD"), remap = false)
+    @Inject(method = {"putStack", "func_75215_d"}, at = @At("HEAD"), remap = false)
     private void arcaneCore$captureBaseBeforeUpgradeWrite(ItemStack stack,
                                                             CallbackInfo callbackInfo) {
         if (arcaneCore$myTile == null
@@ -115,14 +115,14 @@ public abstract class ThermalUpgradeSlotMixin {
     }
 
     @Inject(method = {"getStack", "func_75211_c"}, at = @At("HEAD"),
-            cancellable = true, remap = false, require = 0)
+            cancellable = true, remap = false)
     private void arcaneCore$guardStaleSlotRead(CallbackInfoReturnable<ItemStack> callbackInfo) {
         if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
         }
     }
 
-    @Inject(method = "isItemValid", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"isItemValid", "func_75214_a"}, at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$rejectStaleSlotInsert(ItemStack stack,
                                                    CallbackInfoReturnable<Boolean> callbackInfo) {
         if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
@@ -138,7 +138,7 @@ public abstract class ThermalUpgradeSlotMixin {
         }
     }
 
-    @Inject(method = "putStack", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"putStack", "func_75215_d"}, at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$ignoreStaleSlotWrite(ItemStack stack, CallbackInfo callbackInfo) {
         if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.cancel();
@@ -151,7 +151,7 @@ public abstract class ThermalUpgradeSlotMixin {
         }
     }
 
-    @Inject(method = "decrStackSize", at = @At("HEAD"), cancellable = true, remap = false)
+    @Inject(method = {"decrStackSize", "func_75209_a"}, at = @At("HEAD"), cancellable = true, remap = false)
     private void arcaneCore$ignoreStaleSlotRemoval(int amount,
                                                     CallbackInfoReturnable<ItemStack> callbackInfo) {
         if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
@@ -160,7 +160,7 @@ public abstract class ThermalUpgradeSlotMixin {
     }
 
     /** Capture the old stack before SlotAugment removes it from the array. */
-    @Inject(method = "decrStackSize", at = @At("HEAD"), remap = false)
+    @Inject(method = {"decrStackSize", "func_75209_a"}, at = @At("HEAD"), remap = false)
     private void arcaneCore$captureBaseBeforeDirectRemoval(
             int amount, CallbackInfoReturnable<ItemStack> callbackInfo) {
         arcaneCore$captureLegacyBaseBeforeRemoval(arcaneCore$currentStack());
@@ -172,7 +172,7 @@ public abstract class ThermalUpgradeSlotMixin {
      * it impossible to identify the first removed kit and cascade-remove all
      * dependent higher tiers reliably.
      */
-    @Inject(method = "onSlotChanged", at = @At("HEAD"), remap = false)
+    @Inject(method = {"onSlotChanged", "func_75218_e"}, at = @At("HEAD"), remap = false)
     private void arcaneCore$observeRemovalBeforeThermalRecalculation(
             CallbackInfo callbackInfo) {
         ItemStack current = arcaneCore$currentStack();
@@ -185,7 +185,7 @@ public abstract class ThermalUpgradeSlotMixin {
         }
     }
 
-    @Inject(method = "decrStackSize", at = @At("RETURN"), remap = false)
+    @Inject(method = {"decrStackSize", "func_75209_a"}, at = @At("RETURN"), remap = false)
     private void arcaneCore$observeRemoval(int amount,
                                             CallbackInfoReturnable<ItemStack> callbackInfo) {
         ItemStack removed = callbackInfo.getReturnValue();
@@ -196,7 +196,7 @@ public abstract class ThermalUpgradeSlotMixin {
         }
     }
 
-    @Inject(method = "onSlotChanged", at = @At("RETURN"), remap = false)
+    @Inject(method = {"onSlotChanged", "func_75218_e"}, at = @At("RETURN"), remap = false)
     private void arcaneCore$refreshAfterChange(CallbackInfo callbackInfo) {
         ItemStack current = arcaneCore$currentStack();
         if (ThermalUpgradeSlotLogic.isUpgrade(current)

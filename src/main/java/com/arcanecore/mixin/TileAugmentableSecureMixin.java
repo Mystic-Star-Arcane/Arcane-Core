@@ -392,7 +392,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         callbackInfo.setReturnValue(Boolean.TRUE);
     }
 
-    @Inject(method = "readFromNBT", at = @At("HEAD"), remap = false)
+    @Inject(method = {"readFromNBT", "func_145839_a"}, at = @At("HEAD"), remap = false)
     private void arcaneCore$readUpgradeState(NBTTagCompound nbt, CallbackInfo callbackInfo) {
         arcaneCore$levelBeforeNbt = level;
         arcaneCore$upgradeLevelManaged = nbt.getBoolean("ArcaneUpgradeLevelManaged");
@@ -408,7 +408,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
      * that cached model, leaving the old tier visible until the block is
      * broken. Explicitly invalidate the render range after a level packet.
      */
-    @Inject(method = "readFromNBT", at = @At("RETURN"), remap = false)
+    @Inject(method = {"readFromNBT", "func_145839_a"}, at = @At("RETURN"), remap = false)
     private void arcaneCore$refreshClientModelAfterSync(NBTTagCompound nbt,
                                                          CallbackInfo callbackInfo) {
         TileEntity tile = (TileEntity) (Object) this;
@@ -449,7 +449,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
                 tile.getPos().getX(), tile.getPos().getY(), tile.getPos().getZ());
     }
 
-    @Inject(method = "writeToNBT", at = @At("RETURN"), remap = false)
+    @Inject(method = {"writeToNBT", "func_189515_b"}, at = @At("RETURN"), remap = false)
     private void arcaneCore$writeUpgradeState(NBTTagCompound nbt,
                                                CallbackInfoReturnable<NBTTagCompound> callbackInfo) {
         if (arcaneCore$upgradeLevelManaged) {

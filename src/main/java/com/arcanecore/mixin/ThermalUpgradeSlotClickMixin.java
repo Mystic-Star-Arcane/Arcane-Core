@@ -1,5 +1,7 @@
 package com.arcanecore.mixin;
 
+import cofh.core.gui.container.ContainerCore;
+import cofh.core.gui.container.ContainerTileAugmentable;
 import com.arcanecore.thermal.ThermalUpgradeMutationCoordinator;
 
 import net.minecraft.entity.player.EntityPlayer;
@@ -12,13 +14,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Observes the complete vanilla click transaction for Thermal augment GUIs. */
-@Mixin(value = Container.class, remap = false)
+/** Observes clicks on augmentable CoFH containers before they reach vanilla slot handling. */
+@Mixin(value = ContainerCore.class, remap = false)
 public abstract class ThermalUpgradeSlotClickMixin {
     @Inject(method = {"slotClick", "func_184996_a"}, at = @At("HEAD"),
-            cancellable = true, require = 0, remap = false)
+            cancellable = true, remap = false)
     private void arcaneCore$beforeSlotClick(int slotId, int dragType, ClickType clickTypeIn,
             EntityPlayer player, CallbackInfoReturnable<ItemStack> callbackInfo) {
+        if (!((Object) this instanceof ContainerTileAugmentable)) {
+            return;
+        }
         if (ThermalUpgradeMutationCoordinator.isPlayerPending(player)) {
             callbackInfo.setReturnValue(player.inventory.getItemStack());
             return;
@@ -34,10 +39,12 @@ public abstract class ThermalUpgradeSlotClickMixin {
     }
 
     @Inject(method = {"slotClick", "func_184996_a"}, at = @At("RETURN"),
-            require = 0, remap = false)
+            remap = false)
     private void arcaneCore$afterSlotClick(int slotId, int dragType, ClickType clickTypeIn,
             EntityPlayer player, CallbackInfoReturnable<ItemStack> callbackInfo) {
-        ThermalUpgradeMutationCoordinator.after((Container) (Object) this, player);
+        if ((Object) this instanceof ContainerTileAugmentable) {
+            ThermalUpgradeMutationCoordinator.after((Container) (Object) this, player);
+        }
     }
 
     /**
@@ -47,9 +54,12 @@ public abstract class ThermalUpgradeSlotClickMixin {
      * inventory before a downgrade transaction restores it.
      */
     @Inject(method = {"transferStackInSlot", "func_82846_b"}, at = @At("HEAD"),
-            cancellable = true, require = 0, remap = false)
+            cancellable = true, remap = false)
     private void arcaneCore$interceptThermalTransfer(EntityPlayer player, int slotId,
                                                        CallbackInfoReturnable<ItemStack> callbackInfo) {
+        if (!((Object) this instanceof ContainerTileAugmentable)) {
+            return;
+        }
         if (ThermalUpgradeMutationCoordinator.isPlayerPending(player)) {
             callbackInfo.setReturnValue(ItemStack.EMPTY);
             return;

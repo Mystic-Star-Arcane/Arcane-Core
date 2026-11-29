@@ -141,7 +141,7 @@ public abstract class ThermalUpgradeContainerMixin {
         }
     }
 
-    @Inject(method = "detectAndSendChanges", at = @At("RETURN"), remap = false)
+    @Inject(method = {"detectAndSendChanges", "func_75142_b"}, at = @At("RETURN"), remap = false)
     private void arcaneCore$restartAfterAugmentChange(CallbackInfo callbackInfo) {
         if (baseTile instanceof IAugmentable) {
             IAugmentable tile = (IAugmentable) baseTile;

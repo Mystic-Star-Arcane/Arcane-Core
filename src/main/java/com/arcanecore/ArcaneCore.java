@@ -48,6 +48,7 @@ public final class ArcaneCore implements ILateMixinLoader {
     public static final String MOD_ID = "arcane_core";
     public static final String NAME = "Arcane Core";
     public static final String VERSION = "1.0.0";
+    private static final String THERMAL_MIXIN_CONFIG = "mixins.arcane_core.thermal.json";
 
     @Mod.Instance(MOD_ID)
     public static ArcaneCore INSTANCE;
@@ -66,13 +67,16 @@ public final class ArcaneCore implements ILateMixinLoader {
                 "mixins.arcane_core.cogwork_startup.json",
                 "mixins.arcane_core.cogwork_unidict.json", "mixins.arcane_core.energizexp.json",
                 "mixins.arcane_core.oreexcavation.json", "mixins.arcane_core.astralsorcery.json",
-                "mixins.arcane_core.xray.json");
+                "mixins.arcane_core.xray.json", THERMAL_MIXIN_CONFIG);
     }
 
     @Override
     public boolean shouldMixinConfigQueue(String config) {
         // Ordinary mod jars are not all visible to the early manifest plugin.
         // MixinBooter calls this after Forge discovers mods, before their classes load.
+        if (THERMAL_MIXIN_CONFIG.equals(config)) {
+            return THERMAL.enabled(mod -> Loader.isModLoaded(mod.modId));
+        }
         if ("mixins.arcane_core.botania.json".equals(config)) return Loader.isModLoaded("botania");
         if ("mixins.arcane_core.energizexp.json".equals(config)) return Loader.isModLoaded("energizexp");
         if ("mixins.arcane_core.thaumicconcilium.json".equals(config)) {
