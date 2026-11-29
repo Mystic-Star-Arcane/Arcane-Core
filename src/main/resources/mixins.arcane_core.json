@@ -99,8 +99,6 @@
     "BotaniverseSparkRendererColorMixin",
     "AstralResearchBrowserMixin",
     "AstralCrystalTooltipMixin",
-    "ArcaneCoreModelLoaderMixin",
-    "ArcaneCoreUltimateBlockModelMixin",
     "TransparentMachineBlockRenderMixin"
   ]
 }

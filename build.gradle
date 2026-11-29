@@ -168,6 +168,15 @@ task testEnerGizeXPDisabledContent(type: JavaExec) {
 
 check.dependsOn testEnerGizeXPDisabledContent
 
+task testUltimateConverterModel(type: JavaExec) {
+    dependsOn testClasses, 'reobfJar'
+    classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath
+    main = 'com.arcanecore.compat.energizexp.UltimateConverterModelSmokeTest'
+    args jar.archivePath.absolutePath
+}
+
+check.dependsOn testUltimateConverterModel
+
 task testOreExcavation(type: JavaExec) {
     dependsOn testClasses, 'reobfJar'
     classpath = sourceSets.test.runtimeClasspath + sourceSets.test.compileClasspath

@@ -7,7 +7,6 @@ import com.arcanecore.compat.energizexp.EnerGizeXPClientCompat;
 import com.arcanecore.config.ArcaneCoreConfig;
 import net.minecraft.client.renderer.block.model.ModelResourceLocation;
 import net.minecraft.item.Item;
-import net.minecraftforge.client.event.ModelBakeEvent;
 import net.minecraftforge.client.event.ModelRegistryEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.common.Mod;
@@ -27,13 +26,6 @@ public final class ArcaneCoreClient {
         for (Item item : ArcaneCore.PARALLEL_AUGMENTS) register(item);
         if (ModCompat.loaded(OptionalMod.ENERGIZEXP)) {
             EnerGizeXPClientCompat.registerUltimateModel();
-        }
-    }
-
-    @SubscribeEvent
-    public static void repairBakedModels(ModelBakeEvent event) {
-        if (ModCompat.loaded(OptionalMod.ENERGIZEXP)) {
-            EnerGizeXPClientCompat.repairUltimateBakedModels(event);
         }
     }
 

@@ -64,7 +64,7 @@ public final class IntegrationRequirements {
         bind(all(ENERGIZEXP), "EnerGizeXPRegistryMixin", "EnerGizeXPRecipeMixin", "EnerGizeXPLifecycleMixin",
                 "EnerGizeXPWorldGenMixin", "EnerGizeXPConvertorMixin", "EnerGizeXPUltimateBlockMixin",
                 "EnerGizeXPBlockPropertiesMixin", "EnerGizeXPGuiHandlerMixin", "EnerGizeXPCreativeTabMixin",
-                "EnerGizeXPClientProxyMixin", "ArcaneCoreModelLoaderMixin", "ArcaneCoreUltimateBlockModelMixin");
+                "EnerGizeXPClientProxyMixin");
         bind(TRANSPARENT_MACHINES, "TransparentMachineBlockBehaviorMixin", "TransparentMachineBlockRenderMixin");
         bind(all(AE2, AE2_FLUID_CRAFT), "TransparentAEBaseBlockBehaviorMixin",
                 "AE2FluidCraftMolecularAssemblerMixin", "AE2FluidCraftSelfAssemblerMixin",
