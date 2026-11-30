@@ -53,6 +53,7 @@ def thaumcraftJar = file('libs/Thaumcraft-1.12.2-6.1.BETA26.jar')
 def thermalFoundationJar = file('libs/ThermalFoundation-1.12.2-2.6.7.1-universal.jar')
 def thermalExpansionJar = file('libs/ThermalExpansion-1.12.2-5.5.7.1-universal.jar')
 def cofhCoreJar = file('libs/CoFHCore-1.12.2-4.6.6.1-universal.jar')
+def redstoneFluxJar = file('libs/RedstoneFlux-1.12-2.1.1.1-universal.jar')
 def thaumicAdditionsJar = file('libs/ThaumicAdditions-1.12.2-12.7.9.jar')
 def botaniaExoflameApiJar = file('libs/Botania-1.12.2-exoflame-api.jar')
 def botaniaJar = file('libs/Botania r1.10-364.4.jar')
@@ -96,7 +97,7 @@ dependencies {
     compileOnly fg.deobf("curse.maven:random-complement-1198138:8519320")
     minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2859'
     compileOnly files(thaumcraftJar, thermalFoundationJar, thermalExpansionJar,
-            cofhCoreJar, thaumicAdditionsJar, botaniaExoflameApiJar, botaniaJar, botaniverseJar, botaniaApplieJar, betterBuildersWandsFixJar,
+            cofhCoreJar, redstoneFluxJar, thaumicAdditionsJar, botaniaExoflameApiJar, botaniaJar, botaniverseJar, botaniaApplieJar, betterBuildersWandsFixJar,
             caveBiomesApiJar, simpleVoidWorldJar, nae2Jar, ae2UelJar, baublesExJar, randomThingsJar,
             thaumicConciliumJar, thaumicJeiJar, jeiJar, astralSorceryJar,
             cherryOnJar, roughlyEnoughIdsJar, avaritiaJar, codeChickenLibJar, xrayJar)
@@ -116,6 +117,14 @@ dependencies {
 
 // Optional mod APIs are needed to compile fixtures, not to require them at runtime.
 configurations.testCompileOnly.extendsFrom configurations.compileOnly
+
+task testThermalReceptionCoilEnergy(type: JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath + files(cofhCoreJar, redstoneFluxJar)
+    main = 'com.arcanecore.thermal.ReceptionCoilEnergySmokeTest'
+}
+
+check.dependsOn testThermalReceptionCoilEnergy
 
 jar {
     manifest {

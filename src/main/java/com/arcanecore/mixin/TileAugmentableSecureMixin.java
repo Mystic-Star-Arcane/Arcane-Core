@@ -1,5 +1,6 @@
 package com.arcanecore.mixin;
 
+import com.arcanecore.thermal.IArcaneMachineEnergy;
 import com.arcanecore.thermal.ParallelAugmentLogic;
 import com.arcanecore.thermal.ReceptionCoilLogic;
 import com.arcanecore.thermal.ThermalUpgradeSlotLogic;
@@ -54,9 +55,6 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
 
     @Unique
     private int arcaneCore$energyBeforeAugmentStatus;
-
-    @Unique
-    private boolean arcaneCore$hasEnergySnapshot;
 
     @Unique
     private boolean arcaneCore$upgradeLevelManaged;
@@ -226,10 +224,9 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
     @Inject(method = "updateAugmentStatus", at = @At("HEAD"), remap = false)
     private void arcaneCore$prepareAugmentStatus(CallbackInfo callbackInfo) {
         if ((Object) this instanceof TileMachineBase) {
-            IAugmentable tile = (IAugmentable) (Object) this;
-            arcaneCore$energyBeforeAugmentStatus = ReceptionCoilLogic.getEnergyStored(tile);
-            arcaneCore$hasEnergySnapshot = true;
-            ParallelAugmentLogic.removeExtraParallelAugments(tile);
+            TileMachineBase machine = (TileMachineBase) (Object) this;
+            arcaneCore$energyBeforeAugmentStatus = machine.getEnergyStorage().getEnergyStored();
+            ParallelAugmentLogic.removeExtraParallelAugments(machine);
         }
 
         if (!((Object) this instanceof cofh.api.tileentity.IUpgradeable)) {
@@ -284,16 +281,9 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
 
     @Inject(method = "updateAugmentStatus", at = @At("RETURN"), remap = false)
     private void arcaneCore$refreshReceptionCoilStorage(CallbackInfo callbackInfo) {
-        if (!((Object) this instanceof TileMachineBase)) {
-            return;
+        if ((Object) this instanceof IArcaneMachineEnergy) {
+            ((IArcaneMachineEnergy) (Object) this).arcaneCore$applyEnergyAugments(arcaneCore$energyBeforeAugmentStatus);
         }
-        IAugmentable tile = (IAugmentable) (Object) this;
-        if (arcaneCore$hasEnergySnapshot) {
-            ReceptionCoilLogic.refreshEnergyStorage(tile, arcaneCore$energyBeforeAugmentStatus);
-        } else {
-            ReceptionCoilLogic.refreshEnergyStorage(tile);
-        }
-        arcaneCore$hasEnergySnapshot = false;
     }
 
     @Unique
