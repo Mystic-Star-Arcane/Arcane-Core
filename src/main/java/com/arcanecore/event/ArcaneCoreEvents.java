@@ -57,6 +57,7 @@ public final class ArcaneCoreEvents {
         }
         if (ModCompat.enabled(IntegrationRequirements.THERMAL) && event.player instanceof EntityPlayerMP) {
             ThermalUpgradeMutationCoordinator.observePlayer((EntityPlayerMP) event.player);
+            ThermalUpgradeMutationCoordinator.processPendingForPlayer((EntityPlayerMP) event.player);
             ThermalUpgradeGuiRestart.processPendingForPlayer((EntityPlayerMP) event.player);
         }
         if (!ModCompat.loaded(OptionalMod.THAUMCRAFT)) return;

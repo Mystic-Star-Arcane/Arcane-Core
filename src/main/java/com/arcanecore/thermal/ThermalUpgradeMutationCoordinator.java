@@ -365,6 +365,27 @@ public final class ThermalUpgradeMutationCoordinator {
         }
     }
 
+    /**
+     * Applies a queued augment mutation after the current inventory packet and
+     * Container.slotClick call have both finished. MinecraftServer's
+     * addScheduledTask executes immediately when called from its server thread,
+     * which otherwise reopens the GUI in the middle of SlotAugment.onSlotChanged.
+     */
+    public static void processPendingForPlayer(EntityPlayerMP player) {
+        if (player == null || player.world == null || player.world.isRemote) {
+            return;
+        }
+        Pending pending;
+        synchronized (PENDING) {
+            pending = PENDING.get(player);
+            if (pending == null || pending.processing) {
+                return;
+            }
+            pending.processing = true;
+        }
+        process(pending);
+    }
+
     private static void queue(final EntityPlayerMP player, final Container oldContainer,
                               final IAugmentable tile, final int removedLevel,
                               final PlayerInventorySnapshot inventory) {
@@ -387,7 +408,6 @@ public final class ThermalUpgradeMutationCoordinator {
                               final boolean removal) {
         ItemStack quickRemoved = takeQuickRemoval(player);
         boolean quickMove = quickRemoved != null && !quickRemoved.isEmpty();
-        final Pending pending;
         synchronized (PENDING) {
             Pending previous = PENDING.get(player);
             if (previous != null) {
@@ -408,24 +428,10 @@ public final class ThermalUpgradeMutationCoordinator {
                 }
                 return;
             }
-            pending = new Pending(player, oldContainer, tile, removedLevel,
+            Pending pending = new Pending(player, oldContainer, tile, removedLevel,
                     inventory, inventoryBefore, removal || quickMove, quickMove,
                     quickRemoved);
             PENDING.put(player, pending);
-        }
-        try {
-            if (player.getServer() != null) {
-                player.getServer().addScheduledTask(new Runnable() {
-                    @Override
-                    public void run() {
-                        process(pending);
-                    }
-                });
-            } else {
-                process(pending);
-            }
-        } catch (Throwable ignored) {
-            process(pending);
         }
     }
 
@@ -983,6 +989,7 @@ public final class ThermalUpgradeMutationCoordinator {
         private PlayerInventorySnapshot inventoryBefore;
         private boolean removal;
         private boolean quickMove;
+        private boolean processing;
         private ItemStack quickRemoved;
 
         private Pending(EntityPlayerMP player, Container oldContainer,

@@ -12,6 +12,7 @@ import cofh.core.gui.slot.SlotAugment;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.tileentity.TileEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
@@ -142,6 +143,16 @@ public abstract class ThermalUpgradeSlotMixin {
     private void arcaneCore$ignoreStaleSlotWrite(ItemStack stack, CallbackInfo callbackInfo) {
         if (arcaneCore$isStale() || arcaneCore$isOutsideLogicalSlots()) {
             callbackInfo.cancel();
+            return;
+        }
+        // CoFH's container sync writes the authoritative augment array through
+        // Slot.putStack. That is not a fresh install: the kit already changes
+        // the machine level, so canInstallUpgrade would reject it as a duplicate.
+        // Only accept the packet copy on the client; the server still validates
+        // all player-driven slot clicks in isItemValid.
+        if (arcaneCore$myTile instanceof TileEntity
+                && ((TileEntity) arcaneCore$myTile).getWorld() != null
+                && ((TileEntity) arcaneCore$myTile).getWorld().isRemote) {
             return;
         }
         if (ThermalUpgradeSlotLogic.isUpgrade(stack)
