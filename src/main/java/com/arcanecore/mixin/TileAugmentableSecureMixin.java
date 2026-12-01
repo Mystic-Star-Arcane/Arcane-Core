@@ -18,6 +18,7 @@ import cofh.thermalexpansion.block.machine.TileMachineBase;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NBTTagCompound;
 import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.World;
 import net.minecraftforge.fml.relauncher.Side;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -229,6 +230,12 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
             ParallelAugmentLogic.removeExtraParallelAugments(machine);
         }
 
+        // Window sync applies one slot at a time. The current tier on the
+        // client comes from the tile packet, including while that list is partial.
+        World world = ((TileEntity) (Object) this).getWorld();
+        if (world != null && world.isRemote) {
+            return;
+        }
         if (!((Object) this instanceof cofh.api.tileentity.IUpgradeable)) {
             return;
         }
@@ -339,7 +346,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
                 || (clientStateSync
                 && !ThermalUpgradeGuiRestart.isClientContainerOpenFor(
                 (IAugmentable) (Object) this));
-        if (!arcaneCore$upgradeLevelManaged && !exactResize) {
+        if (!arcaneCore$upgradeLevelManaged && !clientStateSync && !exactResize) {
             return;
         }
         int targetLevel = Math.max(0, Math.min(CoreProps.LEVEL_MAX, requestedLevel));
@@ -352,7 +359,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         // machine level when a new container is created.
         int backingSlots = exactResize
                 ? targetSlots : Math.max(targetSlots, oldAugments.length);
-        if (exactResize) {
+        if (exactResize && !clientStateSync) {
             ThermalUpgradeSlotLogic.compactUpgradeItemsForSlots(oldAugments, targetSlots);
         }
         ItemStack[] nextAugments = new ItemStack[backingSlots];
@@ -367,7 +374,7 @@ public abstract class TileAugmentableSecureMixin implements IArcaneUpgradeState 
         // container still exists, but must not move or return any slot item.
         // Returning here changes the player's inventory during slotClick and
         // is the source of both backpack reordering and stale downgrade state.
-        if (exactResize && targetSlots < oldAugments.length) {
+        if (exactResize && !clientStateSync && targetSlots < oldAugments.length) {
             for (int i = targetSlots; i < oldAugments.length; i++) {
                 if (oldAugments[i] != null && !oldAugments[i].isEmpty()) {
                     ThermalUpgradeSlotLogic.returnStackToPlayerOrDrop(

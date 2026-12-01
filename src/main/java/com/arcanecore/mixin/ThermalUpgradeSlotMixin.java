@@ -51,6 +51,7 @@ public abstract class ThermalUpgradeSlotMixin {
     private void arcaneCore$captureBaseBeforeUpgradeWrite(ItemStack stack,
                                                             CallbackInfo callbackInfo) {
         if (arcaneCore$myTile == null
+                || arcaneCore$isClientSlot()
                 || !(arcaneCore$myTile instanceof IArcaneUpgradeState)
                 || !(arcaneCore$myTile instanceof IUpgradeable)
                 || !(arcaneCore$myTile instanceof TileAugmentableSecure)
@@ -77,11 +78,20 @@ public abstract class ThermalUpgradeSlotMixin {
 
     @Unique
     private void arcaneCore$captureLegacyBaseBeforeRemoval(ItemStack removed) {
-        if (arcaneCore$myTile instanceof IArcaneUpgradeState
+        if (!arcaneCore$isClientSlot() && arcaneCore$myTile instanceof IArcaneUpgradeState
                 && ThermalUpgradeSlotLogic.isUpgrade(removed)) {
             ((IArcaneUpgradeState) arcaneCore$myTile)
                     .arcaneCore$initializeUpgradeStateFromRemoval(removed);
         }
+    }
+
+    @Unique
+    private boolean arcaneCore$isClientSlot() {
+        if (!(arcaneCore$myTile instanceof TileEntity)) {
+            return false;
+        }
+        TileEntity tile = (TileEntity) arcaneCore$myTile;
+        return tile.getWorld() != null && tile.getWorld().isRemote;
     }
 
     @Unique
@@ -150,9 +160,7 @@ public abstract class ThermalUpgradeSlotMixin {
         // the machine level, so canInstallUpgrade would reject it as a duplicate.
         // Only accept the packet copy on the client; the server still validates
         // all player-driven slot clicks in isItemValid.
-        if (arcaneCore$myTile instanceof TileEntity
-                && ((TileEntity) arcaneCore$myTile).getWorld() != null
-                && ((TileEntity) arcaneCore$myTile).getWorld().isRemote) {
+        if (arcaneCore$isClientSlot()) {
             return;
         }
         if (ThermalUpgradeSlotLogic.isUpgrade(stack)

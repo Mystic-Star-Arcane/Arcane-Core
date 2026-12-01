@@ -8,10 +8,12 @@ import cofh.core.block.TileCore;
 import cofh.core.gui.container.ContainerTileAugmentable;
 import cofh.core.gui.slot.SlotAugment;
 import cofh.core.util.helpers.AugmentHelper;
+import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.Slot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.network.play.server.SPacketUpdateTileEntity;
 import net.minecraft.tileentity.TileEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -134,10 +136,24 @@ public abstract class ThermalUpgradeContainerMixin {
                                                     boolean hasPlayerInventory,
                                                     CallbackInfo callbackInfo) {
         if (baseTile instanceof IAugmentable) {
-            ThermalUpgradeContainerTracker.registerContainer(
-                    (Container) (Object) this, (IAugmentable) baseTile);
-            ThermalUpgradeMutationCoordinator.rememberContainer(
-                    (Container) (Object) this, (IAugmentable) baseTile);
+            IAugmentable augmentable = (IAugmentable) baseTile;
+            Container container = (Container) (Object) this;
+            ThermalUpgradeContainerTracker.registerContainer(container, augmentable);
+            ThermalUpgradeMutationCoordinator.rememberContainer(container, augmentable);
+
+            // Forge constructs the server container before sending OpenGui and
+            // the window contents. Send CoFH's current tier on that connection
+            // first, so the client allocates the slots for a right-click upgrade.
+            if (hasAugmentSlots && ThermalUpgradeSlotLogic.isSupported(augmentable)
+                    && inventory != null && inventory.player instanceof EntityPlayerMP) {
+                EntityPlayerMP viewer = (EntityPlayerMP) inventory.player;
+                if (viewer.connection != null) {
+                    SPacketUpdateTileEntity update = tile.getUpdatePacket();
+                    if (update != null) {
+                        viewer.connection.sendPacket(update);
+                    }
+                }
+            }
         }
     }
 
