@@ -9,3 +9,5 @@ eclipse/
 *.iws
 .idea/
 bin/
+/config/
+/tools/
